@@ -22,7 +22,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="border-b border-stone-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <NavLink to="/admin" end className={`rounded text-base font-semibold ${focusRing}`}>
             KANUNG

@@ -57,7 +57,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 ## Open questions
 
-None right now. Add new ones here in one or two lines, with the default you are using.
+- POS payment methods: "from settings" needs a settings screen that does not exist yet. Default: the till shows all four (Cash, Card, Wallet / QR, Bank transfer) until then.
 
 ## Next steps (UI-first, 2026-12-12)
 
@@ -81,6 +81,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
+- POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
@@ -112,6 +113,12 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - History below: recent changes, or the chosen item's own history. The dashboard lists items at or below their low-stock level, each with a "Record stock" link.
   - Skipped: stock counts and corrections (adjustments) for managers, editing the low-stock level, filters on history.
   - Checked: 233 tests pass (3 new); clicked through once on a throwaway copy; `/unslop` found nothing to change.
+- **Step 5 done: POS at http://localhost:5173/admin/pos** (menu "POS", for admins, managers and cashiers).
+  - Scan a barcode or type a SKU and press Enter to add it, or search by name and click. Change quantity with − / +, remove lines; it will not go past the stock that is free.
+  - Pick how the customer paid (Cash, Card, Wallet / QR, Bank transfer), optional customer name and phone, then "Complete sale": stock goes out at once and the sale is saved as a paid in-store order (`POS-000001`).
+  - The receipt shows store name, receipt number, date, cashier, items, total and payment; "Print receipt" prints only the receipt.
+  - Skipped: discounts, returns, reprinting old receipts, payment switches in settings (see Open questions).
+  - Checked: 236 tests pass (3 new); clicked through a sale once on a throwaway copy, phone width too; `/unslop` lined the page up with the menu.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

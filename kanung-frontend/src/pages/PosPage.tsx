@@ -1,9 +1,329 @@
-// Placeholder in-store point of sale. Built in Task 8.
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, apiFetch } from "../lib/api.ts";
+import { formatRupees } from "../lib/money.ts";
+import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+
+interface Item {
+  id: string;
+  sku: string;
+  size: string;
+  color: string;
+  price: number;
+  availableQuantity: number;
+  productName: string;
+  productCode: string;
+}
+
+interface Line extends Item {
+  quantity: number;
+}
+
+interface Sale {
+  id: string;
+  orderNumber: string;
+  paymentMethod: string;
+  customerName: string | null;
+  total: number;
+  createdAt: string;
+  cashier: { name: string } | null;
+  store: { storeName: string; address: string | null; contactPhone: string | null };
+  items: { productName: string; productCode: string; sku: string; size: string; color: string; quantity: number; unitPrice: number }[];
+}
+
+const METHODS = [
+  ["CASH", "Cash"],
+  ["CARD", "Card"],
+  ["WALLET", "Wallet / QR"],
+  ["BANK_TRANSFER", "Bank transfer"],
+] as const;
+const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHODS);
+
 export default function PosPage() {
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<Item[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [method, setMethod] = useState<string>("CASH");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [sale, setSale] = useState<Sale | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const term = search.trim();
+    if (!term) return setResults([]);
+    const timer = setTimeout(() => {
+      apiFetch<{ items: Item[] }>(`/api/pos/variants?search=${encodeURIComponent(term)}`)
+        .then((body) => setResults(body.items))
+        .catch(() => setResults([]));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  function add(item: Item) {
+    setMessage(null);
+    setLines((list) => {
+      const existing = list.find((l) => l.id === item.id);
+      if (existing) return list.map((l) => (l.id === item.id ? { ...l, quantity: l.quantity + 1 } : l));
+      return [...list, { ...item, quantity: 1 }];
+    });
+    setSearch("");
+    setResults([]);
+    searchRef.current?.focus();
+  }
+
+  // A barcode scanner types the code and presses Enter: add the exact match straight away.
+  async function handleScan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = search.trim();
+    if (!term) return;
+    const found = (await apiFetch<{ items: Item[] }>(`/api/pos/variants?search=${encodeURIComponent(term)}`).catch(() => ({ items: [] as Item[] }))).items;
+    const exact = found.find((i) => i.sku.toLowerCase() === term.toLowerCase()) ?? (found.length === 1 ? found[0] : undefined);
+    if (exact) add(exact);
+    else setResults(found);
+  }
+
+  const setQuantity = (id: string, quantity: number) =>
+    setLines((list) => (quantity <= 0 ? list.filter((l) => l.id !== id) : list.map((l) => (l.id === id ? { ...l, quantity } : l))));
+
+  const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+  const count = lines.reduce((sum, l) => sum + l.quantity, 0);
+
+  async function completeSale() {
+    setSaving(true);
+    setMessage(null);
+    try {
+      setSale(
+        await apiFetch<Sale>("/api/pos/sales", {
+          method: "POST",
+          body: JSON.stringify({ paymentMethod: method, customerName, customerPhone, items: lines.map((l) => ({ variantId: l.id, quantity: l.quantity })) }),
+        }),
+      );
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.message : "The sale could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function newSale() {
+    setSale(null);
+    setLines([]);
+    setCustomerName("");
+    setCustomerPhone("");
+    setMethod("CASH");
+    setTimeout(() => searchRef.current?.focus());
+  }
+
+  if (sale) return <Receipt sale={sale} onNew={newSale} />;
+
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
       <h1 className="text-2xl font-semibold">Point of sale</h1>
-      <p className="mt-2 text-stone-600">In-store sales coming soon.</p>
+      <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
+        <section aria-labelledby="items-heading">
+          <h2 id="items-heading" className="sr-only">
+            Add items
+          </h2>
+          <form onSubmit={handleScan}>
+            <label htmlFor="pos-search" className="block text-sm font-medium text-stone-800">
+              Scan or search
+            </label>
+            <input
+              id="pos-search"
+              ref={searchRef}
+              type="search"
+              autoFocus
+              autoComplete="off"
+              placeholder="SKU, barcode or product name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={`${inputClass} py-3 text-lg`}
+            />
+          </form>
+          {results.length > 0 && (
+            <ul className="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+              {results.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={item.availableQuantity <= 0}
+                    onClick={() => add(item)}
+                    className={`flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      {item.productName} · {item.size} · {item.color}
+                      <span className="block font-mono text-xs text-stone-500">{item.sku}</span>
+                    </span>
+                    <span className="text-right tabular-nums">
+                      {formatRupees(item.price)}
+                      <span className="block text-xs text-stone-500">{item.availableQuantity <= 0 ? "Out of stock" : `${item.availableQuantity} left`}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <h2 className="mt-8 text-lg font-medium">
+            Items <span className="text-stone-500">{count > 0 && `(${count})`}</span>
+          </h2>
+          {lines.length === 0 ? (
+            <p className="mt-2 text-stone-600">Scan an item or search to add it.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
+              {lines.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center gap-4 py-3">
+                  <span className="min-w-48 flex-1">
+                    {l.productName} · {l.size} · {l.color}
+                    <span className="block font-mono text-xs text-stone-500">
+                      {l.sku} · {formatRupees(l.price)} each
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <button type="button" aria-label={`One less ${l.productName} ${l.size}`} onClick={() => setQuantity(l.id, l.quantity - 1)} className={`${secondaryButton} size-10 px-0 text-lg`}>
+                      −
+                    </button>
+                    <span className="w-8 text-center tabular-nums" aria-label="Quantity">
+                      {l.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`One more ${l.productName} ${l.size}`}
+                      disabled={l.quantity >= l.availableQuantity}
+                      onClick={() => setQuantity(l.id, l.quantity + 1)}
+                      className={`${secondaryButton} size-10 px-0 text-lg`}
+                    >
+                      +
+                    </button>
+                  </span>
+                  <span className="w-24 text-right tabular-nums">{formatRupees(l.price * l.quantity)}</span>
+                  <button type="button" onClick={() => setQuantity(l.id, 0)} className={`text-sm text-red-700 underline ${focusRing}`}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="pay-heading" className="h-fit rounded-xl border border-stone-200 bg-white p-6">
+          <h2 id="pay-heading" className="text-lg font-medium">
+            Payment
+          </h2>
+          <p className="mt-4 flex items-baseline justify-between">
+            <span className="text-stone-600">Total</span>
+            <span className="text-3xl font-semibold tabular-nums">{formatRupees(total)}</span>
+          </p>
+          <fieldset className="mt-6">
+            <legend className="text-sm font-medium text-stone-800">Paid by</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {METHODS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={method === value}
+                  onClick={() => setMethod(value)}
+                  className={`rounded-lg px-3 py-3 text-sm transition-colors ${method === value ? "bg-stone-900 text-white" : "border border-stone-300 hover:bg-stone-100"} ${focusRing}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <details className="mt-4 text-sm">
+            <summary className={`cursor-pointer rounded text-stone-700 ${focusRing}`}>Customer details (optional)</summary>
+            <div className="mt-2 space-y-3">
+              <div>
+                <label htmlFor="cust-name" className="block text-sm font-medium text-stone-800">
+                  Name
+                </label>
+                <input id="cust-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="cust-phone" className="block text-sm font-medium text-stone-800">
+                  Phone
+                </label>
+                <input id="cust-phone" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={inputClass} />
+              </div>
+            </div>
+          </details>
+          <div aria-live="polite" className="mt-4">
+            {message && <p className={noticeClass("error")}>{message}</p>}
+          </div>
+          <button type="button" disabled={lines.length === 0 || saving} onClick={() => void completeSale()} className={`${primaryButton} mt-4 w-full py-3 text-base`}>
+            {saving ? "Saving…" : "Complete sale"}
+          </button>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
+  return (
+    <main className="mx-auto max-w-md px-6 py-8 text-stone-900 print:max-w-none print:p-0">
+      <p role="status" className={`print:hidden ${noticeClass("success")}`}>
+        Sale {sale.orderNumber} saved. Stock has been updated.
+      </p>
+      <article aria-label="Receipt" className="mt-6 rounded-xl border border-stone-200 bg-white p-6 font-mono text-sm print:mt-0 print:border-0 print:p-0">
+        <header className="text-center">
+          <p className="font-sans text-lg font-semibold">{sale.store.storeName}</p>
+          {sale.store.address && <p>{sale.store.address}</p>}
+          {sale.store.contactPhone && <p>{sale.store.contactPhone}</p>}
+        </header>
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 border-t border-dashed border-stone-300 pt-3">
+          <dt>Receipt</dt>
+          <dd className="text-right">{sale.orderNumber}</dd>
+          <dt>Date</dt>
+          <dd className="text-right">{new Date(sale.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd>
+          {sale.cashier && (
+            <>
+              <dt>Cashier</dt>
+              <dd className="text-right">{sale.cashier.name}</dd>
+            </>
+          )}
+          {sale.customerName && (
+            <>
+              <dt>Customer</dt>
+              <dd className="text-right">{sale.customerName}</dd>
+            </>
+          )}
+        </dl>
+        <ul className="mt-3 space-y-2 border-t border-dashed border-stone-300 pt-3">
+          {sale.items.map((item) => (
+            <li key={item.sku}>
+              <p>
+                {item.productName} {item.size}/{item.color}
+              </p>
+              <p className="flex justify-between text-stone-600">
+                <span>
+                  {item.sku} · {item.quantity} × {formatRupees(item.unitPrice)}
+                </span>
+                <span className="text-stone-900">{formatRupees(item.quantity * item.unitPrice)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 flex justify-between border-t border-dashed border-stone-300 pt-3 text-base font-semibold">
+          <span>Total</span>
+          <span>{formatRupees(sale.total)}</span>
+        </p>
+        <p className="mt-1 flex justify-between">
+          <span>Paid by</span>
+          <span>{METHOD_LABEL[sale.paymentMethod] ?? sale.paymentMethod}</span>
+        </p>
+        <p className="mt-4 text-center font-sans text-stone-600">Thank you for shopping with us</p>
+      </article>
+      <div className="mt-6 flex gap-3 print:hidden">
+        <button type="button" onClick={() => window.print()} className={secondaryButton}>
+          Print receipt
+        </button>
+        <button type="button" autoFocus onClick={onNew} className={primaryButton}>
+          New sale
+        </button>
+      </div>
     </main>
   );
 }
