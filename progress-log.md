@@ -9,6 +9,7 @@
 - **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
 - **Re-read this file from disk right before every edit.** Other sessions (the project planner and the owner) also edit this log. Never save an older copy from an open editor tab over it. If VS Code shows "file changed on disk", reload first.
 - **Use the `/unslop` skill for all UI work.** Whenever you build or change any user interface (storefront pages, admin screens, POS, checkout, theme editor, emails), run the `/unslop` skill on the result before committing, so the UI looks designed and not AI-generated (no purple gradients, glows, emoji labels, uneven spacing, generic hero sections). Note in the Log that `/unslop` was run and what it changed. The skill is installed at `~/.claude/skills/unslop`; start a new session if it does not show up.
+- **Use the `/boss` skill from now on.** For every new task, use the Boss skill (installed at `~/.claude/skills/boss`; ask for it in words, for example "use Boss to plan Task 4", if the slash command does not show). Use its roles for planning, review and testing, but keep the task order in "Next steps", keep the working rules above (no AI attribution, commit and push after every change, run the app, `/unslop` for UI), and write a short summary of each Boss stage (what it decided, what it found) in this log. (Owner's instruction, 2026-12-12.)
 
 ## Project goal
 
@@ -45,7 +46,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [ ] Admin: editable layout, theme, colors and scheduled occasion themes.
 - [ ] Admin: orders management and reports.
 - [ ] Testing and deployment.
-- [ ] Later: move database from MongoDB to MySQL on the web hosting.
+- [ ] Move database from MongoDB to MySQL on the web hosting (Task 13, required before go-live; owner confirmed the hosting provides MySQL).
 - [ ] Customer review and handover.
 
 ## Decisions (made by the owner, 2026-12-12)
@@ -71,11 +72,11 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - [ANSWERED] 2026-12-12: Do you accept Prisma 6.19.3 for the database layer, or Prisma 7 / Mongoose? — **Answer (project planner recommendation; owner can override):** keep Prisma 6.19.x. Prisma 7 has no MongoDB connector at all, and Prisma's own upgrade guide says v6 is the last classic version for MongoDB. Prisma 8 supports MongoDB only in Early Access and has no MongoDB transaction method yet, which our stock logic needs. Source: https://raw.githubusercontent.com/prisma/skills/main/prisma-mongodb-upgrade/SKILL.md
 - [ANSWERED] 2026-12-12: The MongoDB replica set is still not active (see Log). Can you finish SETUP_GUIDE step 4? — **Answer: done by the owner, verified by Claude** (`mongod.cfg` has `replSetName: rs0`, the server is primary of `rs0`, and the seed data is in the database). Original question: Edit `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg` as administrator: replace `#replication:` with `replication:` and, on the next line, `  replSetName: rs0`. Then run `Restart-Service MongoDB` in an administrator PowerShell, and run `rs.initiate()` once in the Compass Mongosh panel.
   - *Project planner note:* this is for the owner to do (it needs administrator rights). Task 3 code and tests do not have to wait: use a test replica set (see Next steps, item 3). Only seeding the owner's own database waits for this.
-- [OPEN] 2026-12-12: When Boss is used, it writes its documents (PRD, architecture, reviews) to a `.boss/` folder in the project. Should those be committed to the repository (a record of decisions next to the code), or kept local (added to `.gitignore`)? Nothing is written there until Boss is used. My recommendation: commit them, because this log already works as a shared record.
-- [OPEN] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)?
-  - *Project planner note:* this does not block Task 4. Until the owner decides, build photo upload behind a small storage interface (`kanung-backend/src/services/storage/`) with a local-disk implementation that saves to `kanung-backend/uploads/` (git-ignored) and serves the files at `/uploads/...`. Switching to Cloudinary or the hosting's storage later is then one new implementation, with no change to the database (it only keeps the URL).
-- [OPEN] 2026-12-12: Can the customer's web hosting run Node.js apps? (Affects deployment and the later MySQL move.)
-- [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)?
+- [ANSWERED] 2026-12-12: When Boss is used, it writes its documents (PRD, architecture, reviews) to a `.boss/` folder in the project. Should those be committed to the repository (a record of decisions next to the code), or kept local (added to `.gitignore`)? Nothing is written there until Boss is used. My recommendation: commit them, because this log already works as a shared record.
+  - **Answer (owner, 2026-12-12):** yes, commit the `.boss/` documents to GitHub. Keep each document short and put a one-paragraph summary in this log, since this log stays the main record.
+- [ANSWERED] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)? — **Answer (owner):** on the web hosting. Build the storage interface (`kanung-backend/src/services/storage/`) with a local-disk implementation. Keep the upload folder **outside the deployed app folder** (path set by `UPLOAD_DIR` in `.env`, for example `~/kanung-uploads` on the hosting, `kanung-backend/uploads/` locally, git-ignored), so a redeploy never deletes photos. Resize and compress on upload (for example `sharp`, a large and a thumbnail size, WebP), limit file size and type, and include the folder in backups.
+- [ANSWERED] 2026-12-12: Can the customer's web hosting run Node.js apps? — **Answer (owner):** yes. The website (React build) and the Node.js backend both run on the owner's web hosting plan. See Next steps item 8 for what this means for the database.
+- [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)? — *Owner's reply was unclear; please confirm.* Until then build the POS with the full list from Task 2 (`CASH`, `CARD`, `WALLET` for eSewa/Khalti/QR, `BANK_TRANSFER`), and let the admin switch each method on or off in settings, so the answer only changes a setting, not code.
 
 ## Log
 
@@ -181,6 +182,16 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Checked before installing:** the installed folder holds only instructions, role prompts, templates and one read-only script (`check-artifacts.mjs`, which reads files and nothing else). The plugin ships **no hooks**, so nothing runs automatically on every command. The hooks in the repo's own `.claude/settings.json` are for developing Boss itself. They include an automatic "WIP checkpoint" commit, which would break our commit rules, and they were not installed. Boss's own rules say it asks before pushing, opening pull requests or deploying.
   - **Not included in this copy:** the `/boss:review`-style slash commands and the named Boss subagents, which only a real plugin install registers. The skill still works when asked in words ("use Boss to ..."). For the full plugin, run `/plugin marketplace add echoVic/boss-skill` and then `/plugin install boss@boss-skill` in a Claude Code chat.
   - Start a new session (or reload) for it to show up. The app is still running (`/api/health` 200). This install changed nothing in the project.
+- **Owner answers (recorded by the project planner):** website and Node.js backend run on the owner's web hosting plan; product photos are stored on that hosting; in-store payment methods still to confirm (POS keeps all methods, switchable in settings). Added the `/boss` working rule and Next steps item 8 (production database on the hosting).
+- **Owner answers (recorded by the project planner):** the hosting provides MySQL, so production uses MySQL and Task 13 is done before go-live (Next steps item 8). Boss documents in `.boss/` are committed to GitHub.
+- **Started Next steps item 1 (staff login, roles and API conventions) with Boss.** Feature folder: `.boss/staff-login/`. Boss stages, in order:
+  1. `pm`: a PRD with acceptance scenarios, from item 1.
+  2. `architect`: the design.
+  3. `dev`: test-first implementation.
+  4. `review`: a Tech Lead code review of the change.
+  5. `qa`: testing, with a report.
+
+  Each stage is checked by Boss's checker script and an independent verifier before the next one starts. Skipped: Boss `ui` (the shared design direction is the next step, item 2, and `/unslop` is run on the login and staff pages now), `tasks` (the feature is small enough for the architecture's task list), and `ship` (no deployment yet; pushing follows the working rules). A summary of each stage follows below.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
@@ -202,7 +213,9 @@ Do these next, in order:
 6. **Add a production-dependency audit to CI:** `npm audit --omit=dev --audit-level=high`, so a known vulnerability in code the website actually runs fails the build. Dev-only advisories (like the Prisma CLI ones) stay visible but do not fail it.
 7. **Add one end-to-end smoke test (Playwright) once the login and first storefront page exist:** log in as admin, open `/admin`, open `/`, see a seeded product. Run it in CI. Extend it with each later task, as listed in Task 12.
 
-Owner's open questions (photos, Node.js hosting, in-store payment methods) do not block items 1 to 5. Keep using the recommended defaults and note them in the Log.
+8. **Production database: MySQL on the owner's hosting (decided by the owner, 2026-12-12).** The hosting plan provides MySQL, so **Task 13 (move to MySQL) must be done before the site goes live**; the shop never runs MongoDB in production. MongoDB stays for local development until Task 13. Until then, keep new code MySQL-friendly: all database access in `repositories/`, no MongoDB-only queries or nested documents that are queried, JSON only for theme/layout data. Plan Task 13 for after Task 7 (checkout), so the switch happens before real orders exist; a fresh MySQL schema plus the seed is enough if there is no real data yet. Still to find out from the hosting control panel and write in this log: Node.js version available, whether a long-running Node app and cron jobs are allowed (needed for the reservation-expiry timer, item 5; if not, a cron job calls a protected API route), MySQL version, and SSH access.
+
+Owner's open question (in-store payment methods) does not block items 1 to 5. Keep using the recommended defaults and note them in the Log.
 
 ## Suggested improvements / next tasks
 
