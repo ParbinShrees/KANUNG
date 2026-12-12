@@ -256,6 +256,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
     - A wrong login returns 401 `INVALID_CREDENTIALS`, and a login with bad input returns 400 with the field list.
     - Logout returns 204, and all three pages return 200.
     - I could not sign in as your admin, because I do not use your password. A test proves that the seed admin can sign in.
+- **Boss `dev`, task 4 of 7: Staff API** (backend agent; I reviewed the code and re-ran the checks). These routes are for the ADMIN only. Other roles get 403, and requests without a login get 401.
+  - `GET /api/staff` lists all staff, oldest first.
+  - `POST /api/staff` adds a staff member with a name, email, password (8 to 128 characters) and role. An email that is already used, in any letter case, gives 409 `EMAIL_TAKEN`.
+  - `PATCH /api/staff/:id` changes the role and deactivates or reactivates the account. A deactivated person is signed out on their next click and cannot sign in again.
+  - **Last active admin:** demoting or deactivating the only active admin gives 409 `LAST_ADMIN`. A test demotes two admins at the same moment, 25 times over: each time exactly one change goes through and one admin stays active. When the guard was swapped for a plain count, the test caught both changes going through.
+  - Tests: 148 pass (37 new). Typecheck, lint and the build pass.
+  - **App run:** the running app picked up the change. `/api/health` returns 200, `/api/staff` without a login returns 401, and `/admin` returns 200.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
