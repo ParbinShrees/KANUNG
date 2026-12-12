@@ -111,17 +111,20 @@ export async function reserveStock(input: {
   if (items.length === 0) throw new StockError("INVALID_QUANTITY", "An order needs at least one item to reserve.");
   items.forEach((item) => assertWholePositive(item.quantity));
 
-  return inTransaction(async (db) => {
-    const expiresAt = new Date(now.getTime() + (await getReservationHours(db)) * 3_600_000);
-    for (const { variantId, quantity } of items) {
-      await applyChange(db, variantId, { reserved: quantity, available: -quantity }, { minAvailable: quantity });
-    }
-    await createReservations(
-      db,
-      items.map(({ variantId, quantity }) => ({ orderId, variantId, quantity, expiresAt })),
-    );
-    return { expiresAt };
-  });
+  return inTransaction((db) => holdStock(db, orderId, items, now));
+}
+
+/** The body of reserveStock, for callers that already run a transaction (placing an order). */
+export async function holdStock(db: Db, orderId: string, items: { variantId: string; quantity: number }[], now: Date = new Date()) {
+  const expiresAt = new Date(now.getTime() + (await getReservationHours(db)) * 3_600_000);
+  for (const { variantId, quantity } of items) {
+    await applyChange(db, variantId, { reserved: quantity, available: -quantity }, { minAvailable: quantity });
+  }
+  await createReservations(
+    db,
+    items.map(({ variantId, quantity }) => ({ orderId, variantId, quantity, expiresAt })),
+  );
+  return { expiresAt };
 }
 
 /**

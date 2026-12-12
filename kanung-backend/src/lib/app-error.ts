@@ -17,6 +17,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "EMAIL_TAKEN"
   | "LAST_ADMIN"
+  | "CONFLICT"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR"
   | "SERVICE_UNAVAILABLE";

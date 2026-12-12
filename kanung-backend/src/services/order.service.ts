@@ -1,0 +1,141 @@
+import type { OrderStatus, Prisma } from "@prisma/client";
+import { prisma } from "../config/database.js";
+import { AppError } from "../lib/app-error.js";
+import { inTransaction, type Db } from "../repositories/transaction.js";
+import { commitReservations, holdStock, releaseReservations } from "./stock.service.js";
+
+type Items = { variantId: string; quantity: number }[];
+
+/** ORD-000041 -> ORD-000042 (and POS- the same way). */
+export function nextOrderNumber(prefix: "ORD" | "POS", last: string | null): string {
+  const number = last ? Number(last.slice(prefix.length + 1)) + 1 : 1;
+  return `${prefix}-${String(number).padStart(6, "0")}`;
+}
+
+export async function newOrderNumber(db: Db, prefix: "ORD" | "POS") {
+  const last = await db.order.findFirst({ where: { orderNumber: { startsWith: `${prefix}-` } }, orderBy: { orderNumber: "desc" }, select: { orderNumber: true } });
+  // shortcut: two orders at the same instant can pick the same number; the unique index refuses one. Fine for one shop.
+  return nextOrderNumber(prefix, last?.orderNumber ?? null);
+}
+
+/**
+ * Turns cart lines into order lines with name and price snapshots. The same item twice
+ * becomes one line. Throws 400 when an item is gone or (online) not on the website.
+ */
+export async function snapshotLines(db: Db, items: Items, onlineOnly: boolean) {
+  const quantities = new Map<string, number>();
+  for (const { variantId, quantity } of items) quantities.set(variantId, (quantities.get(variantId) ?? 0) + quantity);
+  const variants = await db.variant.findMany({
+    where: { id: { in: [...quantities.keys()] }, product: { status: onlineOnly ? "ACTIVE" : { not: "ARCHIVED" } } },
+    select: { id: true, sku: true, size: true, color: true, price: true, product: { select: { name: true, productCode: true, basePrice: true } } },
+  });
+  if (variants.length !== quantities.size) throw new AppError(400, "VALIDATION_ERROR", "An item in this order is no longer for sale.");
+  const lines = variants.map((v) => ({
+    variantId: v.id,
+    productName: v.product.name,
+    productCode: v.product.productCode,
+    sku: v.sku,
+    size: v.size,
+    color: v.color,
+    quantity: quantities.get(v.id)!,
+    unitPrice: v.price ?? v.product.basePrice,
+  }));
+  return { lines, total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0) };
+}
+
+export interface CheckoutInput {
+  items: Items;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  shippingAddress: string;
+  shippingCity: string;
+}
+
+/** Places an online Cash on Delivery order: the order and the stock hold, all or nothing. */
+export async function placeOrder(input: CheckoutInput) {
+  const { items, ...customer } = input;
+  return inTransaction(async (db) => {
+    const { lines, total } = await snapshotLines(db, items, true);
+    const order = await db.order.create({
+      data: { ...customer, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", paymentMethod: "COD", subtotal: total, total, items: { create: lines } },
+      select: { id: true, orderNumber: true, total: true, paymentMethod: true },
+    });
+    await holdStock(db, order.id, lines);
+    return order;
+  });
+}
+
+const orderDetail = {
+  id: true,
+  orderNumber: true,
+  channel: true,
+  customerName: true,
+  customerPhone: true,
+  customerEmail: true,
+  shippingAddress: true,
+  shippingCity: true,
+  paymentMethod: true,
+  paymentStatus: true,
+  orderStatus: true,
+  subtotal: true,
+  discount: true,
+  total: true,
+  createdAt: true,
+  updatedAt: true,
+  cashier: { select: { name: true } },
+  items: { select: { id: true, productName: true, productCode: true, sku: true, size: true, color: true, quantity: true, unitPrice: true } },
+} satisfies Prisma.OrderSelect;
+
+export async function listOrders(filter: { status?: OrderStatus; search?: string }) {
+  const where: Prisma.OrderWhereInput = { channel: "ONLINE", orderStatus: filter.status };
+  if (filter.search) {
+    where.OR = [
+      { orderNumber: { contains: filter.search, mode: "insensitive" } },
+      { customerName: { contains: filter.search, mode: "insensitive" } },
+      { customerPhone: { contains: filter.search } },
+    ];
+  }
+  // shortcut: newest 100 only, no paging; add paging when a shop has that many open orders.
+  return prisma.order.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: { id: true, orderNumber: true, customerName: true, customerPhone: true, shippingCity: true, paymentMethod: true, paymentStatus: true, orderStatus: true, total: true, createdAt: true },
+  });
+}
+
+export async function getOrder(id: string) {
+  const order = await prisma.order.findUnique({ where: { id }, select: orderDetail }).catch(() => null);
+  if (!order) throw new AppError(404, "NOT_FOUND", "Order not found.");
+  return order;
+}
+
+export type OrderAction = "confirm" | "ship" | "deliver" | "cancel";
+
+// Which status each action needs first, and what it leads to.
+const STEPS: Record<OrderAction, { from: OrderStatus; to: OrderStatus }> = {
+  confirm: { from: "PENDING", to: "CONFIRMED" },
+  ship: { from: "CONFIRMED", to: "SHIPPED" },
+  deliver: { from: "SHIPPED", to: "DELIVERED" },
+  // shortcut: only a pending order can be cancelled; cancelling after confirm (putting stock back) comes with returns.
+  cancel: { from: "PENDING", to: "CANCELLED" },
+};
+
+/**
+ * Moves an online order one step. Confirm takes the held stock out (SALE); cancel gives it
+ * back; deliver records the cash as collected for COD.
+ */
+export async function changeOrderStatus(id: string, action: OrderAction, userId: string) {
+  const order = await getOrder(id);
+  const { from, to } = STEPS[action];
+  if (order.channel !== "ONLINE" || order.orderStatus !== from) {
+    throw new AppError(409, "CONFLICT", `This order is ${order.orderStatus.toLowerCase()}, so it cannot be changed that way. Reload to see its status.`);
+  }
+  if (action === "confirm") await commitReservations({ orderId: id, userId });
+  if (action === "cancel") await releaseReservations(id);
+  const data: Prisma.OrderUpdateManyMutationInput = { orderStatus: to };
+  if (action === "deliver" && order.paymentMethod === "COD") data.paymentStatus = "PAID";
+  await prisma.order.updateMany({ where: { id, orderStatus: from }, data });
+  return getOrder(id);
+}

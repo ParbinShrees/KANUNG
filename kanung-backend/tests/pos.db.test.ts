@@ -2,7 +2,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/config/database.js";
-import { nextSaleNumber } from "../src/services/pos.service.js";
+import { nextOrderNumber } from "../src/services/order.service.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
@@ -67,6 +67,6 @@ describe("POS sales", () => {
   it("finds items by SKU for a cashier, with the selling price", async () => {
     const res = await request(app).get("/api/pos/variants").query({ search: "KAN-000001-L" }).set("Cookie", cookie);
     expect(res.body.items[0]).toMatchObject({ sku: "KAN-000001-L-BLK", price: 120_000 });
-    expect(nextSaleNumber("POS-000099")).toBe("POS-000100");
+    expect(nextOrderNumber("POS", "POS-000099")).toBe("POS-000100");
   });
 });
