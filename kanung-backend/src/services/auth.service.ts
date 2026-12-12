@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { errors, jwtVerify, SignJWT } from "jose";
 import { AppError } from "../lib/app-error.js";
-import { endSessions, findSessionUser, findUserForLogin, type PublicUser } from "../repositories/user.repository.js";
+import { endSessions, findSessionUser, findUserForLogin, setPassword, type PublicUser } from "../repositories/user.repository.js";
 import { areasFor, type Area } from "./access.js";
 import type { LoginLimiter } from "./login-limiter.js";
 
@@ -71,20 +71,48 @@ export async function logout(token: string | undefined, secret: string): Promise
   if (session) await endSessions(session.userId, session.sessionVersion);
 }
 
+/**
+ * Throws 429 when the key is blocked, otherwise counts this attempt as a failure. Call it
+ * before the first await, so parallel requests cannot all pass check() (M-1).
+ */
+function countAttempt(limiter: LoginLimiter, key: string): void {
+  const retryAfterSeconds = limiter.check(key);
+  if (retryAfterSeconds > 0) {
+    throw new AppError(429, "RATE_LIMITED", "Too many failed sign-in attempts. Please wait and try again.", {
+      retryAfterSeconds,
+    });
+  }
+  limiter.fail(key);
+}
+
+const fieldError = (field: string, reason: string) => new AppError(400, "VALIDATION_ERROR", "Invalid request.", [{ field, reason }]);
+
+/** Changes the signed-in user's own password (L-5). Ends every other session; the new token keeps this one. */
+export async function changePassword(
+  { user, currentPassword, newPassword }: { user: PublicUser; currentPassword: string; newPassword: string },
+  { jwtSecret, limiter }: { jwtSecret: string; limiter: LoginLimiter },
+): Promise<{ user: SessionUser; token: string }> {
+  const limitKey = `password|${user.id}`;
+  countAttempt(limiter, limitKey);
+
+  const found = await findUserForLogin(user.email);
+  if (!found || !(await bcrypt.compare(currentPassword, found.passwordHash))) {
+    throw fieldError("currentPassword", "Current password is incorrect");
+  }
+  limiter.reset(limitKey); // the right current password is not a failed attempt
+  if (newPassword === currentPassword) throw fieldError("newPassword", "Choose a password different from the current one");
+
+  const updated = await setPassword(user.id, await bcrypt.hash(newPassword, 12), { mustChangePassword: false });
+  return { user: toSessionUser(updated.user), token: await signSession(user.id, updated.sessionVersion, jwtSecret) };
+}
+
 /** `email` must already be normalised (trimmed, lower case). */
 export async function login(
   { email, password, ip }: { email: string; password: string; ip: string },
   { jwtSecret, limiter }: { jwtSecret: string; limiter: LoginLimiter },
 ): Promise<{ user: SessionUser; token: string }> {
   const limitKey = `${ip}|${email}`;
-  const retryAfterSeconds = limiter.check(limitKey);
-  if (retryAfterSeconds > 0) {
-    throw new AppError(429, "RATE_LIMITED", "Too many failed sign-in attempts. Please wait and try again.", {
-      retryAfterSeconds,
-    });
-  }
-  // Count the attempt before the first await, so parallel requests cannot all pass check() (M-1).
-  limiter.fail(limitKey);
+  countAttempt(limiter, limitKey);
 
   const found = await findUserForLogin(email);
   const passwordOk = await bcrypt.compare(password, found?.passwordHash ?? (await getDummyHash()));

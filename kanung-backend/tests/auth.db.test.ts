@@ -556,3 +556,123 @@ describe("L-6 mustChangePassword", () => {
     expect(res.body.error.code).toBe("UNAUTHENTICATED");
   });
 });
+
+describe("L-5 change my password", () => {
+  const NEW_PASSWORD = "river-stone-42";
+  const changePassword = (app: ReturnType<typeof makeApp>, cookie: string | undefined, body: object) => {
+    const req = request(app).post("/api/auth/password");
+    return (cookie ? req.set("Cookie", cookie) : req).send(body);
+  };
+
+  async function pendingAdmin(app: ReturnType<typeof makeApp>) {
+    const user = await createStaffUser({ role: "ADMIN" });
+    await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
+    return { user, cookie: await loginAs(app, user) };
+  }
+
+  it("a pending user changes it: new cookie works, flag cleared, previous and other cookies get 401", async () => {
+    const app = makeApp();
+    const { user, cookie } = await pendingAdmin(app);
+    const otherDevice = await loginAs(app, user);
+
+    const res = await changePassword(app, cookie, { currentPassword: user.password, newPassword: NEW_PASSWORD });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: "ADMIN",
+      areas: expect.any(Array),
+      mustChangePassword: false,
+    });
+    expect(JSON.stringify(res.body)).not.toContain(NEW_PASSWORD);
+    const newCookie = cookieOf(res);
+    expect((await request(app).get("/api/staff").set("Cookie", newCookie)).status).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ mustChangePassword: false, sessionVersion: 1 });
+
+    for (const old of [cookie, otherDevice]) {
+      const me = await request(app).get("/api/auth/me").set("Cookie", old);
+      expect(me.status).toBe(401);
+      expect(me.body.error.code).toBe("UNAUTHENTICATED");
+    }
+  });
+
+  it("afterwards the old password fails at login and the new one works", async () => {
+    const app = makeApp();
+    const user = await createStaffUser();
+    const cookie = await loginAs(app, user);
+
+    expect((await changePassword(app, cookie, { currentPassword: user.password, newPassword: NEW_PASSWORD })).status).toBe(200);
+
+    expect((await login(app, { email: user.email, password: user.password })).status).toBe(401);
+    expect((await login(app, { email: user.email, password: NEW_PASSWORD })).status).toBe(200);
+  });
+
+  it("a wrong current password gives 400 on currentPassword, no cookie, and changes nothing", async () => {
+    const app = makeApp();
+    const { user, cookie } = await pendingAdmin(app);
+
+    const res = await changePassword(app, cookie, { currentPassword: "wrong-password", newPassword: NEW_PASSWORD });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details).toEqual([{ field: "currentPassword", reason: "Current password is incorrect" }]);
+    expect(sessionCookie(res)).toBeUndefined();
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ mustChangePassword: true, sessionVersion: 0 });
+    expect((await request(app).get("/api/auth/me").set("Cookie", cookie)).status).toBe(200);
+    expect((await login(app, { email: user.email, password: user.password })).status).toBe(200);
+  });
+
+  it("a new password equal to the current one gives 400 on newPassword", async () => {
+    const app = makeApp();
+    const user = await createStaffUser({ password: "same-old-secret" });
+    const cookie = await loginAs(app, user);
+
+    const res = await changePassword(app, cookie, { currentPassword: "same-old-secret", newPassword: "same-old-secret" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.map((detail: { field: string }) => detail.field)).toEqual(["newPassword"]);
+    expect((await prisma.user.findUnique({ where: { id: user.id } }))?.sessionVersion).toBe(0);
+  });
+
+  it("the 6th attempt within a minute gives 429 RATE_LIMITED, even with the right password", async () => {
+    const app = makeApp();
+    const user = await createStaffUser();
+    const cookie = await loginAs(app, user);
+
+    for (let i = 0; i < 5; i++) {
+      expect((await changePassword(app, cookie, { currentPassword: "wrong-password", newPassword: NEW_PASSWORD })).status).toBe(400);
+    }
+    const res = await changePassword(app, cookie, { currentPassword: user.password, newPassword: NEW_PASSWORD });
+
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe("RATE_LIMITED");
+    expect(res.headers["retry-after"]).toBeDefined();
+    expect((await login(app, { email: user.email, password: user.password })).status).toBe(200);
+  });
+
+  it.each([
+    ["a common", { newPassword: "Kanung@123" }, ["newPassword"]],
+    ["a short", { newPassword: "short7!" }, ["newPassword"]],
+    ["a missing", {}, ["newPassword"]],
+  ])("%s new password gives 400 VALIDATION_ERROR", async (_label, body, fields) => {
+    const app = makeApp();
+    const user = await createStaffUser();
+    const cookie = await loginAs(app, user);
+
+    const res = await changePassword(app, cookie, { currentPassword: user.password, ...body });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.map((detail: { field: string }) => detail.field)).toEqual(fields);
+    expect((await prisma.user.findUnique({ where: { id: user.id } }))?.sessionVersion).toBe(0);
+  });
+
+  it("without a cookie gives 401 UNAUTHENTICATED", async () => {
+    const res = await changePassword(makeApp(), undefined, { currentPassword: "anything", newPassword: NEW_PASSWORD });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+  });
+});

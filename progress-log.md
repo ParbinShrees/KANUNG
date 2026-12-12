@@ -432,6 +432,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Unknown staff gives "Staff member not found."
   - The Staff page gets the button in task 9.
   - Checks: typecheck and lint pass, 209 tests pass (12 new). The running app answers `/api/health` with 200.
+- **1b `dev`, task 7 of 11: staff can change their own password** (backend agent, tests first; I re-ran the checks and read the diff).
+  - New route `POST /api/auth/password`, which needs the current password and a new one. It also works for someone who must change their password; that and "who am I" are the only two.
+  - Wrong current password: "Current password is incorrect" next to that field, and nothing changes. After 5 wrong tries in a minute, the 6th is refused with the same "wait and try again" message as sign-in. That limit is separate from sign-in, so it does not lock the person out of signing in.
+  - The new password follows the usual rules and cannot be the same as the current one.
+  - On success this browser stays signed in, every other device is signed out, and the "must change password" flag turns off.
+  - Checks: typecheck and lint pass, 218 tests pass (9 new). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 
