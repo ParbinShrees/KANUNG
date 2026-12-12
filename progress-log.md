@@ -208,6 +208,20 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - the shared API rules: one error format, input validation, money in paisa and times in UTC.
 
   Not included: password reset by email, customer accounts and the payment verification queue. Checks: the checker passed 6 of 6 rules. The first independent verifier failed one item: the summary's priority line did not match the requirements table. The PM agent corrected that one line, and a second, fresh verifier passed every item. Six owner questions with defaults are under "Questions and answers". Next: the `architect` stage.
+- **Boss `architect` stage: verified** (`.boss/staff-login/architecture.md`). The design keeps the current layers:
+  - **Sessions:** a signed login token (JWT, 8 hours) is kept in a cookie that page scripts cannot read. On every protected request the server reads the staff record, so deactivation and role changes take effect at once.
+  - **Access:** one table on the server says which roles may use each area. The admin menu uses that same table, so the server and the menu always agree.
+  - **Errors and input:** one error format for the whole API, and one validation step for the body, query string and path parameters.
+  - **Last active admin:** demoting or deactivating an admin is checked inside a transaction, so two admins demoted at the same moment cannot leave the shop with no admin. A test covers this.
+  - **New:** an `active` field on staff accounts. Existing accounts get it when `npm run db:push` runs. One new library: `jose`, which signs the tokens; the cookie reader and the login limit are a few lines of our own. Two new settings: `NODE_ENV` and `TRUST_PROXY`. `JWT_SECRET` must be at least 32 characters.
+
+  Points for later:
+  - On the hosting, the website and the API must share a domain or subdomain for the login cookie to work.
+  - `TRUST_PROXY` must be set when the site goes live.
+  - The last-admin check needs a small change for MySQL (Task 13).
+  - The login and staff pages have no automated browser tests yet. QA checks them by hand, and the Playwright smoke test (Next steps item 7) comes later.
+
+  Checks: the checker passed 4 of 4 rules. The first verifier failed one item: validation did not cover the query string. The architect fixed it, and a fresh verifier passed every item. Next: `dev`, in the seven-task order in section 9 of the architecture.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
