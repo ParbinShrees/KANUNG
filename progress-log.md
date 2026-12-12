@@ -152,6 +152,7 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The first run downloads a MongoDB 8.3 binary (about 85 MB) to `~/.cache/mongodb-binaries`. Later runs reuse it. `mongodb-memory-server`'s own install-time download is turned off (`"mongodb-memory-server": false` under `allowScripts`), because it downloads on first use anyway.
   - **Refactor:** `clearDatabase` moved to `prisma/clear.ts` and is shared by the seed and the tests. The seed is now a `seedDatabase()` function, and `npm run seed` works as before.
   - **Security audit:** adding the package showed 7 known vulnerabilities in dev-only tools. Upgraded **Vitest 3 → 5**, which removes the 2 critical and 1 moderate (all tests still pass). The 4 remaining "high" ones are in the Prisma CLI's config loader (`effect`, `deepmerge-ts`). The only fix is Prisma 7, which has no MongoDB support (see the Prisma answer above), so they stay for now. They affect only the `prisma` command used during development, not the running website.
+- **Next steps, item 4: GitHub Actions CI** (`.github/workflows/ci.yml`). On every push and pull request it runs `npm ci`, typecheck, lint, all tests (including the database tests, on their own in-memory MongoDB) and the build, on Ubuntu with Node 24. The MongoDB binary is cached between runs. The workflow can only read the repository (`permissions: contents: read`), and a newer push cancels an older run on the same branch. The result of the first run is recorded in the next entry.
 
 ## Next steps (updated after Task 2, 2026-12-12)
 
