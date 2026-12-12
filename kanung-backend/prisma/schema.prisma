@@ -1,0 +1,12 @@
+// KANUNG database schema.
+// Models are added in Task 2. Keep it relational in shape (ids referencing other
+// models) so the later move to MySQL is mostly a schema and migration change.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}

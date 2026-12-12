@@ -1,0 +1,116 @@
+# KANUNG Setup Guide (fresh Windows laptop)
+
+This guide takes a new laptop from nothing to a running copy of the site. Follow the steps in order.
+
+## 1. Install Node.js and Git
+
+1. Install **Node.js LTS** from https://nodejs.org. Accept the defaults.
+2. Install **Git** from https://git-scm.com.
+3. Open a new terminal (PowerShell or Git Bash) and check:
+
+   ```bash
+   node -v      # should print v20 or newer
+   npm -v
+   git --version
+   ```
+
+4. Clone the repository:
+
+   ```bash
+   git clone https://github.com/ParbinShrees/KANUNG.git
+   cd KANUNG
+   ```
+
+## 2. Install MongoDB Community Server and check the service
+
+Compass is only the viewer. The database server must be installed and running too.
+
+1. Install **MongoDB Community Server** from https://www.mongodb.com/try/download/community. Choose the Windows MSI and tick **Install MongoDB as a Service**.
+2. Check that the service is running. In PowerShell:
+
+   ```powershell
+   Get-Service MongoDB
+   ```
+
+   The status should be `Running`. If it is `Stopped`, start it with `Start-Service MongoDB` (run PowerShell as administrator if needed).
+
+## 3. Open MongoDB Compass and create the database
+
+1. Open **MongoDB Compass** (install it from the same download page if it is missing).
+2. Connect to `mongodb://localhost:27017`.
+3. Create the database: click **Create database**, name it `kanung`, and name the first collection `products`. The app creates the other collections when it first writes to them.
+
+## 4. Enable the single-node replica set
+
+Stock updates use database transactions (Task 3), which need MongoDB to run as a replica set. Do this once.
+
+1. Open `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg` **as administrator** (the version folder may differ). Find the commented line `#replication:` and change it to:
+
+   ```yaml
+   replication:
+     replSetName: rs0
+   ```
+
+   Keep the indentation exactly as shown, with spaces and no tabs.
+
+2. Restart the service: `Restart-Service MongoDB` (PowerShell as administrator).
+3. In **Compass**, open the **Mongosh** panel at the bottom and run once:
+
+   ```javascript
+   rs.initiate()
+   ```
+
+   It should answer `{ ok: 1 }`. The prompt then changes to `rs0 [direct: primary]`.
+4. Reconnect Compass with `mongodb://localhost:27017/?directConnection=true`. The app uses:
+
+   ```
+   mongodb://localhost:27017/kanung?replicaSet=rs0
+   ```
+
+   This is set in `kanung-backend/.env` in step 5. Until this step is done, use the plain URL `mongodb://localhost:27017/kanung` (the current default).
+
+## 5. Create the environment files
+
+In both app folders, copy the example file to `.env`:
+
+```powershell
+Copy-Item kanung-backend\.env.example kanung-backend\.env
+Copy-Item kanung-frontend\.env.example kanung-frontend\.env
+```
+
+Open `kanung-backend\.env` and fill in `JWT_SECRET` (a long random string). The other values can stay as they are until the features that use them are built. Do not commit `.env` files.
+
+## 6. Install and run
+
+From the repository root:
+
+```bash
+npm install
+npm run dev
+```
+
+`npm install` also generates the database client. Then open:
+
+- Storefront: http://localhost:5173
+- Back office: http://localhost:5173/admin
+- API health: http://localhost:4000/api/health. Expected: `"database": "connected"`.
+
+The seed script (sample products and an admin user) is added in Task 2. When it exists, run it with `npm run seed` after `npm install`.
+
+## 7. View the data in Compass
+
+Open Compass, connect, and select the `kanung` database. The collections are listed below as the app creates them:
+
+- `products`, `variants`, `categories`, `productimages`: the clothing catalogue
+- `stockmovements`: every stock in, out, and adjustment, with who made it
+- `orders`, `orderitems`, `paymentproofs`: online and in-store orders
+- `users`: staff accounts (passwords are stored as hashes only)
+- `themes`, `sitesettings`: appearance and store settings
+
+To reset the database to the sample data, run the seed script again (after Task 2 is in place). Be careful: it removes the current data first.
+
+## Troubleshooting
+
+- **API says the database is disconnected:** check the MongoDB service is `Running` (step 2) and that `DATABASE_URL` in `kanung-backend/.env` matches step 4.
+- **Error about replica set or transactions:** finish step 4 and reconnect with `?replicaSet=rs0`.
+- **Port already in use:** change `PORT` in `kanung-backend/.env`, and `VITE_API_URL` in `kanung-frontend/.env` to match.

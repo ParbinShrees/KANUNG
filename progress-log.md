@@ -3,7 +3,7 @@
 ## Working rules
 
 - **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
-- Commit and push only when the owner asks for it.
+- **Commit and push after every change, including small ones.** (Owner's standing instruction, 2026-12-12.)
 - **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
 
 ## Project goal
@@ -31,7 +31,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Git repository created and pushed to `https://github.com/ParbinShrees/KANUNG` (branch `main`).
 - [x] Progress log written (this file).
 - [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
-- [ ] Set up the project structure.
+- [x] Set up the project structure (Task 1, 2026-12-12). Still for the owner: replica set (SETUP_GUIDE step 4) and checking the `kanung` database in Compass.
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -60,6 +60,8 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
+- [OPEN] 2026-12-12: Do you accept Prisma 6.19.3 for the database layer? Prisma 7 is the latest release, but I could not confirm it supports MongoDB, so I pinned 6. Say if you want Prisma 7 (after checking) or Mongoose instead.
+- [OPEN] 2026-12-12: Will you do the replica set setup (SETUP_GUIDE step 4) yourself before Task 3? It needs administrator rights to edit `mongod.cfg` and restart the MongoDB service, which I did not do. Until then `kanung-backend/.env` uses the plain URL `mongodb://localhost:27017/kanung`.
 - [OPEN] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)?
 - [OPEN] 2026-12-12: Can the customer's web hosting run Node.js apps? (Affects deployment and the later MySQL move.)
 - [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)?
@@ -74,6 +76,18 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - Owner decided the tech stack and added requirements: COD and bank-transfer checkout with cashier verification, separate in-store transaction type, a product-adding workflow, handling products with the same name, and admin-editable layout and occasion themes. Rewrote the next-tasks section below to match.
 - Owner set the folder structure (`kanung-backend/`, `kanung-frontend/`, root `package.json`, `README.md`, `SETUP_GUIDE.md`) and chose MongoDB Compass for local development. Added both to Task 1.
 - Added the working rule that all answers and questions go in this log instead of the VS Code chat, and a "Questions and answers" section.
+- **Task 1 done (scaffold).** Created the folder structure from the spec:
+  - Root `package.json` with npm workspaces and scripts `dev` (both apps via `concurrently`), `build`, `test`, `lint`, `typecheck`.
+  - `kanung-backend/`: Express + TypeScript API with the layered folders (routes, controllers, services, repositories, models, middleware, config, tests). Environment values are checked with Zod at startup. Database access is only in `repositories/`. `GET /api/health` returns 200 with `database: connected`, or 503 with `disconnected` when the database fails. Prisma schema uses the `mongodb` provider, with no models yet (Task 2 adds them).
+  - `kanung-frontend/`: Vite + React + TypeScript, React Router, Tailwind CSS v4. Placeholder pages at `/`, `/admin` and `/admin/pos`. Each placeholder shows the API and database status.
+  - `.gitignore`, `README.md`, `SETUP_GUIDE.md` (Windows fresh-laptop guide, with the MongoDB service check, Compass steps and replica set steps), and `.env.example` in both app folders.
+  - Prisma pinned to 6.19.3 (see open question). `postinstall` generates the Prisma client.
+- **Checks run:** typecheck, lint, unit tests (3 health tests pass) and production build all pass. `npm run dev` started both apps. The API responded on `/api/health` with `database: connected` against the local MongoDB 8.3 service. The frontend served on port 5173 and allowed the API's CORS origin. I stopped both servers afterwards.
+- **Not verified:** the `kanung` database in Compass. A MongoDB database only appears there after the first write, so it will show after the Task 2 seed, or when created by hand (SETUP_GUIDE step 3). I could not open Compass from here.
+- **Not done:** the replica set (needs admin rights, see open question). The seed script is Task 2, so `SETUP_GUIDE.md` marks it as coming later.
+- **Not committed:** working rule says commit only when asked (see open question).
+- **Owner's instruction:** commit and push after every change, including small ones. Updated the working rule, and committed and pushed Task 1 with this log update.
+- **Progress check:** no answers to the four OPEN questions yet, so Task 2 (data model) has not started. Task 1 is ticked and waiting for the owner's review. `kanung-backend/.env` is opened in the editor: it is git-ignored, but it still holds placeholder values (`JWT_SECRET`, `SEED_ADMIN_PASSWORD`). Replace both before Task 2 and Task 9.
 
 ## Suggested improvements / next tasks
 
