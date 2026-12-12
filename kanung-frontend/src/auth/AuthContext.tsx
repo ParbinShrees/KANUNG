@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ApiError, apiFetch, setSessionLostHandler } from "../lib/api.ts";
+import { ApiError, apiFetch, setPasswordChangeHandler, setSessionLostHandler } from "../lib/api.ts";
 import type { SessionUser } from "./menu.ts";
 
 type AuthState =
@@ -15,6 +15,8 @@ interface AuthValue {
   notice: string | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Changes the signed-in user's password; the server answers with the updated user. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   /** Asks the server again who is signed in (used by the offline Retry button). */
   refresh: () => Promise<void>;
 }
@@ -42,7 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNotice("Please sign in again.");
       setState({ status: "signedOut", user: null });
     });
-    return () => setSessionLostHandler(null);
+    // The server says a password change is pending: mark it so RequireAuth sends the user to /admin/password.
+    setPasswordChangeHandler(() =>
+      setState((s) => (s.status === "signedIn" ? { ...s, user: { ...s.user, mustChangePassword: true } } : s)),
+    );
+    return () => {
+      setSessionLostHandler(null);
+      setPasswordChangeHandler(null);
+    };
   }, [refresh]);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -51,6 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
     setNotice(null);
+    setState({ status: "signedIn", user });
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const user = await apiFetch<SessionUser>("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
     setState({ status: "signedIn", user });
   }, []);
 
@@ -64,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ status: state.status, user: state.user, notice, login, logout, refresh }}>
+    <AuthContext.Provider value={{ status: state.status, user: state.user, notice, login, logout, changePassword, refresh }}>
       {children}
     </AuthContext.Provider>
   );

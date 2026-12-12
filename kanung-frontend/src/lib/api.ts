@@ -23,6 +23,13 @@ export function setSessionLostHandler(handler: (() => void) | null) {
   onSessionLost = handler;
 }
 
+let onPasswordChangeRequired: (() => void) | null = null;
+
+/** The AuthProvider registers this; apiFetch calls it on 403 PASSWORD_CHANGE_REQUIRED. */
+export function setPasswordChangeHandler(handler: (() => void) | null) {
+  onPasswordChangeRequired = handler;
+}
+
 // A 401 from these is an expected answer (wrong password, not signed in yet), not a lost session.
 const SESSION_CHECK_PATHS = ["/api/auth/login", "/api/auth/me"];
 
@@ -42,6 +49,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const error = (body as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
   if (res.status === 401 && !SESSION_CHECK_PATHS.includes(path)) onSessionLost?.();
+  if (res.status === 403 && error?.code === "PASSWORD_CHANGE_REQUIRED") onPasswordChangeRequired?.();
   throw new ApiError(
     res.status,
     error?.code ?? "INTERNAL_ERROR",

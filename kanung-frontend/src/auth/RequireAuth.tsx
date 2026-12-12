@@ -4,7 +4,7 @@ import { primaryButton } from "../lib/ui.ts";
 
 // Layout guard for /admin: never shows the login page or protected content before /me answers.
 export default function RequireAuth() {
-  const { status, refresh } = useAuth();
+  const { status, user, refresh } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -32,6 +32,9 @@ export default function RequireAuth() {
   }
   if (status === "signedOut") {
     return <Navigate to="/admin/login" replace state={{ from: location }} />;
+  }
+  if (user?.mustChangePassword && location.pathname !== "/admin/password") {
+    return <Navigate to="/admin/password" replace />;
   }
   return <Outlet />;
 }

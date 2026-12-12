@@ -443,6 +443,14 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The back-office menu gets its list of sections from the server, so a manager's menu now shows POS without any frontend change.
   - The POS screen itself does not exist yet (Task 7). This was checked with the same role check the real POS will use.
   - Checks: typecheck and lint pass, 219 tests pass (1 new, 3 updated). The running app answers `/api/health` with 200.
+- **1b `dev`, task 9 of 11: password screens in the back office** (frontend agent; I re-ran the checks and read the diff).
+  - New page "Change password" at `/admin/password`, with fields for the current password, the new one and a confirmation. A "Change password" link sits next to "Sign out" in the header.
+  - Someone who must change their password is sent to that page and sees "Choose a new password before you continue." Any other page brings them back to it. After the change they land on the dashboard with "Your password was changed."
+  - Staff page: every row except your own has "Set new password". It opens a password field under the row with Save and Cancel. The status column shows "Must change password" where that applies.
+  - `/unslop` (polish mode) on both password screens found no slop. It fixed one defect: in the Staff page reset row, Save and Cancel were shorter than the password field and out of line with it; they now match its height and top edge.
+  - Known: after too many wrong tries, the change-password screen shows the sign-in wording ("Too many failed sign-in attempts…"). Someone who must change their password still sees the menu, but every link leads back to the password page.
+  - Not yet tried by clicking in a browser, because that would need test accounts in the owner's database. Task 10 adds a Playwright browser test against a throwaway database that walks through it.
+  - Checks: typecheck, lint and the frontend build pass, the 219 backend tests pass, and the pages load (200). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

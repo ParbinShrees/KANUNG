@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import type { Role } from "../auth/menu.ts";
 import { ApiError, apiFetch } from "../lib/api.ts";
@@ -10,6 +10,7 @@ interface Staff {
   email: string;
   role: Role;
   active: boolean;
+  mustChangePassword: boolean;
   createdAt: string;
 }
 
@@ -27,6 +28,7 @@ export default function StaffPage() {
   const [items, setItems] = useState<Staff[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [resetId, setResetId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   useEffect(() => {
@@ -102,49 +104,86 @@ export default function StaffPage() {
               <tbody>
                 {items.map((member) => {
                   const saving = savingId === member.id;
+                  const isSelf = member.id === user?.id;
                   return (
-                    <tr key={member.id} className="border-b border-stone-200 align-middle">
-                      <th scope="row" className="py-3 pr-4 font-normal">
-                        {member.name}
-                        {member.id === user?.id && <span className="text-stone-500"> (you)</span>}
-                      </th>
-                      <td className="py-3 pr-4">{member.email}</td>
-                      <td className="py-3 pr-4">
-                        <label htmlFor={`role-${member.id}`} className="sr-only">
-                          Role for {member.name}
-                        </label>
-                        <select
-                          id={`role-${member.id}`}
-                          value={member.role}
-                          disabled={saving}
-                          onChange={(e) => void update(member, { role: e.target.value as Role })}
-                          className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900 disabled:opacity-50"
-                        >
-                          {ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {roleLabel(r)}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className={`py-3 pr-4 ${member.active ? "" : "text-stone-500"}`}>{member.active ? "Active" : "Deactivated"}</td>
-                      <td className="py-3 pr-4 tabular-nums text-stone-600">
-                        <time dateTime={member.createdAt}>
-                          {new Date(member.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-                        </time>
-                      </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => toggleActive(member)}
-                          aria-label={`${member.active ? "Deactivate" : "Activate"} ${member.name}`}
-                          className={secondaryButton}
-                        >
-                          {member.active ? "Deactivate" : "Activate"}
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={member.id}>
+                      <tr className="border-b border-stone-200 align-middle">
+                        <th scope="row" className="py-3 pr-4 font-normal">
+                          {member.name}
+                          {isSelf && <span className="text-stone-500"> (you)</span>}
+                        </th>
+                        <td className="py-3 pr-4">{member.email}</td>
+                        <td className="py-3 pr-4">
+                          <label htmlFor={`role-${member.id}`} className="sr-only">
+                            Role for {member.name}
+                          </label>
+                          <select
+                            id={`role-${member.id}`}
+                            value={member.role}
+                            disabled={saving}
+                            onChange={(e) => void update(member, { role: e.target.value as Role })}
+                            className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900 disabled:opacity-50"
+                          >
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {roleLabel(r)}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className={`py-3 pr-4 ${member.active ? "" : "text-stone-500"}`}>
+                          {member.active ? "Active" : "Deactivated"}
+                          {member.mustChangePassword && (
+                            <span className="block text-xs text-stone-500">Must change password</span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4 tabular-nums text-stone-600">
+                          <time dateTime={member.createdAt}>
+                            {new Date(member.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                          </time>
+                        </td>
+                        <td className="space-x-2 whitespace-nowrap py-3 text-right">
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              disabled={saving || resetId === member.id}
+                              onClick={() => {
+                                setMessage(null);
+                                setResetId(member.id);
+                              }}
+                              aria-label={`Set new password for ${member.name}`}
+                              className={secondaryButton}
+                            >
+                              Set new password
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => toggleActive(member)}
+                            aria-label={`${member.active ? "Deactivate" : "Activate"} ${member.name}`}
+                            className={secondaryButton}
+                          >
+                            {member.active ? "Deactivate" : "Activate"}
+                          </button>
+                        </td>
+                      </tr>
+                      {resetId === member.id && (
+                        <tr className="border-b border-stone-200">
+                          <td colSpan={6} className="py-3">
+                            <ResetPasswordForm
+                              member={member}
+                              onDone={(updated) => {
+                                setResetId(null);
+                                if (!updated) return;
+                                setItems((list) => list?.map((s) => (s.id === updated.id ? updated : s)) ?? null);
+                                setMessage({ text: `New password set for ${updated.name}.`, error: false });
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -155,6 +194,74 @@ export default function StaffPage() {
 
       <AddStaffForm onCreated={(member) => setItems((list) => [...(list ?? []), member])} />
     </main>
+  );
+}
+
+// Inline form under a staff row. onDone(null) means Cancel.
+function ResetPasswordForm({ member, onDone }: { member: Staff; onDone: (updated: Staff | null) => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const id = `reset-${member.id}`;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!password) return setError("Enter a new password.");
+    setSubmitting(true);
+    setError(null);
+    try {
+      onDone(
+        await apiFetch<Staff>(`/api/staff/${encodeURIComponent(member.id)}/password`, {
+          method: "PUT",
+          body: JSON.stringify({ password }),
+        }),
+      );
+    } catch (err) {
+      const details = err instanceof ApiError && Array.isArray(err.details) ? (err.details as { field: string; reason: string }[]) : [];
+      setError(details.find((d) => d.field === "password")?.reason ?? errorMessage(err));
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="max-w-md">
+      <label htmlFor={id} className="block text-sm font-medium text-stone-800">
+        New password for {member.name}
+      </label>
+      {/* Stretch so the buttons match the input's height; mt-1 offsets the input's own top margin. */}
+      <div className="flex items-stretch gap-2">
+        <div className="min-w-0 flex-1">
+          <input
+            id={id}
+            type="password"
+            autoComplete="new-password"
+            autoFocus
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : `${id}-hint`}
+            className={inputClass}
+          />
+        </div>
+        <div className="mt-1 flex gap-2">
+          <button type="submit" disabled={submitting} className={primaryButton}>
+            {submitting ? "Saving…" : "Save"}
+          </button>
+          <button type="button" disabled={submitting} onClick={() => onDone(null)} className={secondaryButton}>
+            Cancel
+          </button>
+        </div>
+      </div>
+      {error ? (
+        <p id={`${id}-error`} className="mt-1 text-sm text-red-700">
+          {error}
+        </p>
+      ) : (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-stone-500">
+          8 to 128 characters. They must change it at next sign in.
+        </p>
+      )}
+    </form>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { MENU } from "../auth/menu.ts";
 import { focusRing, secondaryButton } from "../lib/ui.ts";
@@ -31,6 +31,9 @@ export default function AdminLayout() {
             <p className="text-sm text-stone-800">
               {user.name} <span className="ml-1 text-stone-500">{role}</span>
             </p>
+            <Link to="/admin/password" className={secondaryButton}>
+              Change password
+            </Link>
             <button
               type="button"
               onClick={handleLogout}

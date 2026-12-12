@@ -5,6 +5,7 @@ import PosPage from "./pages/PosPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import ComingSoonPage from "./pages/ComingSoonPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
+import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import RequireArea from "./auth/RequireArea.tsx";
 import AdminLayout from "./components/AdminLayout.tsx";
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/admin" element={<RequireAuth />}>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminPage />} />
+          <Route path="password" element={<ChangePasswordPage />} />
           <Route
             path="pos"
             element={

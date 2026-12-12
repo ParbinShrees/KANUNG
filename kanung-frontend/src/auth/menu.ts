@@ -19,6 +19,7 @@ export interface SessionUser {
   email: string;
   role: Role;
   areas: string[];
+  mustChangePassword: boolean;
 }
 
 export const MENU: { label: string; path: string; area: Area }[] = [
