@@ -3,7 +3,8 @@
 ## Working rules
 
 - **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
-- **Commit and push after every change, including small ones.** (Owner's standing instruction, 2026-12-12.)
+- **Commit after every change.** Make a git commit after each change, including small ones (one logical change per commit). Use short, clear commit messages that describe the change, for example `Add product model`, `Fix stock check in checkout`, `Update progress log`. Commit the progress-log update together with the change it describes. Follow the "No AI attribution" rule above in every commit.
+- Push to GitHub only when the owner asks for it.
 - **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
 
 ## Project goal
@@ -31,7 +32,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Git repository created and pushed to `https://github.com/ParbinShrees/KANUNG` (branch `main`).
 - [x] Progress log written (this file).
 - [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
-- [x] Set up the project structure (Task 1, 2026-12-12). Still for the owner: replica set (SETUP_GUIDE step 4) and checking the `kanung` database in Compass.
+- [ ] Set up the project structure.
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -60,8 +61,8 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
-- [OPEN] 2026-12-12: Do you accept Prisma 6.19.3 for the database layer? Prisma 7 is the latest release, but I could not confirm it supports MongoDB, so I pinned 6. Say if you want Prisma 7 (after checking) or Mongoose instead.
-- [OPEN] 2026-12-12: Will you do the replica set setup (SETUP_GUIDE step 4) yourself before Task 3? It needs administrator rights to edit `mongod.cfg` and restart the MongoDB service, which I did not do. Until then `kanung-backend/.env` uses the plain URL `mongodb://localhost:27017/kanung`.
+- [OPEN] 2026-12-12: You said this log now has a "Next steps" section and answers to my questions, but neither is in the file, locally or on GitHub. Your last save also removed my Task 1 entries, the Task 1 tick, and my two questions (Prisma version, replica set), so it looks like an older copy was saved over the file. Those entries are still in git at commit `49f4124`. Can you paste the "Next steps" section and your answers again? Should I restore the removed Task 1 entries? I kept your version as it is.
+- [OPEN] 2026-12-12: The MongoDB replica set is still not active (see Log). Can you finish SETUP_GUIDE step 4? Edit `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg` as administrator: replace `#replication:` with `replication:` and, on the next line, `  replSetName: rs0`. Then run `Restart-Service MongoDB` in an administrator PowerShell, and run `rs.initiate()` once in the Compass Mongosh panel.
 - [OPEN] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)?
 - [OPEN] 2026-12-12: Can the customer's web hosting run Node.js apps? (Affects deployment and the later MySQL move.)
 - [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)?
@@ -76,25 +77,16 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - Owner decided the tech stack and added requirements: COD and bank-transfer checkout with cashier verification, separate in-store transaction type, a product-adding workflow, handling products with the same name, and admin-editable layout and occasion themes. Rewrote the next-tasks section below to match.
 - Owner set the folder structure (`kanung-backend/`, `kanung-frontend/`, root `package.json`, `README.md`, `SETUP_GUIDE.md`) and chose MongoDB Compass for local development. Added both to Task 1.
 - Added the working rule that all answers and questions go in this log instead of the VS Code chat, and a "Questions and answers" section.
-- **Task 1 done (scaffold).** Created the folder structure from the spec:
-  - Root `package.json` with npm workspaces and scripts `dev` (both apps via `concurrently`), `build`, `test`, `lint`, `typecheck`.
-  - `kanung-backend/`: Express + TypeScript API with the layered folders (routes, controllers, services, repositories, models, middleware, config, tests). Environment values are checked with Zod at startup. Database access is only in `repositories/`. `GET /api/health` returns 200 with `database: connected`, or 503 with `disconnected` when the database fails. Prisma schema uses the `mongodb` provider, with no models yet (Task 2 adds them).
-  - `kanung-frontend/`: Vite + React + TypeScript, React Router, Tailwind CSS v4. Placeholder pages at `/`, `/admin` and `/admin/pos`. Each placeholder shows the API and database status.
-  - `.gitignore`, `README.md`, `SETUP_GUIDE.md` (Windows fresh-laptop guide, with the MongoDB service check, Compass steps and replica set steps), and `.env.example` in both app folders.
-  - Prisma pinned to 6.19.3 (see open question). `postinstall` generates the Prisma client.
-- **Checks run:** typecheck, lint, unit tests (3 health tests pass) and production build all pass. `npm run dev` started both apps. The API responded on `/api/health` with `database: connected` against the local MongoDB 8.3 service. The frontend served on port 5173 and allowed the API's CORS origin. I stopped both servers afterwards.
-- **Not verified:** the `kanung` database in Compass. A MongoDB database only appears there after the first write, so it will show after the Task 2 seed, or when created by hand (SETUP_GUIDE step 3). I could not open Compass from here.
-- **Not done:** the replica set (needs admin rights, see open question). The seed script is Task 2, so `SETUP_GUIDE.md` marks it as coming later.
-- **Not committed:** working rule says commit only when asked (see open question).
-- **Owner's instruction:** commit and push after every change, including small ones. Updated the working rule, and committed and pushed Task 1 with this log update.
-- **Test run request (cashier, admin and customer logins):** I ran `npm run dev`. Checks: `/api/health` returns `database: connected`, `/` and `/admin` respond 200, and `/api/auth/login` returns 404 because login does not exist yet. **No test credentials exist, so none were given.** Accounts come from later tasks: the seed script (Task 2) creates the first admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env`. Staff login and the cashier, manager and staff roles come in Task 9. Customers have no accounts in the plan; they check out as guests, and track orders by order number and phone (Task 7).
-- **Plugin install request (`claude plugin install unslop --marketplace heydamir/unslop`):** not run. The `claude` command is not on this machine's PATH (checked the shell and PowerShell, and the usual install folders). The plugin is not installed. Nothing was changed on this machine. If you install it yourself, tell me the result. I have not checked what this plugin does.
-- **Installed the `unslop` skill** from `https://github.com/heydamir/unslop` (commit `896748a`) into `~/.claude/skills/unslop`. This is a user-level install, outside this repo, so it works in every project. Before installing I read the skill and its scripts. `snapshot.mjs` saves a web page. `story.mjs` records a video with `ffmpeg` and deletes only its own `.story-frames` temp folder. Neither sends data anywhere else. The skill is for polishing UI so it does not look AI-generated, which is useful for Task 6 and Task 10. Start a new session (or reload) for it to show up.
-- **Progress check:** no answers to the four OPEN questions yet, so Task 2 (data model) has not started. Task 1 is ticked and waiting for the owner's review. `kanung-backend/.env` is opened in the editor: it is git-ignored, but it still holds placeholder values (`JWT_SECRET`, `SEED_ADMIN_PASSWORD`). Replace both before Task 2 and Task 9.
+- Changed the commit rule: commit after every change, even small ones; push only when the owner asks.
+- **Owner's setup report (checked):**
+  - `JWT_SECRET`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env` are replaced. All three are set, and none is a placeholder. I checked lengths only, and the values are not written anywhere.
+  - **Replica set: not active yet.** `mongod.cfg` still has `#replication:` commented out (file last changed 2026-09-06), and the server answers "not running with --replSet". Running `rs.initiate()` alone does nothing until the config line is added and the service is restarted (see open question).
+  - **Fixed a typo in `DATABASE_URL`.** It read `mongodb://localhost:27017kanung/`, which cannot connect. I set it to `mongodb://localhost:27017/kanung`, the URL for a server that is not a replica set. A ping now works. Once the replica set is active, change it to `mongodb://localhost:27017/kanung?replicaSet=rs0`.
+- **Log mismatch:** the "Next steps" section and the answers are not in this file (see open question). For now I am working from the Task 2 spec below, and I will adjust if your answers change it.
 
 ## Suggested improvements / next tasks
 
-Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit and push only when the owner asks).
+Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit after every change, push only when the owner asks).
 
 ### Task 1: Scaffold the project (React + Node.js + MongoDB)
 **Folder structure (required by the owner).** Two app folders at the repository root, with shared files next to them:
