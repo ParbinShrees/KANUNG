@@ -108,6 +108,24 @@ describe("session version and password", () => {
     const again = await setPassword(created!.id, "newer-hash", { mustChangePassword: false });
     expect(again).toEqual({ user: { ...created, mustChangePassword: false }, sessionVersion: 2 });
   });
+
+  it("setPassword with an expected sessionVersion writes only while it still matches (m-2)", async () => {
+    const created = await newUser();
+    await setPassword(created!.id, "admin-hash", { mustChangePassword: true }); // version 1
+
+    // A stale expected version (0) changes nothing.
+    expect(await setPassword(created!.id, "member-hash", { mustChangePassword: false, expectedSessionVersion: 0 })).toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: created!.id } })).toMatchObject({
+      passwordHash: "admin-hash",
+      mustChangePassword: true,
+      sessionVersion: 1,
+    });
+
+    // The current version writes and increments.
+    const result = await setPassword(created!.id, "member-hash", { mustChangePassword: false, expectedSessionVersion: 1 });
+    expect(result).toEqual({ user: { ...created, mustChangePassword: false }, sessionVersion: 2 });
+    expect((await findUserForLogin(created!.email))?.passwordHash).toBe("member-hash");
+  });
 });
 
 describe("user repository", () => {

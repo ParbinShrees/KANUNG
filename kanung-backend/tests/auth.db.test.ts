@@ -6,6 +6,7 @@ import { seedDatabase } from "../prisma/seed.js";
 import { parseSeedEnv } from "../prisma/seed-env.js";
 import { createApp, type AppOptions } from "../src/app.js";
 import { prisma } from "../src/config/database.js";
+import { setPassword } from "../src/repositories/user.repository.js";
 import { createStaffUser, loginAs, sessionCookie, TEST_JWT_SECRET, TEST_PASSWORD } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
@@ -674,5 +675,34 @@ describe("L-5 change my password", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("UNAUTHENTICATED");
+  });
+});
+
+describe("m-2 change my password racing an admin reset", () => {
+  it("an admin reset between the current-password check and the write wins: 401, no cookie, reset kept", async () => {
+    const app = makeApp();
+    const user = await createStaffUser();
+    const cookie = await loginAs(app, user);
+    const adminHash = await bcrypt.hash("admin-reset-77", 4);
+    // The admin reset lands while the member's new password is being hashed (after the compare, before the write).
+    const realHash = bcrypt.hash.bind(bcrypt) as (password: string, rounds: number) => Promise<string>;
+    vi.spyOn(bcrypt, "hash").mockImplementationOnce((async (password: string, rounds: number) => {
+      await setPassword(user.id, adminHash, { mustChangePassword: true });
+      return realHash(password, rounds);
+    }) as typeof bcrypt.hash);
+
+    const res = await request(app)
+      .post("/api/auth/password")
+      .set("Cookie", cookie)
+      .send({ currentPassword: user.password, newPassword: "river-stone-42" });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+    expect(sessionCookie(res)).toBeUndefined();
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ mustChangePassword: true, sessionVersion: 1 });
+    expect((await login(app, { email: user.email, password: "river-stone-42" })).status).toBe(401);
+    const adminLogin = await login(app, { email: user.email, password: "admin-reset-77" });
+    expect(adminLogin.status).toBe(200);
+    expect(adminLogin.body.mustChangePassword).toBe(true);
   });
 });

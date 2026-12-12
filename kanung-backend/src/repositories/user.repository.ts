@@ -51,12 +51,34 @@ export async function endSessions(id: string, sessionVersion: number): Promise<v
   await prisma.user.updateMany({ where: { id, sessionVersion }, data: { sessionVersion: { increment: 1 } } });
 }
 
-/** Stores a new password hash and ends every session of the user. */
+/**
+ * Stores a new password hash and ends every session of the user. With `expectedSessionVersion`
+ * it writes only while the version still matches, and returns null otherwise (m-2: an admin
+ * reset that landed in between wins).
+ */
+export function setPassword(
+  id: string,
+  passwordHash: string,
+  options: { mustChangePassword: boolean },
+): Promise<{ user: PublicUser; sessionVersion: number }>;
+export function setPassword(
+  id: string,
+  passwordHash: string,
+  options: { mustChangePassword: boolean; expectedSessionVersion: number },
+): Promise<{ user: PublicUser; sessionVersion: number } | null>;
 export async function setPassword(
   id: string,
   passwordHash: string,
-  { mustChangePassword }: { mustChangePassword: boolean },
-): Promise<{ user: PublicUser; sessionVersion: number }> {
+  { mustChangePassword, expectedSessionVersion }: { mustChangePassword: boolean; expectedSessionVersion?: number },
+): Promise<{ user: PublicUser; sessionVersion: number } | null> {
+  if (expectedSessionVersion !== undefined) {
+    const { count } = await prisma.user.updateMany({
+      where: { id, sessionVersion: expectedSessionVersion },
+      data: { passwordHash, mustChangePassword, sessionVersion: { increment: 1 } },
+    });
+    const user = count === 1 ? await findUserById(prisma, id) : null;
+    return user && { user, sessionVersion: expectedSessionVersion + 1 };
+  }
   const { sessionVersion, ...user } = await prisma.user.update({
     where: { id },
     data: { passwordHash, mustChangePassword, sessionVersion: { increment: 1 } },

@@ -482,6 +482,10 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - While a password change is pending, the back office asks the server again whenever the tab gets focus. If the password was already changed in another tab, the redirect stops.
   - The check runs quietly in the background, so anything already typed in the form stays.
   - Checks: typecheck, lint and the frontend build pass. Not tried with two real tabs.
+- **Review m-2 fixed: an admin's password reset can no longer be undone by a change made at the same moment** (backend agent, tests first; I re-ran the checks and read the diff).
+  - "Change my password" now saves only if nobody ended the member's sessions after the request began, through an admin reset or a sign-out elsewhere. Otherwise the change is refused and the member is sent to sign in again. The admin's password and the "must change password" flag stay.
+  - One case is left uncovered, on purpose: an admin resetting to exactly the member's current password.
+  - Checks: typecheck and lint pass, 221 tests pass (2 new; one replays the race with a real admin reset in the middle). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

@@ -102,7 +102,13 @@ export async function changePassword(
   limiter.reset(limitKey); // the right current password is not a failed attempt
   if (newPassword === currentPassword) throw fieldError("newPassword", "Choose a password different from the current one");
 
-  const updated = await setPassword(user.id, await bcrypt.hash(newPassword, 12), { mustChangePassword: false });
+  // Conditional on the version read above: if an admin reset or logout ended the sessions
+  // meanwhile, theirs wins and this session is over (m-2).
+  const updated = await setPassword(user.id, await bcrypt.hash(newPassword, 12), {
+    mustChangePassword: false,
+    expectedSessionVersion: found.sessionVersion,
+  });
+  if (!updated) throw unauthenticated();
   return { user: toSessionUser(updated.user), token: await signSession(user.id, updated.sessionVersion, jwtSecret) };
 }
 
