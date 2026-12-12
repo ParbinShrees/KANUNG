@@ -78,3 +78,20 @@ Unverifiable:
 - Frontend component tests. None exist (architecture Risk 5).
 
 Waived: none yet. The owner is asked in the progress log whether to accept the audit item.
+
+## review (code review of `f16ae0b..a3c88b8`) — PASS
+
+- Checker: 5 rules passed, 0 failed (round 1 failed "single-verdict": the line read "approve with fixes (有条件通过)". The Tech Lead reworded it.)
+- Verifier: independent (round 1 FAIL: `kanung-backend/package.json` was in neither the "read" nor the "not reviewed" list. The Tech Lead added it and gave the test command with its exit code. Round 2 PASS.)
+
+| Requirement | Verdict | Evidence |
+| ----------- | ------- | -------- |
+| Summary first, one verdict | PASS | `code-review.md:5` "**Verdict: approved with conditions**. 0 blockers, 1 major, 5 minor." |
+| Scope reproducible | PASS | `code-review.md:11-12`; `git diff --shortstat` gives 49 files, +2601/-70 |
+| Findings locatable | PASS | M-1 and m-1 to m-5 each have a severity, path:line, scenario and fix |
+| Evidence is real | PASS | Every citation matches `git show a3c88b8:<path>`. The M-1 race is real: `auth.service.ts:66` check, then awaits, then `:76` fail |
+| Test claim | PASS | `code-review.md:7` "exit 0, 11 files, 148 tests". The same count was seen by the dev-stage verifier's `npm test` at `a3c88b8`. CI run 48982906855 passed |
+| No general criticism without path:line | PASS | Every negative finding cites a line |
+| Every unreviewed file listed | PASS | `code-review.md:13` names the 6 unreviewed files, and test files are marked as skimmed |
+
+Waived: none

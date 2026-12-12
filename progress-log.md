@@ -304,6 +304,16 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **One item failed:** "no known high-severity vulnerabilities". These are the same 4 Prisma tool issues as before, not new ones. I asked you about it under "Questions and answers".
   - Not yet checkable: the pages in a real browser (QA does this next) and the order in which tests and code were written.
   - Next: the Boss `review` stage (code review of the whole change).
+- **Boss `review` stage: verified** (`.boss/staff-login/code-review.md`). The Tech Lead read the whole change (49 files) and **approved it with conditions**: no blockers, 1 major finding and 5 minor ones.
+  - **Major:** many wrong-password attempts sent at the same moment could all get past the "5 failures per minute" limit, because each attempt was counted only after the slow password check. This is being fixed now.
+  - **Minor, being fixed now:**
+    - If two admins edit the same person at the same moment, one change could undo the other.
+    - The MySQL caveat in the last-admin check was not marked in the code.
+    - `TRUST_PROXY=true` would let anyone pretend to be a new computer and dodge the login limit.
+    - An admin who changes their own role keeps an out-of-date menu until they reload.
+  - **Minor, not fixed (your decision):** reactivating an account within 8 hours makes its old login cookies work again. This adds to question Q-3: closing it needs the same small "session version" change that would make logout end copied cookies. Default: accepted, like Q-3.
+  - **Accepted risk, nothing to change now:** login tries with made-up emails still do the slow password check (so nobody can tell which emails exist), and they are not limited by email. A flood of them could slow the server. The hosting setup can limit this later.
+  - Checks: the checker failed once because the verdict line named two verdicts. The verifier failed once because one changed file (`package.json`) was missing from the list of reviewed files. Both were corrected by the Tech Lead, and a fresh verifier then passed every item.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
