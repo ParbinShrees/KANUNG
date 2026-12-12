@@ -15,7 +15,7 @@ describe("GET /api/health", () => {
     expect(res.body.database).toBe("connected");
   });
 
-  it("reports error and disconnected with 503 when the database fails", async () => {
+  it("returns 503 SERVICE_UNAVAILABLE in the error format when the database fails", async () => {
     const app = createApp({
       clientUrl,
       pingDatabase: async () => {
@@ -26,17 +26,18 @@ describe("GET /api/health", () => {
     const res = await request(app).get("/api/health");
 
     expect(res.status).toBe(503);
-    expect(res.body.status).toBe("error");
-    expect(res.body.database).toBe("disconnected");
+    expect(res.body).toEqual({
+      error: { code: "SERVICE_UNAVAILABLE", message: expect.any(String), details: { database: "disconnected" } },
+    });
     expect(JSON.stringify(res.body)).not.toContain("connection refused");
   });
 
-  it("returns 404 JSON for unknown routes", async () => {
+  it("returns 404 NOT_FOUND in the error format for unknown routes", async () => {
     const app = createApp({ clientUrl, pingDatabase: async () => {} });
 
     const res = await request(app).get("/api/does-not-exist");
 
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: "Not found" });
+    expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: expect.any(String), details: null } });
   });
 });

@@ -9,6 +9,7 @@ export interface HealthResponse {
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const res = await fetch(`${API_URL}/api/health`);
-  // A 503 still returns the health body, so parse it either way.
+  // A 503 means the API answered but the database did not (body uses the error format).
+  if (res.status === 503) return { status: "error", database: "disconnected", time: new Date().toISOString() };
   return (await res.json()) as HealthResponse;
 }

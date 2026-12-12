@@ -222,6 +222,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The login and staff pages have no automated browser tests yet. QA checks them by hand, and the Playwright smoke test (Next steps item 7) comes later.
 
   Checks: the checker passed 4 of 4 rules. The first verifier failed one item: validation did not cover the query string. The architect fixed it, and a fresh verifier passed every item. Next: `dev`, in the seven-task order in section 9 of the architecture.
+- **Boss `dev`, task 1 of 7: error format and validation** (written by the Boss backend agent, test first; I reviewed the diff and re-ran the checks).
+  - Every error from the API now has one shape: `{ "error": { "code", "message", "details" } }`. Stock errors map to 400, 404 or 409, unreadable JSON gives 400, and unknown routes give 404 `NOT_FOUND`. Any other failure gives a plain 500 that never shows internal details.
+  - A `validate()` step checks the body, query string and path parameters before a route runs, and lists each bad field.
+  - The API rules (money in paisa, times in UTC, lists as `{ items }`) are written at the top of `kanung-backend/src/lib/app-error.ts`.
+  - The health check's "database down" answer (503) now uses the same error format. The status box on the pages still shows "Database: disconnected" in that case.
+  - Checks: typecheck and lint pass, and 52 backend tests pass (14 new). The frontend build passes. The running app: `/api/health` 200 with `database: connected`, an unknown route returns the new 404 body, and `/admin` returns 200.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
