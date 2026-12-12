@@ -80,6 +80,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
+- Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
 
@@ -97,6 +98,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Skipped (noted under Later): removing a saved size/colour, per-variant prices, editing codes, drag-and-drop photo order.
   - Checked: 228 tests pass (7 new); clicked through once on a throwaway copy; `/unslop` fixed wrapping and a squashed photo on phones.
   - Owner: nothing to do. Optional `UPLOAD_DIR` in `kanung-backend/.env` (defaults to `uploads`).
+- **Step 3 done: Storefront at http://localhost:5173** (home), `/products` (all, with Women/Men/Kids and sub-categories, plus search) and `/products/<slug>` (product page). No sign-in needed.
+  - Home: headline, "Shop by category", "New in". Product page: photos, colour and size pickers, price, "Only N left" / "Out of stock" from live stock, description, product code. Only products "On the website" show.
+  - Look: navy, warm paper background and a terracotta accent, with serif headings, taken from the seeded default theme. These are CSS variables in `kanung-frontend/src/index.css`, ready for the theme editor.
+  - Until a product has photos, its card shows its colours as a pile of folded cloth, so nothing looks empty. Add real photos in Admin products and they replace it.
+  - Also fixed: the admin category list showed "T-Shirts" twice; it now reads "Men › T-Shirts" and "Kids › T-Shirts".
+  - Skipped: "Add to cart" (step 6), size/colour/price filters and sorting, theme loaded from the database (step 8).
+  - Checked: 230 tests pass (2 new), browser smoke test passes; looked at every page on desktop and phone; `/unslop` centred the cloth pile, let product names wrap on phones and removed repeated labels.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

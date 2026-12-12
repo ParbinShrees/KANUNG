@@ -1,0 +1,195 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import ProductVisual from "../components/ProductVisual.tsx";
+import { formatRupees } from "../lib/money.ts";
+import { imageSrc } from "../lib/products.ts";
+import { useShopData } from "../lib/shop.ts";
+import { isLight, tone } from "../lib/swatch.ts";
+
+interface Variant {
+  id: string;
+  size: string;
+  color: string;
+  sku: string;
+  price: number;
+  availableQuantity: number;
+  lowStockThreshold: number;
+}
+
+interface Product {
+  productCode: string;
+  name: string;
+  brand: string | null;
+  description: string | null;
+  material: string | null;
+  price: number;
+  category: { name: string; slug: string };
+  images: { url: string; alt: string | null }[];
+  variants: Variant[];
+}
+
+const unique = (values: string[]) => [...new Set(values)];
+const pick = (selected: boolean, available: boolean) =>
+  `min-w-12 rounded-lg px-3 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary focus-visible:ring-offset-2 focus-visible:ring-offset-shop-bg ${
+    selected ? "bg-shop-primary text-white" : available ? "text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel" : "text-shop-muted line-through ring-1 ring-shop-line"
+  }`;
+
+export default function ProductDetailPage() {
+  const { slug = "" } = useParams();
+  const { data: product, error } = useShopData<Product>(`/api/shop/products/${encodeURIComponent(slug)}`);
+  const [color, setColor] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(null);
+  const [photo, setPhoto] = useState(0);
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-16">
+        <h1 className="font-display text-3xl">{error}</h1>
+        <Link to="/products" className="mt-4 inline-block text-shop-muted underline underline-offset-4 hover:text-shop-ink">
+          See all clothing
+        </Link>
+      </main>
+    );
+  }
+  if (!product) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-16">
+        <p role="status" className="text-shop-muted">
+          Loading…
+        </p>
+      </main>
+    );
+  }
+
+  const colors = unique(product.variants.map((v) => v.color));
+  const sizes = unique(product.variants.map((v) => v.size));
+  // Start on the first colour that has stock, so the page opens on something you can buy.
+  const activeColor = color ?? product.variants.find((v) => v.availableQuantity > 0)?.color ?? colors[0];
+  const variantFor = (s: string) => product.variants.find((v) => v.color === activeColor && v.size === s);
+  const selected = size ? variantFor(size) : undefined;
+  const colorInStock = (c: string) => product.variants.some((v) => v.color === c && v.availableQuantity > 0);
+
+  let stockText = "Choose a size";
+  let stockTone = "text-shop-muted";
+  if (!product.variants.some((v) => v.availableQuantity > 0)) {
+    stockText = "Out of stock";
+    stockTone = "text-shop-accent";
+  } else if (selected) {
+    const left = selected.availableQuantity;
+    stockText = left <= 0 ? "Out of stock in this size" : left <= selected.lowStockThreshold ? `Only ${left} left` : "In stock";
+    stockTone = left > 0 && left > selected.lowStockThreshold ? "text-shop-ink" : "text-shop-accent";
+  }
+
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-10">
+      <nav aria-label="Breadcrumb" className="text-sm text-shop-muted">
+        <Link to="/products" className="hover:text-shop-ink hover:underline">
+          All clothing
+        </Link>
+        <span aria-hidden> / </span>
+        <Link to={`/products?category=${product.category.slug}`} className="hover:text-shop-ink hover:underline">
+          {product.category.name}
+        </Link>
+      </nav>
+
+      <div className="mt-6 grid gap-10 md:grid-cols-2">
+        <div>
+          <div className="aspect-[4/5] overflow-hidden rounded-2xl">
+            {product.images.length ? (
+              <img src={imageSrc(product.images[photo]?.url ?? product.images[0].url)} alt={product.images[photo]?.alt ?? product.name} className="h-full w-full object-cover" />
+            ) : (
+              <ProductVisual image={null} colors={[activeColor, ...colors.filter((c) => c !== activeColor)]} name={product.name} />
+            )}
+          </div>
+          {product.images.length > 1 && (
+            <ul className="mt-3 flex gap-2">
+              {product.images.map((img, i) => (
+                <li key={img.url}>
+                  <button
+                    type="button"
+                    onClick={() => setPhoto(i)}
+                    aria-label={`Photo ${i + 1}`}
+                    aria-pressed={photo === i}
+                    className={`size-16 overflow-hidden rounded-lg ring-offset-2 ring-offset-shop-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${photo === i ? "ring-2 ring-shop-primary" : ""}`}
+                  >
+                    <img src={imageSrc(img.url)} alt="" className="h-full w-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          {product.brand && <p className="text-sm text-shop-muted">{product.brand}</p>}
+          <h1 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">{product.name}</h1>
+          <p className="mt-3 text-xl tabular-nums">{formatRupees(selected?.price ?? product.price)}</p>
+
+          <fieldset className="mt-8">
+            <legend className="text-sm text-shop-muted">
+              Colour: <span className="text-shop-ink">{activeColor}</span>
+            </legend>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {colors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setColor(c);
+                    setSize(null);
+                  }}
+                  aria-pressed={c === activeColor}
+                  aria-label={`${c}${colorInStock(c) ? "" : ", out of stock"}`}
+                  title={c}
+                  className={`size-9 rounded-full ring-offset-2 ring-offset-shop-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${
+                    c === activeColor ? "ring-2 ring-shop-primary" : isLight(tone(c)) ? "ring-1 ring-black/15" : ""
+                  } ${colorInStock(c) ? "" : "opacity-40"}`}
+                  style={{ background: tone(c) }}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-6">
+            <legend className="text-sm text-shop-muted">Size</legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {sizes.map((s) => {
+                const variant = variantFor(s);
+                const available = (variant?.availableQuantity ?? 0) > 0;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!available}
+                    onClick={() => setSize(s)}
+                    aria-pressed={size === s}
+                    aria-label={`${s}${available ? "" : ", out of stock"}`}
+                    className={pick(size === s, available)}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <p aria-live="polite" className={`mt-4 text-sm ${stockTone}`}>
+            {stockText}
+          </p>
+
+          {product.description && <p className="mt-8 max-w-prose leading-relaxed text-shop-ink">{product.description}</p>}
+          <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+            {product.material && (
+              <>
+                <dt className="text-shop-muted">Material</dt>
+                <dd>{product.material}</dd>
+              </>
+            )}
+            <dt className="text-shop-muted">Product code</dt>
+            <dd className="font-mono text-xs leading-5">{selected?.sku ?? product.productCode}</dd>
+          </dl>
+        </div>
+      </div>
+    </main>
+  );
+}

@@ -10,6 +10,7 @@ type Status = keyof typeof STATUS_LABEL;
 interface Category {
   id: string;
   name: string;
+  parentId: string | null;
 }
 
 interface Variant {
@@ -279,11 +280,14 @@ export default function ProductFormPage() {
             </label>
             <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} {...invalid("categoryId")}>
               <option value="">Choose…</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              {categories
+                .map((c) => ({ id: c.id, label: [categories.find((p) => p.id === c.parentId)?.name, c.name].filter(Boolean).join(" › ") }))
+                .sort((a, b) => a.label.localeCompare(b.label))
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
             </select>
             {fieldError("categoryId")}
           </div>

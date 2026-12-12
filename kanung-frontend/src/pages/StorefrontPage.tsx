@@ -1,14 +1,84 @@
-import ApiStatus from "../components/ApiStatus.tsx";
+import { Link } from "react-router-dom";
+import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
+import ProductVisual from "../components/ProductVisual.tsx";
+import { shopButton, useShopData } from "../lib/shop.ts";
 
-// Placeholder storefront. Product listing comes in Task 6.
+const CATEGORIES = [
+  ["Women", "women"],
+  ["Men", "men"],
+  ["Kids", "kids"],
+] as const;
+
 export default function StorefrontPage() {
+  const { data, error } = useShopData<{ items: ShopProduct[] }>("/api/shop/products?limit=8");
+  const products = data?.items ?? [];
+  const heroColors = [...new Set(products.flatMap((p) => p.colors))];
+
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-3xl font-bold">KANUNG</h1>
-      <p className="mt-2 text-gray-600">Storefront coming soon.</p>
-      <div className="mt-4">
-        <ApiStatus />
-      </div>
+    <main>
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 md:grid-cols-2 md:py-20">
+        <div>
+          <h1 className="font-display text-4xl leading-tight text-shop-ink sm:text-5xl">Everyday clothes, from T-shirts to kurta sets</h1>
+          <p className="mt-4 max-w-md text-lg text-shop-muted">See every size and colour we have in the shop right now, before you come in.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/products" className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover`}>
+              Shop all
+            </Link>
+            <Link to="/products?category=women" className={`${shopButton} text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`}>
+              Women
+            </Link>
+          </div>
+        </div>
+        <div className="aspect-[5/4] overflow-hidden rounded-2xl">
+          <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
+        </div>
+      </section>
+
+      <section aria-labelledby="categories-heading" className="mx-auto max-w-6xl px-6 py-8">
+        <h2 id="categories-heading" className="font-display text-2xl">
+          Shop by category
+        </h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+          {CATEGORIES.map(([label, slug]) => (
+            <li key={slug}>
+              <Link
+                to={`/products?category=${slug}`}
+                className="block rounded-xl bg-shop-panel px-6 py-8 transition-colors hover:bg-shop-line focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary"
+              >
+                <span className="font-display text-xl">{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="new-heading" className="mx-auto max-w-6xl px-6 py-12">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="new-heading" className="font-display text-2xl">
+            New in
+          </h2>
+          <Link to="/products" className="text-sm text-shop-muted underline-offset-4 hover:text-shop-ink hover:underline">
+            See all
+          </Link>
+        </div>
+        {error ? (
+          <p role="alert" className="mt-6 text-shop-accent">
+            {error}
+          </p>
+        ) : !data ? (
+          <p role="status" className="mt-6 text-shop-muted">
+            Loading…
+          </p>
+        ) : (
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
+            {products.map((p) => (
+              <li key={p.id}>
+                <ProductCard product={p} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

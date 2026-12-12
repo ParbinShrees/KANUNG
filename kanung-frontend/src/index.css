@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+/* Storefront look. These are the default theme's values (seed "Default" theme); the theme editor
+   (step 8) will override the same variables at runtime, so no rebuild is needed for a new look. */
+@theme {
+  --color-shop-bg: #faf8f4;
+  --color-shop-panel: #ece7dd;
+  --color-shop-line: #e2dbcd;
+  --color-shop-ink: #1c1c1c;
+  --color-shop-muted: #5e5850;
+  --color-shop-primary: #1f2a44;
+  --color-shop-primary-hover: #2c3a5c;
+  --color-shop-accent: #a4472a;
+  --font-display: Georgia, "Times New Roman", serif;
+}

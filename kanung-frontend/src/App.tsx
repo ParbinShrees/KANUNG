@@ -1,5 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import StorefrontPage from "./pages/StorefrontPage.tsx";
+import ShopListPage from "./pages/ShopListPage.tsx";
+import ProductDetailPage from "./pages/ProductDetailPage.tsx";
+import ShopLayout from "./components/ShopLayout.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import PosPage from "./pages/PosPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
@@ -25,7 +28,11 @@ const COMING_SOON: [string, Area, string][] = [
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<StorefrontPage />} />
+      <Route element={<ShopLayout />}>
+        <Route path="/" element={<StorefrontPage />} />
+        <Route path="/products" element={<ShopListPage />} />
+        <Route path="/products/:slug" element={<ProductDetailPage />} />
+      </Route>
       <Route path="/admin/login" element={<LoginPage />} />
       <Route path="/admin" element={<RequireAuth />}>
         <Route element={<AdminLayout />}>
