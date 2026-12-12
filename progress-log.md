@@ -373,6 +373,26 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Stages: `architect`, then `dev`, `review` and `qa`. Each is checked by the checker and an independent verifier.
   - Skipped: `pm`, because the requirements are already written in 1b and in the accepted answers to Q-1 to Q-6, so the architect works from those. Also skipped: `ui` (item 2), `tasks` (small change) and `ship`.
   - `/unslop` is run on the two new password screens.
+- **Boss `architect` stage for 1b: verified** (`.boss/login-followups/architecture.md`). There was no PRD, so the architect restated 1b and your accepted answers as 11 requirements (L-1 to L-11), each with a check. Decisions:
+  - **Ending sessions:** every account has a session number, which is also stored in its login cookie. Signing out, deactivating, reactivating, a role change and any password change raise the number, so older cookies stop working, including copies and other devices. A deactivated account still gets the "account disabled" message, as before. Signing out on one till signs that person out on every device; this is accepted.
+  - **Password changes:**
+    - The ADMIN can set a new password for another staff member (not for themselves). That ends the person's sessions, and they must choose their own password at the next sign-in.
+    - Everyone gets a "Change my password" page, which asks for the current password.
+    - New staff and the seed admin must change their password at first sign-in. Your existing admin account is not forced to.
+    - Until the password is changed, every other admin action is refused on the server, not just hidden.
+  - **Common passwords:** a built-in list of about 30, including the shop name and versions with digits added. No new library.
+  - **POS:** MANAGER may open the POS. Payments stay with CASHIER and ADMIN.
+  - **Playwright smoke test:**
+    - The test runs on its own in-memory database with ports 4100 and 5174, never your database. CI gets a separate job for it.
+    - The test walks through: the admin signs in, changes their password, adds a cashier and signs out; the cashier signs in, changes their password and sees only POS and Payments; then they sign out.
+    - New development tool: `@playwright/test`.
+  - **After this is deployed:** everyone signs in once more. After every local `npm run seed`, the seed admin must change its password again.
+  - Checks: the checker passed 4 of 4 rules. The independent verifier needed three rounds:
+    - Round 1 found that the session number was checked before "account disabled", which would have changed the existing error for deactivated accounts. It also found a check QA could not test as written.
+    - Round 2 found two contradictions inside the document.
+    - Round 3 passed every item.
+
+  Next: `dev`, 11 tasks in order.
 
 ## Next steps (updated after staff login, 2026-12-12)
 
