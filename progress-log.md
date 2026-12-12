@@ -5,6 +5,7 @@
 - **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
 - **Commit after every change.** Make a git commit after each change, including small ones (one logical change per commit). Use short, clear commit messages that describe the change, for example `Add product model`, `Fix stock check in checkout`, `Update progress log`. Commit the progress-log update together with the change it describes. Follow the "No AI attribution" rule above in every commit.
 - Push to GitHub only when the owner asks for it.
+- **Run the app after every piece of progress.** Start it with `npm run dev`, check that the API (`/api/health`) and the pages respond, write the result in the Log, and leave it running so the owner can look at it. (Owner's standing instruction, 2026-12-12.)
 - **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
 
 ## Project goal
@@ -114,6 +115,8 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   2. Set `DATABASE_URL="mongodb://localhost:27017/kanung?replicaSet=rs0"` in `kanung-backend/.env`.
   3. Run `npm run db:push`, then `npm run seed`. The data then shows in Compass under the `kanung` database.
 - Nothing pushed to GitHub (working rule: push only when you ask). Local commits since the last push: the log update, the data model, the install-script approval, the seed, and the docs.
+- **Owner's instruction:** run the app after every piece of progress. Added it to the working rules.
+- **App run after Task 2:** `npm run dev` is running. `/api/health` returns 200 with `database: connected`. Pages `/`, `/admin` and `/admin/pos` return 200. No errors in the output. Open http://localhost:5173 to look. The pages are still the Task 1 placeholders, and the catalogue is not visible yet: the sample data is not in your database until the replica set is active and the seed runs, and the product pages come in Task 6.
 - **npm install scripts:** npm 11 now skips dependency install scripts unless they are approved. I approved four with `npm approve-scripts`: `prisma`, `@prisma/client` and `@prisma/engines` (they set up the database client) and `esbuild` (used by Vite and tsx). The approval is recorded in the root `package.json` under `allowScripts`, pinned to the exact versions, so a version upgrade needs a new approval. Without it, `npm install` on a fresh laptop may not set up Prisma.
 
 ## Suggested improvements / next tasks
