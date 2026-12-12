@@ -95,3 +95,31 @@ Waived: none yet. The owner is asked in the progress log whether to accept the a
 | Every unreviewed file listed | PASS | `code-review.md:13` names the 6 unreviewed files, and test files are marked as skimmed |
 
 Waived: none
+
+## qa — FAIL (one item, waiting for the owner's waiver)
+
+- Checker: 6 rules passed, 0 failed (round 1 failed "exit-code" on wording: "exit 0" became "exit code 0")
+- Verifier: independent.
+  - Round 1 FAIL: the test mix was not explained; the report said the E2E question was already in the log before it was; and the commit line was out of date.
+  - Round 2: those three were fixed. The only remaining FAIL is the Gate 1 E2E item.
+
+| Requirement | Verdict | Evidence |
+| ----------- | ------- | -------- |
+| Evidence has command, exit code, counts and failures | PASS | `qa-report.md:78` "`npm test` \| 0 \| 152 / 0 / 0"; the verifier's re-run matched |
+| Re-run typecheck, lint, build | PASS | all exit code 0 |
+| Coverage | PASS | `qa-report.md:92-95` 96.09 / 88.81 / 96.84 / 97.17%, matched on re-run |
+| Test mix explained | PASS | `qa-report.md:84` 38 unit / 114 integration / 0 E2E, reason at `:86` |
+| Browser walk claims | PASS | `walk.log` "TOTAL 72 PASS 70 FAIL 2". Both failures were script timing, and a focused re-run shows both work |
+| Security cases | PASS | `qa-report.md:66-69` and `:31` |
+| Gate 1: unit tests | PASS | 152/0/0 |
+| Gate 1: coverage ≥ 70% | PASS | lines 97.17% |
+| Gate 1: no P0/P1 | PASS | 0 P0, 0 P1. The one P3 (BUG-001) is fixed in `27adc29` |
+| Gate 1: E2E written and passing | FAIL | `qa-report.md:130`: no committed E2E test. The owner is asked at `progress-log.md:70` (planned as Next steps item 7) |
+| Gate 1: integration tests | PASS | 6 `*.db.test.ts` files, 114 tests |
+| All prohibitions (no unrun claims, no skips counted, no DONE while failing, no weakened tests, no hidden mocks) | PASS | report status REVISION_NEEDED (`qa-report.md:158`); no test files changed |
+
+Unverifiable:
+- The BUG-001 re-check counts: no console log was saved, only the screenshot `12-focus-fixed.png`.
+- `walk.mjs` does not set a failing exit code, so the counts in `walk.log` are the evidence.
+
+Waived: none yet (owner asked).

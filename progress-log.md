@@ -39,6 +39,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Set up the project structure (Task 1, 2026-12-12). Restored after an older copy of this log removed the tick.
 - [x] Data model and seed script (Task 2, 2026-12-12). Seeded on the owner's MongoDB after the replica set was activated.
 - [x] Stock service with reservations (Task 3, 2026-12-12). 38 tests pass locally and in CI.
+- [x] Staff login, roles, Staff page and shared API rules (Next steps item 1, 2026-12-12, built with Boss). 152 tests pass and backend coverage is 97%. Waiting for your review and for two answers (audit risk, automated browser test) under "Questions and answers".
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -327,6 +328,30 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Added `@vitest/coverage-v8` 5.1.2, a development tool only, plus `npm run test:coverage -w kanung-backend`. Results for the backend code: lines 97%, statements 96%, branches 89%, functions 97%. Boss asks for at least 70%. The frontend still has no tests (architecture Risk 5).
   - Fixed BUG-001 (P3): the focus ring on text fields was too faint to see. It is now a solid dark line, like the buttons have. QA checked it again in Chrome.
   - Restarted `npm run dev`, because installing the tool needed the servers stopped. `/api/health` returns 200, and `/admin/login`, `/admin` and `/admin/staff` return 200. The app is running.
+- **Boss `qa` stage** (`.boss/staff-login/qa-report.md`):
+  - **Automated checks:** typecheck, lint and the build pass. `npm test` passes 152, with none failing or skipped: 38 unit tests and 114 database tests. Backend coverage is 97% of lines.
+  - **Browser test:** QA clicked through the feature in Chrome on a **separate test copy** of the app: its own in-memory database and its own ports (4100 and 5174). Your database and your running app were not touched. It seeded one user per role plus one deactivated user and made 72 checks, which all work. The 2 first-run failures were timing errors in the test script, and a focused re-run showed both features working. Checked:
+    - signed-out visitors are sent to the login page, and after signing in they land on the page they first asked for;
+    - empty fields, a wrong password and a deactivated account each show the right message;
+    - 6 wrong attempts start the countdown;
+    - each role sees exactly its own menu, and 17 forbidden role/page pairs show "no access";
+    - sign out works, and the Back button does not get past it;
+    - on the Staff page: add a person, the "email already used" check (in any letter case), role changes, deactivate after a confirmation, and reactivate;
+    - the last-admin message appears, and a deactivated admin's open page is signed out on their next action;
+    - a name containing HTML is shown as plain text;
+    - the keyboard focus can be seen, and the login page works at phone width.
+  - **Bugs:** none serious (no P0, P1 or P2). One P3, the faint focus ring, is fixed (see the entry above).
+  - **Screenshots** (on this computer, not in the repo), in `C:\Users\NABRAJ\AppData\Local\Temp\claude\s\607035915571\scratchpad\qa\`: `01-login.png`, `04-admin-menu.png`, `05-cashier-menu.png`, `06-no-access.png`, `07-staff-page.png`, `09-last-admin.png`, `11-login-375.png` and others.
+  - **Boss test gate: 4 of 5 met.** The missing item is a browser test committed to the repository, so that CI repeats it. I asked whether Next steps item 7 can cover it. Until you answer, QA is recorded as "not verified" for that one item. The QA checker passed 6 of 6 rules after a wording fix. The verifier asked for three corrections to the report (test mix, commit number, the question had to be in the log), and they were made.
+  - Not checked in the browser: the "cannot reach the server" page, an expired 8-hour session, two tabs where one signs out, the Staff page at phone width, and browsers other than Chrome.
+- **Next steps item 1 is done, and I am stopping here for your review.** Summary of Boss for this feature (all in `.boss/staff-login/`):
+  - `pm`: verified.
+  - `architect`: verified.
+  - `review`: verified (approved with conditions; the conditions are fixed).
+  - `dev`: not verified, only because of the 4 old Prisma tool warnings.
+  - `qa`: not verified, only because of the missing committed browser test.
+
+  Both items wait for your answer under "Questions and answers", together with the six login choices (Q-1 to Q-6, which have defaults). **To try it:** open http://localhost:5173/admin/login and sign in with your seed admin email and password (from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env`). Then add staff on the Staff page and sign in as them in a private window to see each role's menu. Next in line after your review: Next steps item 2 (design direction with `/unslop`, design tokens and shared UI components).
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
