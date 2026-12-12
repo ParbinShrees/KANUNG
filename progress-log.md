@@ -473,6 +473,11 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - L-11 (`/unslop` on the two password screens) cannot be checked from the repo. The only record is my log entry for task 9. The owner can look at "Change password" and the Staff page reset row to confirm.
   - Not covered in a browser: the manager's menu. The role tests cover it.
   - Results are in `.boss/login-followups/verification.md`. Next: code review.
+- **1b `review` (Boss code review): approved, verified PASS.** The review is in `.boss/login-followups/code-review.md`. It found nothing critical or major and 3 minor points:
+  - **m-1:** someone who must change their password, with two tabs open, changes it in one tab. The other tab keeps sending them back to the password page until reloaded.
+  - **m-2:** if an admin resets a member's password at the same moment the member changes their own, the member's change can land last. They then keep their own password and their session, and the "must change password" flag ends up off. The design said no old session survives that race; that is not true for this one case.
+  - **m-3:** the browser test files are not type-checked or linted, only compiled when the test runs.
+  - Plan: fix m-1 and m-2 now, one commit each. Leave m-3 as a noted shortcut, because Playwright already fails the run if those files do not compile.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

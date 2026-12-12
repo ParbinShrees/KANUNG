@@ -52,3 +52,17 @@ Waived: none
 Notes: `startTestDatabase` lives in `tests/helpers/`, not `tests/setup/` (same behaviour). The MANAGER menu is covered by role tests, not by the browser test.
 
 Unverifiable: L-11. Waived: none
+
+## review — PASS
+
+- Checker: 5/5 (`code-review.md`). Verifier: independent, read-only; re-ran `npm test` (219/219).
+
+| Requirement | Verdict | Evidence |
+| --- | --- | --- |
+| Summary first, one verdict | PASS | "Verdict: approved. 0 critical, 0 major, 3 minor" |
+| Scope reproducible | PASS | base e3b1c50, head c23dcc9, 40 files incl. both package files, matches `git diff --stat` |
+| Findings real, located, with fixes | PASS | m-1 `RequireAuth.tsx:36-38`; m-2 `auth.service.ts:98-105` + `user.repository.ts:60-62` (update by id, no sv guard); m-3 no root typecheck for `e2e/` |
+| Severities and verdict consistent | PASS | all three minor; no critical/major, so approved |
+| Nothing critical or major missed | PASS | spot-checked the requireAuth gate, changePassword, setStaffPassword, the 403 handler, e2e database safety and the CI job |
+
+Unverifiable: none. Waived: none
