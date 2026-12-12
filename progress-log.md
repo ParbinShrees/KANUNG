@@ -94,6 +94,7 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Left for later tasks: `Variant` reserved-stock fields (Task 3), theme version history (Task 10), deactivating staff accounts (Task 9).
 - Schema validated and pushed to the local database (indexes only, which work without the replica set). **Prisma cannot write anything until the replica set is active**: even a simple insert fails with "Prisma needs to perform transactions, which requires your MongoDB server to be run as a replica set".
 - Stopped three leftover `npm run dev` process trees from my earlier test runs. They were locking the Prisma engine file.
+- **npm install scripts:** npm 11 now skips dependency install scripts unless they are approved. I approved four with `npm approve-scripts`: `prisma`, `@prisma/client` and `@prisma/engines` (they set up the database client) and `esbuild` (used by Vite and tsx). The approval is recorded in the root `package.json` under `allowScripts`, pinned to the exact versions, so a version upgrade needs a new approval. Without it, `npm install` on a fresh laptop may not set up Prisma.
 
 ## Suggested improvements / next tasks
 
