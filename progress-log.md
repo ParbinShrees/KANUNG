@@ -171,6 +171,9 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Left for Task 7:** a timer that calls `releaseExpiredReservations` and cancels those orders. It needs the order service, because releasing stock without cancelling the order would leave the order inconsistent. Also for Task 7: deciding whether an uploaded bank-transfer proof pauses the expiry while the cashier checks it.
   - `SETUP_GUIDE.md` explains the three stock numbers and warns not to edit them by hand in Compass.
   - VS Code may still show red errors in the new files until you run **"TypeScript: Restart TS Server"**. It is still using the old database client types. The real type check (`npm run typecheck`) passes.
+- **CI on the Task 3 commit: passed**, 38/38 tests (run `48975499482`).
+- **App run after Task 3:** `npm run dev` is running. `/api/health` returns 200 with `database: connected`. Pages `/`, `/admin` and `/admin/pos` return 200, with no errors. There is nothing new to see in the browser yet, because Task 3 has no screens: the stock service is used by the admin, checkout and POS screens in later tasks.
+- **Stopping here for review**, after Task 3, as asked. Done from "Next steps": items 1 (checked), 2, 3, 4 and 5. Next in line: item 6 (staff login from Task 9, before any admin screen), then item 7 (set the design direction with `/unslop`), and item 9 (shared API conventions) together with the login work.
 
 ## Next steps (updated after Task 2, 2026-12-12)
 
