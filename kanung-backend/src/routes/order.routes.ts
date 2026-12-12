@@ -1,9 +1,21 @@
-import { Router, type Request, type Response } from "express";
+import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole, type AuthConfig } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { ACCESS } from "../services/access.js";
-import { changeOrderStatus, getOrder, listOrders, placeOrder, type CheckoutInput, type OrderAction } from "../services/order.service.js";
+import { saveImage } from "../lib/upload.js";
+import {
+  changeOrderStatus,
+  decidePayment,
+  getCustomerOrder,
+  getOrder,
+  listOrders,
+  listPaymentQueue,
+  placeOrder,
+  submitPaymentProof,
+  type CheckoutInput,
+  type OrderAction,
+} from "../services/order.service.js";
 
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max);
 
@@ -20,17 +32,54 @@ const checkoutBody = z.object({
     .transform((value) => value || undefined),
   shippingAddress: text(300, "Enter your delivery address"),
   shippingCity: text(100, "Enter your city"),
+  paymentMethod: z.enum(["COD", "BANK_TRANSFER"]).default("COD"),
 });
+
+const customerOrder = {
+  params: z.object({ orderNumber: z.string().trim().max(20) }),
+  query: z.object({ phone: z.string().trim().min(1).max(30) }),
+};
 
 const STATUSES = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED", "RETURNED"] as const;
 const idParams = z.object({ id: z.string().min(1) });
 
-export function orderRouter(config: AuthConfig): Router {
+export function orderRouter(config: AuthConfig & { uploadDir: string }): Router {
   const router = Router();
   // Public: the storefront checkout.
   router.post("/shop/orders", validate({ body: checkoutBody }), async (req: Request, res: Response) => {
     res.status(201).json(await placeOrder(req.body as CheckoutInput));
   });
+  router.get("/shop/orders/:orderNumber", validate(customerOrder), async (_req: Request, res: Response) => {
+    const { orderNumber } = res.locals.params as { orderNumber: string };
+    res.json(await getCustomerOrder(orderNumber, (res.locals.query as { phone: string }).phone));
+  });
+  // The transfer screenshot is the raw body; phone and reference ride in the query string.
+  router.post(
+    "/shop/orders/:orderNumber/proof",
+    express.raw({ type: "image/*", limit: "5mb" }),
+    validate({ params: customerOrder.params, query: customerOrder.query.extend({ reference: z.string().trim().min(1, "Enter the transaction reference").max(100) }) }),
+    async (req: Request, res: Response) => {
+      const { orderNumber } = res.locals.params as { orderNumber: string };
+      const { phone, reference } = res.locals.query as { phone: string; reference: string };
+      await getCustomerOrder(orderNumber, phone); // check the order before writing a file
+      // shortcut: proofs sit in the public uploads folder under random names; move them to a private folder before go-live.
+      const imageUrl = await saveImage(config.uploadDir, req);
+      res.status(201).json(await submitPaymentProof({ orderNumber, phone, reference, imageUrl }));
+    },
+  );
+
+  router.use("/payments", requireAuth(config), requireRole(...ACCESS.payments));
+  router.get("/payments", async (_req: Request, res: Response) => {
+    res.json({ items: await listPaymentQueue() });
+  });
+  router.post(
+    "/payments/:id",
+    validate({ params: idParams, body: z.object({ decision: z.enum(["approve", "reject"]), reason: z.string().trim().max(200).optional() }) }),
+    async (req: Request, res: Response) => {
+      const { decision, reason } = req.body as { decision: "approve" | "reject"; reason?: string };
+      res.json(await decidePayment((res.locals.params as { id: string }).id, decision, res.locals.user.id, reason || undefined));
+    },
+  );
 
   router.use("/orders", requireAuth(config), requireRole(...ACCESS.orders));
   router.get(

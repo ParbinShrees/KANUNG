@@ -1,11 +1,16 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { cancelExpiredOrders } from "../src/services/order.service.js";
 import { prisma } from "../src/config/database.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
-const app = createApp({ clientUrl: "http://localhost:5173", pingDatabase: async () => {}, jwtSecret: TEST_JWT_SECRET });
+const uploadDir = await mkdtemp(path.join(tmpdir(), "kanung-proofs-"));
+const app = createApp({ clientUrl: "http://localhost:5173", pingDatabase: async () => {}, jwtSecret: TEST_JWT_SECRET, uploadDir });
 let manager: string;
 let shirt: string;
 
@@ -27,7 +32,10 @@ beforeEach(async () => {
   });
   shirt = product.variants[0].id;
 });
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  await rm(uploadDir, { recursive: true, force: true });
+  await prisma.$disconnect();
+});
 
 const customer = { customerName: "Sita Rai", customerPhone: "9800000000", shippingAddress: "Ward 4, Lakeside", shippingCity: "Pokhara" };
 const checkout = (quantity: number) => request(app).post("/api/shop/orders").send({ ...customer, items: [{ variantId: shirt, quantity }] });
@@ -66,5 +74,52 @@ describe("Cash on Delivery orders", () => {
     const bad = await request(app).post("/api/shop/orders").send({ ...customer, customerPhone: "call me", items: [{ variantId: shirt, quantity: 1 }] });
     expect(bad.status).toBe(400);
     expect((await request(app).get("/api/orders")).status).toBe(401);
+  });
+});
+
+describe("Bank transfer orders", () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const placeTransfer = () => request(app).post("/api/shop/orders").send({ ...customer, paymentMethod: "BANK_TRANSFER", items: [{ variantId: shirt, quantity: 1 }] });
+  const sendProof = (orderNumber: string, phone = "980-000-0000") =>
+    request(app).post(`/api/shop/orders/${orderNumber}/proof`).query({ phone, reference: "TXN-123" }).set("Content-Type", "image/png").send(png);
+  let cashier: string;
+  beforeEach(async () => {
+    cashier = await loginAs(app, await createStaffUser({ role: "CASHIER" }));
+  });
+  const decide = (id: string, decision: string) => request(app).post(`/api/payments/${id}`).set("Cookie", cashier).send({ decision });
+
+  it("customer sends proof, cashier approves, stock goes out", async () => {
+    const placed = await placeTransfer();
+    expect((await request(app).get(`/api/shop/orders/${placed.body.orderNumber}`).query({ phone: "1111111" })).status).toBe(404);
+    const seen = await request(app).get(`/api/shop/orders/${placed.body.orderNumber}`).query({ phone: "9800000000" });
+    expect(seen.body).toMatchObject({ paymentMethod: "BANK_TRANSFER", paymentStatus: "UNPAID" });
+    expect(seen.body.payBy).toBeTruthy();
+
+    const proof = await sendProof(placed.body.orderNumber);
+    expect(proof.status).toBe(201);
+    expect(proof.body.paymentStatus).toBe("AWAITING_VERIFICATION");
+    expect((await sendProof(placed.body.orderNumber)).status).toBe(409);
+    expect((await act(placed.body.id, "confirm")).status).toBe(409);
+
+    const queue = await request(app).get("/api/payments").set("Cookie", cashier);
+    expect(queue.body.items[0].paymentProofs[0]).toMatchObject({ bankReference: "TXN-123", amount: 99_900 });
+
+    expect((await decide(placed.body.id, "approve")).body).toMatchObject({ paymentStatus: "VERIFIED", orderStatus: "CONFIRMED" });
+    expect(await variant()).toMatchObject({ stockQuantity: 2, reservedQuantity: 0, availableQuantity: 2 });
+    expect((await decide(placed.body.id, "reject")).status).toBe(409);
+  });
+
+  it("reject cancels the order; expiry cancels unpaid orders but not ones waiting for the cashier", async () => {
+    const rejected = await placeTransfer();
+    await sendProof(rejected.body.orderNumber);
+    expect((await decide(rejected.body.id, "reject")).body).toMatchObject({ paymentStatus: "REJECTED", orderStatus: "CANCELLED" });
+    expect(await variant()).toMatchObject({ reservedQuantity: 0, availableQuantity: 3 });
+
+    const unpaid = await placeTransfer();
+    const waiting = await placeTransfer();
+    await sendProof(waiting.body.orderNumber);
+    const later = new Date(Date.now() + 49 * 3_600_000);
+    expect(await cancelExpiredOrders(later)).toEqual([unpaid.body.id]);
+    expect(await variant()).toMatchObject({ reservedQuantity: 1, availableQuantity: 2 });
   });
 });
