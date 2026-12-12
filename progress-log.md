@@ -282,6 +282,21 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - If the change would leave no active admin, the page says "At least one active administrator is required" and keeps the old value.
   - Checks: typecheck, lint and the frontend build pass, and the running app serves the page (200).
   - Not yet done: clicking through it in a browser. That happens in QA.
+- **Boss `dev`, task 7 of 7: `/unslop` on the login page, the Staff page and the admin header.** The audit found only light problems, so I ran the skill's polish mode: I fixed what the audit found and did not redesign anything. The real design direction is Next steps item 2.
+  - **Found and fixed:**
+    - Headings were heavy bold. They are now one step smaller and semibold.
+    - Focus rings used a blue that appeared nowhere else. They now use the same dark ink as the main button.
+    - All the greys now come from one warm grey scale (Tailwind `stone`), instead of cool grey mixed with blue and yellow.
+    - Corners on fields and buttons were 4px. They are now 8px, and the login card is 16px.
+    - The active menu item was a solid black block. It is now a light grey box with a thin outline.
+    - The login form sat in the top-left corner without the store name. It is now a centred card with "KANUNG" above the title.
+    - "Logout" is now "Sign out", to match "Sign in". "..." is now "…". Short hints lost their trailing full stop.
+    - Dates and the countdown use figures of equal width, so the numbers do not jump as they change.
+    - Hover changes now fade instead of jumping.
+    - Table rows have more space, and deactivated accounts are shown in grey.
+  - The shared button, field and message styles live in `kanung-frontend/src/lib/ui.ts` until the shared UI components (Next steps item 2) replace them. The placeholder pages inside the admin area use the same headings and greys, so the area looks the same throughout.
+  - Checks: typecheck, lint and the frontend build pass. I took a screenshot of `/admin/login` with headless Chrome: a centred white card on a light warm-grey background, a dark button, nothing else on the page. The Staff page needs a signed-in session, so its screenshot is part of QA.
+  - Not done on purpose: no new colours, fonts or images. The look is still neutral and could belong to any shop. The design direction step will give it the store's own character.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 

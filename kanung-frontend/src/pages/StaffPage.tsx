@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import type { Role } from "../auth/menu.ts";
 import { ApiError, apiFetch } from "../lib/api.ts";
+import { inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
 
 interface Staff {
   id: string;
@@ -18,9 +19,6 @@ type FieldErrors = Partial<Record<Fields, string>>;
 const ROLES: Role[] = ["ADMIN", "MANAGER", "CASHIER", "STAFF"];
 const roleLabel = (role: Role) => role.charAt(0) + role.slice(1).toLowerCase();
 const LAST_ADMIN_MESSAGE = "At least one active administrator is required.";
-const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2";
-const inputClass =
-  "mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
@@ -62,16 +60,16 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-3xl font-bold">Staff</h1>
+    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+      <h1 className="text-2xl font-semibold">Staff</h1>
 
       <section aria-labelledby="staff-list-heading" className="mt-6">
-        <h2 id="staff-list-heading" className="text-xl font-semibold">
+        <h2 id="staff-list-heading" className="text-lg font-medium">
           Team
         </h2>
         <div aria-live="polite" className="mt-2">
           {message && (
-            <p className={`rounded p-3 text-sm ${message.error ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800"}`}>
+            <p className={noticeClass(message.error ? "error" : "success")}>
               {message.text}
             </p>
           )}
@@ -81,35 +79,35 @@ export default function StaffPage() {
             {loadError}
           </p>
         ) : !items ? (
-          <p role="status" className="mt-2 text-gray-600">
-            Loading staff...
+          <p role="status" className="mt-2 text-stone-600">
+            Loading staff…
           </p>
         ) : items.length === 0 ? (
-          <p className="mt-2 text-gray-600">No staff yet. Add the first person below.</p>
+          <p className="mt-2 text-stone-600">No staff yet. Add the first person below.</p>
         ) : (
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-gray-300">
+              <thead className="border-b border-stone-300 text-stone-600">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">Name</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Email</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Role</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Status</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Added</th>
-                  <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+                  <th scope="col" className="py-3 pr-4 font-medium">Name</th>
+                  <th scope="col" className="py-3 pr-4 font-medium">Email</th>
+                  <th scope="col" className="py-3 pr-4 font-medium">Role</th>
+                  <th scope="col" className="py-3 pr-4 font-medium">Status</th>
+                  <th scope="col" className="py-3 pr-4 font-medium">Added</th>
+                  <th scope="col" className="py-3 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((member) => {
                   const saving = savingId === member.id;
                   return (
-                    <tr key={member.id} className="border-b border-gray-200">
-                      <th scope="row" className="py-2 pr-4 font-normal">
+                    <tr key={member.id} className="border-b border-stone-200 align-middle">
+                      <th scope="row" className="py-3 pr-4 font-normal">
                         {member.name}
-                        {member.id === user?.id && <span className="text-gray-500"> (you)</span>}
+                        {member.id === user?.id && <span className="text-stone-500"> (you)</span>}
                       </th>
-                      <td className="py-2 pr-4">{member.email}</td>
-                      <td className="py-2 pr-4">
+                      <td className="py-3 pr-4">{member.email}</td>
+                      <td className="py-3 pr-4">
                         <label htmlFor={`role-${member.id}`} className="sr-only">
                           Role for {member.name}
                         </label>
@@ -118,7 +116,7 @@ export default function StaffPage() {
                           value={member.role}
                           disabled={saving}
                           onChange={(e) => void update(member, { role: e.target.value as Role })}
-                          className="rounded border border-gray-300 px-2 py-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                          className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/20 disabled:opacity-50"
                         >
                           {ROLES.map((r) => (
                             <option key={r} value={r}>
@@ -127,19 +125,19 @@ export default function StaffPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="py-2 pr-4">{member.active ? "Active" : "Deactivated"}</td>
-                      <td className="py-2 pr-4">
+                      <td className={`py-3 pr-4 ${member.active ? "" : "text-stone-500"}`}>{member.active ? "Active" : "Deactivated"}</td>
+                      <td className="py-3 pr-4 tabular-nums text-stone-600">
                         <time dateTime={member.createdAt}>
                           {new Date(member.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                         </time>
                       </td>
-                      <td className="py-2">
+                      <td className="py-3 text-right">
                         <button
                           type="button"
                           disabled={saving}
                           onClick={() => toggleActive(member)}
                           aria-label={`${member.active ? "Deactivate" : "Activate"} ${member.name}`}
-                          className={`rounded border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:opacity-50 ${focusRing}`}
+                          className={secondaryButton}
                         >
                           {member.active ? "Deactivate" : "Activate"}
                         </button>
@@ -198,7 +196,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
     const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined;
     return (
       <div>
-        <label htmlFor={`new-${name}`} className="block text-sm font-medium">
+        <label htmlFor={`new-${name}`} className="block text-sm font-medium text-stone-800">
           {label}
         </label>
         <input
@@ -212,7 +210,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
           className={inputClass}
         />
         {hint && (
-          <p id={`${name}-hint`} className="mt-1 text-xs text-gray-500">
+          <p id={`${name}-hint`} className="mt-1 text-xs text-stone-500">
             {hint}
           </p>
         )}
@@ -227,15 +225,15 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
 
   return (
     <section aria-labelledby="add-staff-heading" className="mt-10 max-w-md">
-      <h2 id="add-staff-heading" className="text-xl font-semibold">
+      <h2 id="add-staff-heading" className="text-lg font-medium">
         Add staff
       </h2>
       <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         {field("name", "Name", "text", "off")}
         {field("email", "Email", "email", "off")}
-        {field("password", "Password", "password", "new-password", "8 to 128 characters.")}
+        {field("password", "Password", "password", "new-password", "8 to 128 characters")}
         <div>
-          <label htmlFor="new-role" className="block text-sm font-medium">
+          <label htmlFor="new-role" className="block text-sm font-medium text-stone-800">
             Role
           </label>
           <select
@@ -260,7 +258,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
         </div>
         <div aria-live="polite">
           {status && (
-            <p className={`rounded p-3 text-sm ${status.error ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800"}`}>
+            <p className={noticeClass(status.error ? "error" : "success")}>
               {status.text}
             </p>
           )}
@@ -268,9 +266,9 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
         <button
           type="submit"
           disabled={submitting}
-          className={`rounded bg-gray-900 px-4 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+          className={primaryButton}
         >
-          {submitting ? "Adding..." : "Add staff"}
+          {submitting ? "Adding…" : "Add staff"}
         </button>
       </form>
     </section>

@@ -2,11 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, type Location } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
+import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
 
 type FieldErrors = { email?: string; password?: string };
-
-const inputClass =
-  "mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 export default function LoginPage() {
   const { status, login, notice } = useAuth();
@@ -30,8 +28,8 @@ export default function LoginPage() {
 
   if (status === "loading") {
     return (
-      <p role="status" className="p-6 text-gray-600">
-        Loading...
+      <p role="status" className="p-6 text-stone-600">
+        Loading…
       </p>
     );
   }
@@ -73,16 +71,18 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="text-3xl font-bold">Staff sign in</h1>
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-12 text-stone-900">
+      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8">
+      <p className="text-base font-semibold text-stone-900">KANUNG</p>
+      <h1 className="mt-2 text-2xl font-semibold">Staff sign in</h1>
       {notice && !error && (
-        <p role="status" className="mt-4 rounded bg-yellow-50 p-3 text-sm text-yellow-900">
+        <p role="status" className={`mt-4 ${noticeClass("info")}`}>
           {notice}
         </p>
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium">
+          <label htmlFor="email" className="block text-sm font-medium text-stone-800">
             Email
           </label>
           <input
@@ -102,7 +102,7 @@ export default function LoginPage() {
           )}
         </div>
         <div>
-          <label htmlFor="password" className="block text-sm font-medium">
+          <label htmlFor="password" className="block text-sm font-medium text-stone-800">
             Password
           </label>
           <input
@@ -122,22 +122,23 @@ export default function LoginPage() {
           )}
         </div>
         <div aria-live="assertive">
-          {error && <p className="rounded bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+          {error && <p className={noticeClass("error")}>{error}</p>}
         </div>
         {/* role="timer" is not announced every second; the error above is announced once. */}
         {waitSeconds > 0 && (
-          <p role="timer" className="text-sm text-gray-700">
-            You can try again in {waitSeconds} {waitSeconds === 1 ? "second" : "seconds"}.
+          <p role="timer" className="text-sm tabular-nums text-stone-600">
+            You can try again in {waitSeconds} {waitSeconds === 1 ? "second" : "seconds"}
           </p>
         )}
         <button
           type="submit"
           disabled={submitting || waitSeconds > 0}
-          className="w-full rounded bg-gray-900 px-4 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          className={`w-full ${primaryButton}`}
         >
-          {submitting ? "Signing in..." : "Sign in"}
+          {submitting ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      </div>
     </main>
   );
 }

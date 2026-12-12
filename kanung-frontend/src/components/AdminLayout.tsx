@@ -2,8 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { MENU } from "../auth/menu.ts";
-
-const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2";
+import { focusRing, secondaryButton } from "../lib/ui.ts";
 
 // Shell for every /admin page. Rendered inside RequireAuth, so a user is always present.
 export default function AdminLayout() {
@@ -22,34 +21,34 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-gray-200">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 p-4">
-          <NavLink to="/admin" end className={`text-xl font-bold ${focusRing}`}>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <NavLink to="/admin" end className={`rounded text-base font-semibold ${focusRing}`}>
             KANUNG
           </NavLink>
           <div className="flex items-center gap-4">
-            <p className="text-sm text-gray-700">
-              {user.name} <span className="text-gray-500">({role})</span>
+            <p className="text-sm text-stone-800">
+              {user.name} <span className="ml-1 text-stone-500">{role}</span>
             </p>
             <button
               type="button"
               onClick={handleLogout}
               disabled={leaving}
-              className={`rounded border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100 disabled:opacity-50 ${focusRing}`}
+              className={secondaryButton}
             >
-              Logout
+              Sign out
             </button>
           </div>
         </div>
-        <nav aria-label="Back office" className="mx-auto max-w-5xl px-4 pb-2">
+        <nav aria-label="Back office" className="mx-auto max-w-5xl px-6 pb-3">
           <ul className="flex flex-wrap gap-1">
             {MENU.filter((item) => user.areas.includes(item.area)).map((item) => (
               <li key={item.path}>
                 <NavLink
                   to={item.path}
                   className={({ isActive }) =>
-                    `block rounded px-3 py-1.5 text-sm ${isActive ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"} ${focusRing}`
+                    `block rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? "bg-stone-100 font-medium text-stone-900 ring-1 ring-stone-200" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"} ${focusRing}`
                   }
                 >
                   {item.label}

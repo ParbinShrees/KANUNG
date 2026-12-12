@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext.tsx";
+import { primaryButton } from "../lib/ui.ts";
 
 // Layout guard for /admin: never shows the login page or protected content before /me answers.
 export default function RequireAuth() {
@@ -8,8 +9,8 @@ export default function RequireAuth() {
 
   if (status === "loading") {
     return (
-      <p role="status" className="p-6 text-gray-600">
-        Loading...
+      <p role="status" className="p-6 text-stone-600">
+        Loading…
       </p>
     );
   }
@@ -22,7 +23,7 @@ export default function RequireAuth() {
         <button
           type="button"
           onClick={() => void refresh()}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-white hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          className={`mt-4 ${primaryButton}`}
         >
           Retry
         </button>
