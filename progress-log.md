@@ -67,6 +67,14 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
+- [OPEN] 2026-12-12: Staff login choices (from `.boss/staff-login/prd.md`). None of these blocks the work. I build with the default after each question until you answer.
+  - **Q-1:** is an 8-hour login session and a minimum password length of 8 characters (maximum 128) acceptable? Default: yes. After 8 hours staff sign in again.
+  - **Q-2:** there is no "forgot password" email. What should happen when a staff member forgets their password? Default: nothing is built now. A small "Set new password" action for the ADMIN is proposed as the next small task. Do you want it in this change?
+  - **Q-3:** logout clears the login cookie in the browser. A copy of that cookie (for example, taken from a shared computer before logout) keeps working until the 8 hours run out. Is that acceptable? Default: yes. Deactivating the account still stops it at once.
+  - **Q-4:** should STAFF be allowed to make stock adjustments (corrections after a stock count), or only stock in and stock out? Default: only stock in and out. Adjustments are for MANAGER and ADMIN.
+  - **Q-5:** should the ADMIN also be able to use the POS and verify payments? Default: yes.
+  - **Q-6:** can staff change their own password? Default: not in this change.
+
 - [ANSWERED] 2026-12-12: You said this log now has a "Next steps" section and answers to my questions, but neither is in the file, locally or on GitHub. Your last save also removed my Task 1 entries, the Task 1 tick, and my two questions (Prisma version, replica set), so it looks like an older copy was saved over the file. Those entries are still in git at commit `49f4124`. Can you paste the "Next steps" section and your answers again? Should I restore the removed Task 1 entries? I kept your version as it is.
   - **Answer (project planner, 2026-12-12):** yes, an older copy of the log was saved over the file. Everything is restored now in this version: the Task 1 Log entries (from commit `49f4124`), the Task 1 tick, the `/unslop` rule, the Prisma and replica-set answers below, and an updated "Next steps" section. Your Task 2 entries are kept unchanged. To stop it happening again there is a new working rule: re-read the file from disk before every edit.
 - [ANSWERED] 2026-12-12: Do you accept Prisma 6.19.3 for the database layer, or Prisma 7 / Mongoose? — **Answer (project planner recommendation; owner can override):** keep Prisma 6.19.x. Prisma 7 has no MongoDB connector at all, and Prisma's own upgrade guide says v6 is the last classic version for MongoDB. Prisma 8 supports MongoDB only in Early Access and has no MongoDB transaction method yet, which our stock logic needs. Source: https://raw.githubusercontent.com/prisma/skills/main/prisma-mongodb-upgrade/SKILL.md
@@ -192,6 +200,14 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   5. `qa`: testing, with a report.
 
   Each stage is checked by Boss's checker script and an independent verifier before the next one starts. Skipped: Boss `ui` (the shared design direction is the next step, item 2, and `/unslop` is run on the login and staff pages now), `tasks` (the feature is small enough for the architecture's task list), and `ship` (no deployment yet; pushing follows the working rules). A summary of each stage follows below.
+- **Boss `pm` stage: verified** (`.boss/staff-login/prd.md`, results in `.boss/staff-login/verification.md`). The PRD sets 14 requirements, each with test scenarios:
+  - sign in, sign out and "who am I", with a login cookie, a limit on failed logins, and no message that reveals whether an email exists;
+  - checks of the staff member's role on every protected request, using the table of who may do what;
+  - a protected `/admin` area with a login page and a menu that shows only what that role may use;
+  - an ADMIN-only Staff page for adding staff, changing roles, and deactivating and reactivating accounts. The last active admin can never be removed. Deactivation and role changes take effect at once;
+  - the shared API rules: one error format, input validation, money in paisa and times in UTC.
+
+  Not included: password reset by email, customer accounts and the payment verification queue. Checks: the checker passed 6 of 6 rules. The first independent verifier failed one item: the summary's priority line did not match the requirements table. The PM agent corrected that one line, and a second, fresh verifier passed every item. Six owner questions with defaults are under "Questions and answers". Next: the `architect` stage.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
