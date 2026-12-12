@@ -9,6 +9,7 @@ const app = createApp({
   jwtSecret: env.JWT_SECRET,
   secureCookie: env.NODE_ENV === "production",
   trustProxy: env.TRUST_PROXY,
+  uploadDir: env.UPLOAD_DIR,
 });
 
 const server = app.listen(env.PORT, () => {

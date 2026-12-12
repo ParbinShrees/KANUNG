@@ -16,6 +16,9 @@ logs/
 *.log
 npm-debug.log*
 
+# Uploaded product photos (local disk)
+kanung-backend/uploads/
+
 # Test coverage
 coverage/
 

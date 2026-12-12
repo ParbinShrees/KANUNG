@@ -11,17 +11,20 @@ export interface AppOptions {
   secureCookie?: boolean;
   /** Express "trust proxy": false, true or a hop count, so req.ip is the client's IP behind a proxy. */
   trustProxy?: boolean | number;
+  /** Folder for uploaded product photos, served at /uploads. */
+  uploadDir?: string;
 }
 
 // Builds the Express app without starting it, so tests can run it directly.
-export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = false, trustProxy = false }: AppOptions) {
+export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = false, trustProxy = false, uploadDir = "uploads" }: AppOptions) {
   const app = express();
   app.set("trust proxy", trustProxy);
 
   app.use(cors({ origin: clientUrl, credentials: true }));
   app.use(express.json());
 
-  app.use("/api", apiRouter({ pingDatabase, jwtSecret, secureCookie }));
+  app.use("/uploads", express.static(uploadDir, { maxAge: "7d" }));
+  app.use("/api", apiRouter({ pingDatabase, jwtSecret, secureCookie, uploadDir }));
 
   app.use(notFound);
   app.use(errorHandler);

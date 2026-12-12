@@ -4,6 +4,15 @@ import { prisma } from "../config/database.js";
 /** A database handle: the shared client, or the client of a running transaction. */
 export type Db = Prisma.TransactionClient;
 
+export const hasCode = (error: unknown, code: string) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+
+// shortcut: Mongo id format (P2023 = malformed ObjectId) read as not found; drop after Task 13.
+export const nullIfMalformedId = (error: unknown) => {
+  if (hasCode(error, "P2023")) return null;
+  throw error;
+};
+
 const MAX_ATTEMPTS = 5;
 
 const isWriteConflict = (error: unknown) =>

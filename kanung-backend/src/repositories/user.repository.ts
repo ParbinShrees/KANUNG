@@ -1,6 +1,6 @@
 import { Prisma, type Role } from "@prisma/client";
 import { prisma } from "../config/database.js";
-import type { Db } from "./transaction.js";
+import { hasCode, nullIfMalformedId, type Db } from "./transaction.js";
 
 // All database access for staff users. Only findUserForLogin ever reads passwordHash.
 
@@ -20,19 +20,11 @@ const sessionUserSelect = { ...publicUserSelect, sessionVersion: true } satisfie
 
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
-const hasCode = (error: unknown, code: string) =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-
 /** The one query that selects passwordHash, for checking a password at login. */
 export function findUserForLogin(email: string) {
   return prisma.user.findUnique({ where: { email }, select: { ...sessionUserSelect, passwordHash: true } });
 }
 
-// shortcut: Mongo id format (P2023 = malformed ObjectId) read as not found; drop after Task 13.
-const nullIfMalformedId = (error: unknown) => {
-  if (hasCode(error, "P2023")) return null;
-  throw error;
-};
 
 export function findUserById(db: Db, id: string): Promise<PublicUser | null> {
   return db.user.findUnique({ where: { id }, select: publicUserSelect }).catch(nullIfMalformedId);
