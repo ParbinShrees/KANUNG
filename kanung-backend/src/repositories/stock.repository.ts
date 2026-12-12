@@ -79,3 +79,80 @@ export async function findOrdersWithExpiredReservations(now: Date): Promise<stri
   });
   return rows.map((row) => row.orderId);
 }
+
+// ---- Stock screen (admin) ----
+
+const insensitive = "insensitive" as const;
+
+const variantRow = {
+  id: true,
+  sku: true,
+  size: true,
+  color: true,
+  stockQuantity: true,
+  availableQuantity: true,
+  lowStockThreshold: true,
+  product: { select: { name: true, productCode: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 } } },
+} satisfies Prisma.VariantSelect;
+
+type VariantRow = Prisma.VariantGetPayload<{ select: typeof variantRow }>;
+const flatten = ({ product, ...variant }: VariantRow) => ({
+  ...variant,
+  productName: product.name,
+  productCode: product.productCode,
+  image: product.images[0]?.url ?? null,
+});
+
+/** Variants of non-archived products whose product name, product code or SKU matches. */
+export async function searchVariants(search: string) {
+  const rows = await prisma.variant.findMany({
+    where: {
+      product: { status: { not: "ARCHIVED" } },
+      OR: [
+        { sku: { contains: search, mode: insensitive } },
+        { product: { name: { contains: search, mode: insensitive } } },
+        { product: { productCode: { contains: search, mode: insensitive } } },
+      ],
+    },
+    select: variantRow,
+    orderBy: { sku: "asc" },
+    take: 50,
+  });
+  return rows.map(flatten);
+}
+
+/** Variants at or below their low-stock threshold (out of stock first). */
+export async function findLowStock() {
+  // shortcut: compares two columns in code, since Prisma cannot on MongoDB; fine for one shop's few hundred variants. Use a raw WHERE on MySQL.
+  const rows = await prisma.variant.findMany({ where: { product: { status: { not: "ARCHIVED" } } }, select: variantRow });
+  return rows
+    .filter((v) => v.availableQuantity <= v.lowStockThreshold)
+    .sort((a, b) => a.availableQuantity - b.availableQuantity)
+    .map(flatten);
+}
+
+export async function recentMovements(variantId?: string) {
+  const rows = await prisma.stockMovement.findMany({
+    where: variantId ? { variantId } : {},
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    select: {
+      id: true,
+      type: true,
+      reason: true,
+      quantity: true,
+      note: true,
+      createdAt: true,
+      user: { select: { name: true } },
+      variant: { select: { sku: true, size: true, color: true, product: { select: { name: true } } } },
+    },
+  });
+  return rows.map(({ user, variant, ...m }) => ({
+    ...m,
+    userName: user?.name ?? null,
+    sku: variant.sku,
+    size: variant.size,
+    color: variant.color,
+    productName: variant.product.name,
+  }));
+}
