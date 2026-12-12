@@ -1,6 +1,11 @@
 // KANUNG database schema.
-// Models are added in Task 2. Keep it relational in shape (ids referencing other
-// models) so the later move to MySQL is mostly a schema and migration change.
+//
+// Rules that keep the later move to MySQL simple:
+// - Models reference each other by id (relational shape), no embedded documents.
+// - No scalar lists or MongoDB-only types: lists and nested data use Json.
+// - Money is an Int in paisa (1 rupee = 100 paisa). MongoDB has no Decimal in
+//   Prisma, and floats round money wrongly.
+// - Collection names are mapped to lower-case plurals (products, variants, ...).
 
 generator client {
   provider = "prisma-client-js"
@@ -9,4 +14,310 @@ generator client {
 datasource db {
   provider = "mongodb"
   url      = env("DATABASE_URL")
+}
+
+// ---------- Catalogue ----------
+
+model Category {
+  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  slug      String     @unique
+  parentId  String?    @db.ObjectId
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("categories")
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  KIDS
+  UNISEX
+}
+
+model Product {
+  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  // The code, never the name, identifies a product (two products can share a name).
+  productCode String         @unique
+  name        String
+  slug        String         @unique
+  brand       String?
+  categoryId  String         @db.ObjectId
+  category    Category       @relation(fields: [categoryId], references: [id])
+  description String?
+  gender      Gender?
+  material    String?
+  basePrice   Int // paisa
+  status      ProductStatus  @default(DRAFT)
+  images      ProductImage[]
+  variants    Variant[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([name])
+  @@index([categoryId, status])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  productId String  @db.ObjectId
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+
+  @@index([productId, sortOrder])
+  @@map("productimages")
+}
+
+model Variant {
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  productId         String          @db.ObjectId
+  product           Product         @relation(fields: [productId], references: [id])
+  size              String
+  color             String
+  sku               String          @unique
+  // Unique when present. MongoDB would treat every missing barcode as a duplicate
+  // under @unique, so a partial unique index in prisma/indexes.ts enforces it.
+  // shortcut: MongoDB-only index; on MySQL (Task 13) switch to @unique, which allows many NULLs.
+  barcode           String?
+  price             Int? // paisa; overrides Product.basePrice when set
+  costPrice         Int // paisa
+  // Only changed together with a StockMovement, so the movements always add up to this value.
+  stockQuantity     Int             @default(0)
+  lowStockThreshold Int             @default(5)
+  movements         StockMovement[]
+  orderItems        OrderItem[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([productId, size, color])
+  @@map("variants")
+}
+
+// ---------- Stock ----------
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum StockMovementReason {
+  PURCHASE
+  DELIVERY
+  SALE
+  DAMAGE
+  RETURN
+  CORRECTION
+  OPENING
+}
+
+model StockMovement {
+  id         String              @id @default(auto()) @map("_id") @db.ObjectId
+  variantId  String              @db.ObjectId
+  variant    Variant             @relation(fields: [variantId], references: [id])
+  type       StockMovementType
+  reason     StockMovementReason
+  // Signed change in stock: positive for IN, negative for OUT, either for ADJUSTMENT.
+  // The sum of a variant's movements equals Variant.stockQuantity.
+  quantity   Int
+  note       String?
+  // Empty for automatic actions, such as releasing stock of an unpaid order.
+  userId     String?             @db.ObjectId
+  user       User?               @relation(fields: [userId], references: [id])
+  refOrderId String?             @db.ObjectId
+  order      Order?              @relation(fields: [refOrderId], references: [id])
+  createdAt  DateTime            @default(now())
+
+  @@index([variantId, createdAt])
+  @@index([refOrderId])
+  @@map("stockmovements")
+}
+
+// ---------- Orders ----------
+
+enum OrderChannel {
+  ONLINE
+  IN_STORE
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+  CASH
+  CARD
+  WALLET
+}
+
+enum PaymentStatus {
+  UNPAID
+  AWAITING_VERIFICATION
+  VERIFIED
+  REJECTED
+  PAID
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  RETURNED
+}
+
+model Order {
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber     String          @unique
+  channel         OrderChannel
+  // Optional for in-store sales; required for online orders (checked in the order service).
+  customerName    String?
+  customerPhone   String?
+  customerEmail   String?
+  // Online orders only.
+  shippingAddress String?
+  shippingCity    String?
+  paymentMethod   PaymentMethod
+  paymentStatus   PaymentStatus   @default(UNPAID)
+  orderStatus     OrderStatus     @default(PENDING)
+  subtotal        Int // paisa
+  discount        Int             @default(0) // paisa
+  total           Int // paisa
+  cashierId       String?         @db.ObjectId
+  cashier         User?           @relation("OrderCashier", fields: [cashierId], references: [id])
+  items           OrderItem[]
+  paymentProofs   PaymentProof[]
+  stockMovements  StockMovement[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([channel, createdAt])
+  @@index([paymentStatus])
+  @@index([customerPhone])
+  @@map("orders")
+}
+
+// Snapshot of what was sold, so later product edits never change past orders.
+model OrderItem {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  orderId     String  @db.ObjectId
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId   String  @db.ObjectId
+  variant     Variant @relation(fields: [variantId], references: [id])
+  productName String
+  productCode String
+  sku         String
+  size        String
+  color       String
+  quantity    Int
+  unitPrice   Int // paisa
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("orderitems")
+}
+
+model PaymentProof {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  orderId         String    @db.ObjectId
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  imageUrl        String
+  bankReference   String?
+  amount          Int // paisa
+  uploadedAt      DateTime  @default(now())
+  verifiedById    String?   @db.ObjectId
+  verifiedBy      User?     @relation("ProofVerifier", fields: [verifiedById], references: [id])
+  verifiedAt      DateTime?
+  rejectionReason String?
+
+  @@index([orderId])
+  @@map("paymentproofs")
+}
+
+// ---------- Staff ----------
+
+enum Role {
+  ADMIN
+  MANAGER
+  CASHIER
+  STAFF
+}
+
+model User {
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  email          String          @unique
+  passwordHash   String
+  role           Role            @default(STAFF)
+  stockMovements StockMovement[]
+  cashierOrders  Order[]         @relation("OrderCashier")
+  verifiedProofs PaymentProof[]  @relation("ProofVerifier")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@map("users")
+}
+
+// ---------- Appearance and settings (edited in Task 10) ----------
+
+model Theme {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  name             String    @unique
+  // The theme the site returns to when no other theme is active or scheduled.
+  isDefault        Boolean   @default(false)
+  // Turned on by hand. Scheduled themes use startsAt and endsAt instead.
+  isActive         Boolean   @default(false)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  // { primary, secondary, accent, background, text, heading, buttonBg, buttonText }
+  colors           Json
+  // { heading, body }
+  fonts            Json
+  logoUrl          String?
+  faviconUrl       String?
+  // [{ url, alt, link }]
+  bannerImages     Json?
+  announcementText String?
+  // Homepage sections in order: [{ type: "hero" | "featuredProducts" | ..., ...settings }]
+  layout           Json
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([startsAt, endsAt])
+  @@map("themes")
+}
+
+// A single settings record, found by key "default".
+model SiteSettings {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  key               String   @unique @default("default")
+  storeName         String
+  contactPhone      String?
+  contactEmail      String?
+  address           String?
+  footerText        String?
+  aboutText         String?
+  shippingPolicy    String?
+  returnPolicy      String?
+  bankName          String?
+  bankAccountName   String?
+  bankAccountNumber String?
+  // How long an unpaid online order keeps its stock reserved (Task 3).
+  reservationHours  Int      @default(48)
+  updatedAt         DateTime @updatedAt
+
+  @@map("sitesettings")
 }

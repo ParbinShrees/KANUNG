@@ -83,6 +83,17 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Replica set: not active yet.** `mongod.cfg` still has `#replication:` commented out (file last changed 2026-09-06), and the server answers "not running with --replSet". Running `rs.initiate()` alone does nothing until the config line is added and the service is restarted (see open question).
   - **Fixed a typo in `DATABASE_URL`.** It read `mongodb://localhost:27017kanung/`, which cannot connect. I set it to `mongodb://localhost:27017/kanung`, the URL for a server that is not a replica set. A ping now works. Once the replica set is active, change it to `mongodb://localhost:27017/kanung?replicaSet=rs0`.
 - **Log mismatch:** the "Next steps" section and the answers are not in this file (see open question). For now I am working from the Task 2 spec below, and I will adjust if your answers change it.
+- **Task 2, step 1: data model** (`kanung-backend/prisma/schema.prisma`). All models from the spec: `Category` (with parent), `Product`, `ProductImage`, `Variant`, `StockMovement`, `Order`, `OrderItem`, `PaymentProof`, `User`, `Theme`, `SiteSettings`, plus the enums for status, channel, payment method and status, order status, movement type and reason, and role. Choices I made:
+  - **Money is stored in paisa as whole numbers** (Rs 999 is stored as `99900`). MongoDB has no exact decimal type in Prisma, and floating-point numbers round money wrongly. Pages convert to rupees for display.
+  - **`StockMovement.quantity` is signed:** positive for IN, negative for OUT, either sign for ADJUSTMENT. The movements of a variant always add up to its `stockQuantity`, so stock can be audited at any time. Task 3 enforces this.
+  - **A product cannot have two variants with the same size and color** (unique index).
+  - **`barcode` is unique only when present**, through a partial index in `prisma/indexes.ts`. MongoDB would otherwise treat every variant with no barcode as a duplicate. On MySQL (Task 13) a normal unique index does this.
+  - **`userId` on a stock movement is optional**, for automatic actions such as releasing the stock of an unpaid order.
+  - **Theme colors, fonts, banners and layout are JSON**, which works on MongoDB and MySQL alike. `SiteSettings` is a single record, and it holds `reservationHours` (default 48) for Task 3.
+  - Collections are named in lower case (`products`, `variants`, `stockmovements` ...), matching SETUP_GUIDE step 7.
+  - Left for later tasks: `Variant` reserved-stock fields (Task 3), theme version history (Task 10), deactivating staff accounts (Task 9).
+- Schema validated and pushed to the local database (indexes only, which work without the replica set). **Prisma cannot write anything until the replica set is active**: even a simple insert fails with "Prisma needs to perform transactions, which requires your MongoDB server to be run as a replica set".
+- Stopped three leftover `npm run dev` process trees from my earlier test runs. They were locking the Prisma engine file.
 
 ## Suggested improvements / next tasks
 
