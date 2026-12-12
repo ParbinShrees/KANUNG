@@ -399,6 +399,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Checks: typecheck and lint pass, 157 tests pass (5 new).
   - **Your database:** I stopped the dev servers and ran `npm run db:push`. Your admin now has session number 0, and the flag is off, so you are not forced to change your password. Products 6, variants 26, movements 24: unchanged.
   - The app was restarted with `npm run dev`. Its check is recorded with task 2.
+- **1b `dev`, task 2 of 11: signing out really ends the session** (backend agent, tests first; I reviewed `requireAuth` and re-ran the checks).
+  - The login cookie now carries the session number. Every request compares it with the account. A deactivated account still gets "account disabled" first, as before.
+  - Signing out raises the number, so a copied cookie and the person's other devices stop working too. Signing out without a valid cookie still just clears it.
+  - Sign-in and "who am I" now also say whether the person must change their password.
+  - Old cookies without the number are refused, so everyone signs in once more after this update.
+  - Checks: typecheck and lint pass, 167 tests pass (10 new).
+  - **App run:** the running app picked up the change. `/api/health` returns 200, sign-out returns 204, and a fake cookie gets 401 "please sign in".
 
 ## Next steps (updated after staff login, 2026-12-12)
 

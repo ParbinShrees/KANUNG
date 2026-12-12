@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { SESSION_COOKIE, sessionCookieOptions, type AuthConfig } from "../middleware/auth.js";
-import { login, toSessionUser } from "../services/auth.service.js";
+import { readCookie, SESSION_COOKIE, sessionCookieOptions, type AuthConfig } from "../middleware/auth.js";
+import { login, logout, toSessionUser } from "../services/auth.service.js";
 import type { LoginLimiter } from "../services/login-limiter.js";
 
 export function createAuthController({ jwtSecret, secureCookie, limiter }: AuthConfig & { limiter: LoginLimiter }) {
@@ -12,8 +12,10 @@ export function createAuthController({ jwtSecret, secureCookie, limiter }: AuthC
       res.json(user);
     },
 
-    logout(_req: Request, res: Response) {
+    async logout(req: Request, res: Response) {
+      // Cleared first, so it is gone even if ending the sessions fails (500).
       res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secureCookie));
+      await logout(readCookie(req, SESSION_COOKIE), jwtSecret);
       res.status(204).end();
     },
 

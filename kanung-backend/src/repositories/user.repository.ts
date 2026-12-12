@@ -25,7 +25,7 @@ const hasCode = (error: unknown, code: string) =>
 
 /** The one query that selects passwordHash, for checking a password at login. */
 export function findUserForLogin(email: string) {
-  return prisma.user.findUnique({ where: { email }, select: { ...publicUserSelect, passwordHash: true } });
+  return prisma.user.findUnique({ where: { email }, select: { ...sessionUserSelect, passwordHash: true } });
 }
 
 // shortcut: Mongo id format (P2023 = malformed ObjectId) read as not found; drop after Task 13.

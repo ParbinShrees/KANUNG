@@ -16,9 +16,16 @@ const makeApp = (options: Partial<AppOptions> = {}) =>
 
 const login = (app: ReturnType<typeof makeApp>, body: object) => request(app).post("/api/auth/login").send(body);
 
-/** A token signed like ours but with any claims, to fake expired or foreign sessions. */
-const signToken = (sub: string, exp: number, secret = TEST_JWT_SECRET) =>
-  new SignJWT().setProtectedHeader({ alg: "HS256" }).setSubject(sub).setExpirationTime(exp).sign(new TextEncoder().encode(secret));
+/** A token signed like ours but with any claims, to fake expired or foreign sessions. `sv: undefined` leaves it out. */
+const signToken = (sub: string, exp: number, secret = TEST_JWT_SECRET, claims: { sv?: unknown } = { sv: 0 }) =>
+  new SignJWT(claims as Record<string, unknown>)
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(sub)
+    .setExpirationTime(exp)
+    .sign(new TextEncoder().encode(secret));
+
+const cookieOf = (res: request.Response) => sessionCookie(res)!.split(";")[0];
+const sessionVersionOf = async (id: string) => (await prisma.user.findUnique({ where: { id } }))?.sessionVersion;
 
 const nowS = () => Math.floor(Date.now() / 1000);
 
@@ -42,6 +49,7 @@ describe("R-1 sign in", () => {
       email: user.email,
       role: "MANAGER",
       areas: expect.any(Array),
+      mustChangePassword: false,
     });
     expect(sessionCookie(res)).toBeDefined();
   });
@@ -390,15 +398,129 @@ describe("R-14 cookie and token", () => {
     expect(loginRes.body).not.toHaveProperty("passwordHash");
   });
 
-  it("signs an HS256 token holding only sub and an 8 hour exp", async () => {
+  it("signs an HS256 token holding only sub, sv and an 8 hour exp", async () => {
     const user = await createStaffUser({ role: "ADMIN" });
     const token = (await loginAs(makeApp(), user)).split("=")[1];
 
     expect(decodeProtectedHeader(token).alg).toBe("HS256");
     const payload = decodeJwt(token);
-    expect(Object.keys(payload).sort()).toEqual(["exp", "sub"]);
+    expect(Object.keys(payload).sort()).toEqual(["exp", "sub", "sv"]);
     expect(payload.sub).toBe(user.id);
+    expect(payload.sv).toBe(0);
     expect(payload.exp! - nowS()).toBeGreaterThan(EIGHT_HOURS_S - 60);
     expect(payload.exp! - nowS()).toBeLessThanOrEqual(EIGHT_HOURS_S);
+  });
+});
+
+describe("L-1 / L-2 session version", () => {
+  const me = (app: ReturnType<typeof makeApp>, cookie: string) => request(app).get("/api/auth/me").set("Cookie", cookie);
+
+  it("a token with an old sv gives 401 UNAUTHENTICATED and clears the cookie", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const cookie = await loginAs(app, user);
+    await prisma.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+
+    const res = await me(app, cookie);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+    expect(sessionCookie(res)).toMatch(/^kanung_session=;/);
+  });
+
+  it.each([
+    ["without sv", {}],
+    ["with a non-integer sv", { sv: "0" }],
+    ["with a fractional sv", { sv: 0.5 }],
+  ])("a token %s gives 401 UNAUTHENTICATED and clears the cookie", async (_name, claims) => {
+    const user = await createStaffUser();
+    const token = await signToken(user.id, nowS() + 3600, TEST_JWT_SECRET, claims);
+
+    const res = await me(makeApp(), `kanung_session=${token}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+    expect(sessionCookie(res)).toMatch(/^kanung_session=;/);
+  });
+
+  it("a deactivated user with an old sv still gets ACCOUNT_DISABLED (active is checked first)", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const cookie = await loginAs(app, user);
+    await prisma.user.update({ where: { id: user.id }, data: { active: false, sessionVersion: { increment: 1 } } });
+
+    const res = await me(app, cookie);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("ACCOUNT_DISABLED");
+  });
+
+  it("logout makes a copy of the cookie taken before it get 401", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const cookie = await loginAs(app, user);
+    const copy = cookie;
+
+    expect((await request(app).post("/api/auth/logout").set("Cookie", cookie)).status).toBe(204);
+
+    const res = await me(app, copy);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+    expect(await sessionVersionOf(user.id)).toBe(1);
+  });
+
+  it("logout also ends the user's other sessions", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const first = await loginAs(app, user);
+    const second = await loginAs(app, user);
+
+    await request(app).post("/api/auth/logout").set("Cookie", first);
+
+    expect((await me(app, second)).status).toBe(401);
+  });
+
+  it("logout without a cookie, with a garbage cookie or with an expired cookie gives 204 and writes nothing", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const expired = await signToken(user.id, nowS() - 10);
+    const foreign = await signToken(user.id, nowS() + 3600, "another-secret-that-is-at-least-32-chars");
+
+    for (const cookie of [undefined, "kanung_session=garbage", `kanung_session=${expired}`, `kanung_session=${foreign}`]) {
+      const req = request(app).post("/api/auth/logout");
+      const res = await (cookie ? req.set("Cookie", cookie) : req);
+      expect(res.status).toBe(204);
+      expect(sessionCookie(res)).toMatch(/^kanung_session=;/);
+    }
+    expect(await sessionVersionOf(user.id)).toBe(0);
+  });
+
+  it("logout with a stale cookie does not end the current session", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+    const stale = await loginAs(app, user);
+    await prisma.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+    const current = await loginAs(app, user);
+
+    expect((await request(app).post("/api/auth/logout").set("Cookie", stale)).status).toBe(204);
+
+    expect((await me(app, current)).status).toBe(200);
+    expect(await sessionVersionOf(user.id)).toBe(1);
+  });
+
+  it("login and me return mustChangePassword, and never sessionVersion", async () => {
+    const user = await createStaffUser();
+    await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true, sessionVersion: 3 } });
+    const app = makeApp();
+
+    const loginRes = await login(app, { email: user.email, password: TEST_PASSWORD });
+    const meRes = await me(app, cookieOf(loginRes));
+
+    expect(loginRes.body.mustChangePassword).toBe(true);
+    expect(decodeJwt(cookieOf(loginRes).split("=")[1]).sv).toBe(3);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body).toEqual(loginRes.body);
+    expect(meRes.body).not.toHaveProperty("sessionVersion");
+    expect(loginRes.body).not.toHaveProperty("sessionVersion");
   });
 });

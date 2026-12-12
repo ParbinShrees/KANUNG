@@ -44,10 +44,14 @@ export function requireAuth({ jwtSecret, secureCookie }: AuthConfig) {
     try {
       const token = readCookie(req, SESSION_COOKIE);
       if (!token) throw unauthenticated();
-      const user = await getSessionUser(await verifySession(token, jwtSecret));
-      if (!user) throw unauthenticated();
-      if (!user.active) throw new AppError(401, "ACCOUNT_DISABLED", "This account is disabled. Please ask an administrator.");
-      res.locals.user = user;
+      const session = await verifySession(token, jwtSecret);
+      const found = await getSessionUser(session.userId);
+      if (!found) throw unauthenticated();
+      // Before the sv check: deactivating also ends sessions, and must still say ACCOUNT_DISABLED (PRD R-9).
+      if (!found.active) throw new AppError(401, "ACCOUNT_DISABLED", "This account is disabled. Please ask an administrator.");
+      const { sessionVersion, ...user } = found;
+      if (sessionVersion !== session.sessionVersion) throw unauthenticated();
+      res.locals.user = user; // sessionVersion stays out of res.locals
       next();
     } catch (error) {
       // A database failure is not the user's fault: keep the cookie then.

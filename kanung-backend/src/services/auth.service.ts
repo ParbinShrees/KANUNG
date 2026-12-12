@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { errors, jwtVerify, SignJWT } from "jose";
 import { AppError } from "../lib/app-error.js";
-import { findSessionUser, findUserForLogin, type PublicUser } from "../repositories/user.repository.js";
+import { endSessions, findSessionUser, findUserForLogin, type PublicUser } from "../repositories/user.repository.js";
 import { areasFor, type Area } from "./access.js";
 import type { LoginLimiter } from "./login-limiter.js";
 
@@ -15,14 +15,16 @@ export interface SessionUser {
   email: string;
   role: PublicUser["role"];
   areas: Area[];
+  mustChangePassword: boolean;
 }
 
-export const toSessionUser = ({ id, name, email, role }: PublicUser): SessionUser => ({
+export const toSessionUser = ({ id, name, email, role, mustChangePassword }: PublicUser): SessionUser => ({
   id,
   name,
   email,
   role,
   areas: areasFor(role),
+  mustChangePassword,
 });
 
 export const unauthenticated = () => new AppError(401, "UNAUTHENTICATED", "Please sign in.");
@@ -33,29 +35,41 @@ const secretKey = (secret: string) => new TextEncoder().encode(secret);
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= bcrypt.hash("kanung-no-such-user", 12));
 
-/** HS256 token with only `sub` (and `exp`): role and active always come from the database. */
-export function signSession(userId: string, secret: string): Promise<string> {
-  return new SignJWT()
+/**
+ * HS256 token with only `sub`, `sv` (the user's sessionVersion) and `exp`: role and active
+ * always come from the database.
+ */
+export function signSession(userId: string, sessionVersion: number, secret: string): Promise<string> {
+  return new SignJWT({ sv: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setExpirationTime(`${SESSION_HOURS}h`)
     .sign(secretKey(secret));
 }
 
-/** Returns the user id, or throws SESSION_EXPIRED / UNAUTHENTICATED (never saying which part was wrong). */
-export async function verifySession(token: string, secret: string): Promise<string> {
+/** Throws SESSION_EXPIRED / UNAUTHENTICATED (never saying which part was wrong). */
+export async function verifySession(token: string, secret: string): Promise<{ userId: string; sessionVersion: number }> {
+  let payload;
   try {
-    const { payload } = await jwtVerify(token, secretKey(secret), { algorithms: ["HS256"], requiredClaims: ["sub", "exp"] });
-    return payload.sub!;
+    ({ payload } = await jwtVerify(token, secretKey(secret), { algorithms: ["HS256"], requiredClaims: ["sub", "exp", "sv"] }));
   } catch (error) {
     if (error instanceof errors.JWTExpired) {
       throw new AppError(401, "SESSION_EXPIRED", "Your session has expired. Please sign in again.");
     }
     throw unauthenticated();
   }
+  if (!Number.isInteger(payload.sv)) throw unauthenticated();
+  return { userId: payload.sub!, sessionVersion: payload.sv as number };
 }
 
 export const getSessionUser = (id: string) => findSessionUser(id);
+
+/** Ends every session of the cookie's user. A missing, invalid, expired or stale token does nothing. */
+export async function logout(token: string | undefined, secret: string): Promise<void> {
+  if (!token) return;
+  const session = await verifySession(token, secret).catch(() => null);
+  if (session) await endSessions(session.userId, session.sessionVersion);
+}
 
 /** `email` must already be normalised (trimmed, lower case). */
 export async function login(
@@ -81,5 +95,5 @@ export async function login(
   }
 
   limiter.reset(limitKey);
-  return { user: toSessionUser(found), token: await signSession(found.id, jwtSecret) };
+  return { user: toSessionUser(found), token: await signSession(found.id, found.sessionVersion, jwtSecret) };
 }
