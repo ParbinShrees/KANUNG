@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { imageSrc } from "../lib/products.ts";
 import { focusRing, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
 
 interface Order {
@@ -18,6 +19,7 @@ interface Order {
   orderStatus: OrderStatus;
   total: number;
   createdAt: string;
+  paymentProofs: { id: string; imageUrl: string; bankReference: string | null; uploadedAt: string; verifiedAt: string | null; rejectionReason: string | null; verifiedBy: { name: string } | null }[];
   items: { id: string; productName: string; sku: string; size: string; color: string; quantity: number; unitPrice: number }[];
 }
 
@@ -67,7 +69,8 @@ export default function OrderDetailPage() {
     );
   }
 
-  const next = NEXT[order.orderStatus];
+  // A bank transfer order is confirmed by verifying its payment under Payments, not here.
+  const next = order.paymentMethod === "BANK_TRANSFER" && order.orderStatus === "PENDING" ? undefined : NEXT[order.orderStatus];
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
       <Link to="/admin/orders" className={`rounded text-sm text-stone-600 hover:text-stone-900 ${focusRing}`}>
@@ -150,6 +153,28 @@ export default function OrderDetailPage() {
           <p className="mt-1 text-stone-700">
             {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod} · {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
           </p>
+          {order.paymentProofs.map((proof) => (
+            <div key={proof.id} className="mt-3 flex gap-3">
+              <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded ${focusRing}`}>
+                <img src={imageSrc(proof.imageUrl)} alt="Transfer proof" className="h-16 w-12 rounded bg-stone-100 object-cover" />
+              </a>
+              <p className="text-stone-600">
+                Ref <span className="font-mono text-stone-900">{proof.bankReference}</span>
+                <span className="block">Sent {formatDateTime(proof.uploadedAt)}</span>
+                {proof.verifiedAt && (
+                  <span className="block">
+                    {proof.rejectionReason ? `Rejected: ${proof.rejectionReason}` : "Verified"}
+                    {proof.verifiedBy && ` by ${proof.verifiedBy.name}`}
+                  </span>
+                )}
+              </p>
+            </div>
+          ))}
+          {order.paymentMethod === "BANK_TRANSFER" && order.paymentStatus === "AWAITING_VERIFICATION" && (
+            <Link to="/admin/payments" className={`mt-3 inline-block rounded underline underline-offset-4 ${focusRing}`}>
+              Verify under Payments
+            </Link>
+          )}
         </section>
       </div>
     </main>

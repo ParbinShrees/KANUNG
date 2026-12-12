@@ -21,6 +21,7 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [payment, setPayment] = useState<"COD" | "BANK_TRANSFER">("COD");
 
   if (lines.length === 0 && !saving) return <Navigate to="/cart" replace />;
 
@@ -32,9 +33,9 @@ export default function CheckoutPage() {
     try {
       const order = await apiFetch<{ orderNumber: string; total: number }>("/api/shop/orders", {
         method: "POST",
-        body: JSON.stringify({ ...form, items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) }),
+        body: JSON.stringify({ ...form, paymentMethod: payment, items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) }),
       });
-      navigate(`/order/${order.orderNumber}`, { replace: true, state: { total: order.total, phone: form.customerPhone } });
+      navigate(`/order/${order.orderNumber}`, { replace: true, state: { phone: form.customerPhone, placed: true } });
       clearCart();
     } catch (err) {
       setSaving(false);
@@ -81,10 +82,20 @@ export default function CheckoutPage() {
           ))}
           <fieldset className="pt-2">
             <legend className="text-sm font-medium">Payment</legend>
-            <label className="mt-2 flex items-center gap-3 rounded-lg bg-white px-4 py-3 ring-1 ring-shop-line">
-              <input type="radio" name="payment" checked readOnly className="accent-shop-primary" />
-              Cash on delivery
-            </label>
+            {(
+              [
+                ["COD", "Cash on delivery", "Pay in cash when your order arrives."],
+                ["BANK_TRANSFER", "Bank transfer", "We show our bank details next; send a screenshot of your transfer."],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <label key={value} className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg bg-white px-4 py-3 ring-1 ring-shop-line has-[:checked]:ring-2 has-[:checked]:ring-shop-primary">
+                <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} className="mt-1 accent-shop-primary" />
+                <span>
+                  {label}
+                  <span className="block text-sm text-shop-muted">{hint}</span>
+                </span>
+              </label>
+            ))}
           </fieldset>
           <div aria-live="assertive">{message && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{message}</p>}</div>
           <button type="submit" disabled={saving} className={`${shopButton} w-full bg-shop-primary text-white hover:bg-shop-primary-hover disabled:opacity-60 sm:w-auto`}>

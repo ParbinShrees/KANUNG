@@ -72,7 +72,7 @@ export default function CartPage() {
             <span className="text-shop-muted">Subtotal</span>
             <span className="text-2xl tabular-nums">{formatRupees(cartTotal(lines))}</span>
           </p>
-          <p className="mt-2 text-sm text-shop-muted">Pay in cash when your order arrives.</p>
+          <p className="mt-2 text-sm text-shop-muted">Pay cash on delivery or by bank transfer.</p>
           <Link to="/checkout" className={`${shopButton} mt-6 w-full bg-shop-primary text-white hover:bg-shop-primary-hover`}>
             Checkout
           </Link>

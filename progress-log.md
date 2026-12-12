@@ -58,7 +58,9 @@ Both parts share the same product data, so a stock change in the back office is 
 ## Open questions
 
 - POS payment methods: "from settings" needs a settings screen that does not exist yet. Default: the till shows all four (Cash, Card, Wallet / QR, Bank transfer) until then.
-- COD stock hold: a new COD order holds its stock for the store's reservation time (48 hours by default). If staff confirm later than that, confirming fails and the order must be cancelled. Default: keep it; the expiry timer that cancels such orders comes in step 7.
+- Unconfirmed orders: an online order (COD or bank transfer) not confirmed or paid within the reservation time (48 hours by default) is now cancelled automatically and its stock goes back on sale. Orders whose transfer proof waits for the cashier are kept. Default: same 48 hours for both; say if COD should wait longer.
+- Bank details: the order page shows the bank name, account name and number from the store settings; if they are empty it says "Call us for the bank details". Default: add these fields to the settings screen in step 8.
+- Rejected transfer: "Reject" cancels the order (stock back on sale) and the customer sees "call us if you have paid". Default: no re-upload; say if customers should be able to send a new proof instead.
 
 ## Next steps (UI-first, 2026-12-12)
 
@@ -79,10 +81,10 @@ After step 8, review with the owner before reports, layout editor, occasion them
 
 - More login hardening: login limit stored in the database (needed if the hosting runs several processes), the type-check of browser test files, the "admin resets to the same password" edge case.
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
-- Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
+- Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app, payment proofs moved out of the public uploads folder, the order-expiry timer as a scheduled job if the hosting runs several processes).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
-- Orders: order tracking page for customers (order number + phone), cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
+- Orders: cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
 - POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
@@ -127,6 +129,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Admin: tabs New / Confirmed / Shipped / Delivered / Cancelled / All, search by order number, name or phone. On an order: "Confirm order" (stock goes out), "Mark as shipped", "Delivered, cash collected" (marked paid), or "Cancel order" while new (held stock goes back).
   - Skipped (noted under Later): customer order-tracking page, cancel after confirm, emails/SMS, delivery charges. Bank transfer is step 7.
   - Checked: 239 tests pass (3 new), browser smoke test passes; clicked through shop to delivered once on a throwaway copy, phone width too; `/unslop` aligned the order-placed page and lightened the order heading.
+- **Step 7 done: Bank transfer** at checkout, and **Payments at http://localhost:5173/admin/payments** (menu "Payments", for admins and cashiers).
+  - Checkout offers "Cash on delivery" or "Bank transfer". After a bank transfer order the customer sees the bank details, the amount, the order number to put in the remarks and a pay-by time, then uploads a screenshot and the transaction reference.
+  - The order page `/order/<number>` doubles as order tracking: open it any time and enter the phone used at checkout to see the status.
+  - Cashier: each transfer with its screenshot, amount, reference and customer; "Approve" confirms the order and takes the stock out, "Reject" cancels it and puts the stock back. Orders also show the proof and who verified it.
+  - A timer (every 5 minutes) cancels online orders whose hold ran out (see Open questions).
+  - Skipped: re-upload after a rejection, payment emails/SMS. Owner: bank details come from the store settings (step 8 adds a screen for them).
+  - Checked: 241 tests pass (2 new), browser smoke test passes (its time limit raised to 60s; a cold start took 27s); clicked through checkout, proof, tracking and approval once on a throwaway copy; `/unslop` made "Keep shopping" a quiet button.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

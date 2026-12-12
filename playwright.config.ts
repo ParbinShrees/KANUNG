@@ -4,6 +4,8 @@ import { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } from "./e2e/constants";
 // `npm run e2e`: starts its own API (port 4100, in-memory database) and Vite (port 5174),
 // never the dev servers on 4000/5173, and runs the smoke test in e2e/.
 export default defineConfig({
+  // The one smoke test signs in several users; a cold dev server can take ~27s, close to the 30s default.
+  timeout: 60_000,
   testDir: "e2e",
   workers: 1,
   // The spec changes passwords on a server seeded once, so a retry would fail at its first sign-in.

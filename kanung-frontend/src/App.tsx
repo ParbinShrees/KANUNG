@@ -5,7 +5,8 @@ import ProductDetailPage from "./pages/ProductDetailPage.tsx";
 import ShopLayout from "./components/ShopLayout.tsx";
 import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
-import OrderPlacedPage from "./pages/OrderPlacedPage.tsx";
+import OrderPage from "./pages/OrderPage.tsx";
+import PaymentsPage from "./pages/PaymentsPage.tsx";
 import OrdersPage from "./pages/OrdersPage.tsx";
 import OrderDetailPage from "./pages/OrderDetailPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
@@ -25,7 +26,6 @@ import type { Area } from "./auth/menu.ts";
 // Pages whose task is not built yet: [path, area, title].
 const COMING_SOON: [string, Area, string][] = [
   ["reports", "reports", "Reports"],
-  ["payments", "payments", "Payments"],
   ["appearance", "settings", "Appearance"],
 ];
 
@@ -38,7 +38,7 @@ export default function App() {
         <Route path="/products/:slug" element={<ProductDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/order/:orderNumber" element={<OrderPlacedPage />} />
+        <Route path="/order/:orderNumber" element={<OrderPage />} />
       </Route>
       <Route path="/admin/login" element={<LoginPage />} />
       <Route path="/admin" element={<RequireAuth />}>
@@ -70,6 +70,7 @@ export default function App() {
           ))}
           <Route path="stock" element={<RequireArea area="stockMove"><StockPage /></RequireArea>} />
           <Route path="orders" element={<RequireArea area="orders"><OrdersPage /></RequireArea>} />
+          <Route path="payments" element={<RequireArea area="payments"><PaymentsPage /></RequireArea>} />
           <Route path="orders/:id" element={<RequireArea area="orders"><OrderDetailPage /></RequireArea>} />
           {COMING_SOON.map(([path, area, title]) => (
             <Route
