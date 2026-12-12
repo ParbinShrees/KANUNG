@@ -1,5 +1,5 @@
-import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { config as loadEnv } from "dotenv";
 import { pathToFileURL } from "node:url";
 
 // Indexes that Prisma cannot express for MongoDB. Safe to run many times.
@@ -20,6 +20,8 @@ export async function ensureIndexes(prisma: PrismaClient): Promise<void> {
 
 // Run directly with `npm run db:push` (after `prisma db push`).
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  // .env is read only when run as a command, never when imported (for example by tests).
+  loadEnv({ quiet: true });
   const prisma = new PrismaClient();
   ensureIndexes(prisma)
     .then(() => console.log("Extra indexes are in place."))

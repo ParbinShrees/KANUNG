@@ -26,6 +26,7 @@
     "@prisma/client@6.19.3": true,
     "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,
+    "mongodb-memory-server": false,
     "prisma@6.19.3": true
   }
 }
