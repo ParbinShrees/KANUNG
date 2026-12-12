@@ -438,6 +438,11 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The new password follows the usual rules and cannot be the same as the current one.
   - On success this browser stays signed in, every other device is signed out, and the "must change password" flag turns off.
   - Checks: typecheck and lint pass, 218 tests pass (9 new). The running app answers `/api/health` with 200.
+- **1b `dev`, task 8 of 11: managers can use the POS** (backend agent, tests first; I re-ran the checks and read the diff).
+  - A manager can now open the POS, as the owner agreed. Taking payments stays with admins and cashiers.
+  - The back-office menu gets its list of sections from the server, so a manager's menu now shows POS without any frontend change.
+  - The POS screen itself does not exist yet (Task 7). This was checked with the same role check the real POS will use.
+  - Checks: typecheck and lint pass, 219 tests pass (1 new, 3 updated). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

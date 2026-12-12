@@ -6,7 +6,7 @@ import { createApp } from "../src/app.js";
 import { prisma } from "../src/config/database.js";
 import { requireAuth, requireRole } from "../src/middleware/auth.js";
 import { errorHandler } from "../src/middleware/error-handler.js";
-import { ACCESS, type Area } from "../src/services/access.js";
+import { ACCESS, areasFor, type Area } from "../src/services/access.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
@@ -14,7 +14,8 @@ import { resetDatabase } from "./helpers/db.js";
 const ALL_AREAS: Area[] = ["settings", "staff", "products", "orders", "reports", "stockAdjust", "stockMove", "pos", "payments"];
 const ALLOWED: Record<Role, Area[]> = {
   ADMIN: ALL_AREAS,
-  MANAGER: ["products", "orders", "reports", "stockAdjust", "stockMove"],
+  // L-8 (Q-5): MANAGER may open the POS, but payments stay ADMIN and CASHIER.
+  MANAGER: ["products", "orders", "reports", "stockAdjust", "stockMove", "pos"],
   CASHIER: ["pos", "payments"],
   STAFF: ["stockMove"],
 };
@@ -60,6 +61,13 @@ describe("R-5 role checks", () => {
     const loginRes = await request(realApp).post("/api/auth/login").send({ email: user.email, password: user.password });
 
     expect([...loginRes.body.areas].sort()).toEqual([...ALLOWED[role]].sort());
+  });
+
+  it("areasFor gives MANAGER pos and not payments (L-8)", () => {
+    expect(areasFor("MANAGER")).toContain("pos");
+    expect(areasFor("MANAGER")).not.toContain("payments");
+    expect(ROLES.filter((role) => areasFor(role).includes("payments")).sort()).toEqual(["ADMIN", "CASHIER"]);
+    expect(ROLES.filter((role) => areasFor(role).includes("pos")).sort()).toEqual(["ADMIN", "CASHIER", "MANAGER"]);
   });
 
   it("requires a session before the role check", async () => {

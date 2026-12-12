@@ -10,7 +10,7 @@ export const ACCESS = {
   reports: ["ADMIN", "MANAGER"],
   stockAdjust: ["ADMIN", "MANAGER"],
   stockMove: ["ADMIN", "MANAGER", "STAFF"],
-  pos: ["ADMIN", "CASHIER"],
+  pos: ["ADMIN", "MANAGER", "CASHIER"],
   payments: ["ADMIN", "CASHIER"],
 } as const satisfies Record<string, readonly Role[]>;
 
