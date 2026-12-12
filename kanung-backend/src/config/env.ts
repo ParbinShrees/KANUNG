@@ -12,11 +12,12 @@ const envSchema = z
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required (see .env.example)"),
     CLIENT_URL: z.url().default("http://localhost:5173"),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters (see .env.example)"),
-    // Express "trust proxy": false, true, or the number of proxy hops in front of the API.
+    // Express "trust proxy": false, or the number of proxy hops in front of the API. Never `true`:
+    // it trusts the client-set left-most X-Forwarded-For and defeats the login limit (m-4).
     TRUST_PROXY: z
       .string()
-      .regex(/^(true|false|\d+)$/, "TRUST_PROXY must be true, false or a number of proxy hops")
-      .transform((value) => (value === "true" ? true : value === "false" ? false : Number(value)))
+      .regex(/^(false|[1-9]\d*)$/, "TRUST_PROXY must be false or a number of proxy hops (1 or more)")
+      .transform((value) => (value === "false" ? false : Number(value)))
       .default(false),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.JWT_SECRET !== PLACEHOLDER_JWT_SECRET, {

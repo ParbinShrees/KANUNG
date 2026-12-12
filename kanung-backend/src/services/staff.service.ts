@@ -48,6 +48,7 @@ export function updateStaff(id: string, change: { role?: Role; active?: boolean 
     if (removesAdmin && (await lockActiveAdmins(db)) <= 1) {
       throw new AppError(409, "LAST_ADMIN", "At least one active administrator is required.");
     }
-    return updateUser(db, id, { role, active });
+    // Only the sent fields, so a concurrent edit of the other field is not undone (m-2).
+    return updateUser(db, id, change);
   });
 }

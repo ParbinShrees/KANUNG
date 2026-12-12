@@ -212,6 +212,29 @@ describe("R-3 login rate limit", () => {
     expect(sessionCookie(res)).toBeUndefined();
   });
 
+  it("counts concurrent wrong-password attempts, so a parallel burst cannot pass the limit (M-1)", async () => {
+    const user = await createStaffUser();
+    const app = makeApp();
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => login(app, { email: user.email, password: "wrong-password" })),
+    );
+    const statuses = results.map((res) => res.status);
+
+    expect(statuses.filter((status) => status === 401).length).toBeLessThanOrEqual(5);
+    expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(5);
+    expect(statuses.every((status) => status === 401 || status === 429)).toBe(true);
+  });
+
+  it("does not count a disabled account with the right password as a failure", async () => {
+    const user = await createStaffUser({ active: false });
+    const app = makeApp();
+
+    for (let i = 0; i < 6; i++) {
+      expect((await login(app, { email: user.email, password: TEST_PASSWORD })).status).toBe(403);
+    }
+  });
+
   it("does not block another email from the same IP", async () => {
     const blocked = await createStaffUser();
     const other = await createStaffUser();

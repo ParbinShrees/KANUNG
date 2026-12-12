@@ -60,6 +60,7 @@ export function updateUser(db: Db, id: string, data: { role?: Role; active?: boo
  * before removing admin rights: the write makes two concurrent demotions conflict (Mongo
  * P2034, retried by inTransaction) or wait on a row lock (MySQL), so the count is current.
  */
+// shortcut: relies on the affected-rows count (MySQL can leave out rows whose value did not change, giving a spurious LAST_ADMIN), on the MySQL move (Task 13) use SELECT ... FOR UPDATE or an always-changing column.
 export async function lockActiveAdmins(db: Db): Promise<number> {
   const { count } = await db.user.updateMany({ where: { role: "ADMIN", active: true }, data: { updatedAt: new Date() } });
   return count;

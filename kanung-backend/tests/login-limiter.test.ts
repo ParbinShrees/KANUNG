@@ -54,6 +54,26 @@ describe("login limiter", () => {
     expect(limiter.check("k")).toBe(0);
   });
 
+  it("undo removes only the most recent failure", () => {
+    const limiter = createLoginLimiter({ max: 5, windowMs: 60_000 });
+
+    failTimes(limiter, "k", 5);
+    limiter.undo("k");
+    expect(limiter.check("k")).toBe(0);
+
+    limiter.fail("k");
+    expect(limiter.check("k")).toBe(60);
+  });
+
+  it("undo on an unknown key does nothing", () => {
+    const limiter = createLoginLimiter({ max: 5, windowMs: 60_000 });
+
+    limiter.undo("k");
+
+    expect(limiter.check("k")).toBe(0);
+    expect(limiter.size()).toBe(0);
+  });
+
   it("sweeps expired keys so memory stays bounded", () => {
     const limiter = createLoginLimiter({ max: 5, windowMs: 60_000 });
     for (let i = 0; i <= 1000; i++) limiter.fail(`old-${i}`);

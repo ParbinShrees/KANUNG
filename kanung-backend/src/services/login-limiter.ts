@@ -25,6 +25,13 @@ export function createLoginLimiter({ max = 5, windowMs = 60_000 } = {}) {
       }
       failures.set(key, [...recent(key, now), now]);
     },
+    /** Takes back the most recent failure, for an attempt counted up front that turned out not to be one. */
+    undo(key: string): void {
+      const times = failures.get(key);
+      if (!times) return;
+      times.pop();
+      if (times.length === 0) failures.delete(key);
+    },
     reset(key: string): void {
       failures.delete(key);
     },

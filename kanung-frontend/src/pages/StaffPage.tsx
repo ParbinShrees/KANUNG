@@ -23,7 +23,7 @@ const LAST_ADMIN_MESSAGE = "At least one active administrator is required.";
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
 export default function StaffPage() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [items, setItems] = useState<Staff[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -45,6 +45,8 @@ export default function StaffPage() {
       });
       setItems((list) => list?.map((s) => (s.id === updated.id ? updated : s)) ?? null);
       setMessage({ text: `Saved changes for ${updated.name}.`, error: false });
+      // Own role or status changed: reload the session user so the menu and access follow (m-5).
+      if (updated.id === user?.id) void refresh();
     } catch (err) {
       // The list keeps the old value, so the controlled select and button show it again.
       const lastAdmin = err instanceof ApiError && err.code === "LAST_ADMIN";

@@ -69,14 +69,16 @@ export async function login(
       retryAfterSeconds,
     });
   }
+  // Count the attempt before the first await, so parallel requests cannot all pass check() (M-1).
+  limiter.fail(limitKey);
 
   const found = await findUserForLogin(email);
   const passwordOk = await bcrypt.compare(password, found?.passwordHash ?? (await getDummyHash()));
-  if (!found || !passwordOk) {
-    limiter.fail(limitKey);
-    throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+  if (!found || !passwordOk) throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+  if (!found.active) {
+    limiter.undo(limitKey); // the right password is not a failed attempt (PRD R-3)
+    throw new AppError(403, "ACCOUNT_DISABLED", "This account is disabled. Please ask an administrator.");
   }
-  if (!found.active) throw new AppError(403, "ACCOUNT_DISABLED", "This account is disabled. Please ask an administrator.");
 
   limiter.reset(limitKey);
   return { user: toSessionUser(found), token: await signSession(found.id, jwtSecret) };

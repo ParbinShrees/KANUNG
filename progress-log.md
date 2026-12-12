@@ -314,6 +314,14 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Minor, not fixed (your decision):** reactivating an account within 8 hours makes its old login cookies work again. This adds to question Q-3: closing it needs the same small "session version" change that would make logout end copied cookies. Default: accepted, like Q-3.
   - **Accepted risk, nothing to change now:** login tries with made-up emails still do the slow password check (so nobody can tell which emails exist), and they are not limited by email. A flood of them could slow the server. The hosting setup can limit this later.
   - Checks: the checker failed once because the verdict line named two verdicts. The verifier failed once because one changed file (`package.json`) was missing from the list of reviewed files. Both were corrected by the Tech Lead, and a fresh verifier then passed every item.
+- **Review findings fixed** (backend agent, tests written first where possible; I reviewed the diff and re-ran the checks):
+  - **Login limit under parallel attempts:** each attempt is now counted as soon as it arrives, before the password check. A new test sends 10 wrong passwords at the same moment: at most 5 are checked and the rest get "too many attempts". Before the fix, all 10 were checked. A correct password on a deactivated account still does not count as a failure.
+  - **Two admins editing the same person:** only the field that was changed is saved, so a role change and a deactivation made at the same moment no longer undo each other.
+  - **MySQL caveat:** marked in the code at `lockActiveAdmins`, for Task 13.
+  - **`TRUST_PROXY`** now accepts only `false` or a number of proxies (for example `1`). `true` is refused because it would let a visitor fake a new address. `.env.example` explains this. Your `.env` does not set it, so nothing changes for you.
+  - **Own role change:** after an admin changes their own role or status on the Staff page, the menu and access update at once.
+  - Checks: typecheck, lint, 152 tests (4 new) and the build pass. The running app answers `/api/health` with 200.
+  - Next: the Boss `qa` stage, which includes clicking through the pages in a real browser for each role.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
