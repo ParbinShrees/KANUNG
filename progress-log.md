@@ -1,5 +1,10 @@
 # KANUNG Progress Log
 
+## Working rules
+
+- **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
+- Commit and push only when the owner asks for it.
+
 ## Project goal
 
 Build a website for a customer who owns a clothing store. The site has two parts in one application:
@@ -45,3 +50,4 @@ Both parts share the same product data, so a stock change in the back office is 
 - Created the GitHub repository and pushed the initial commit with `README.md`.
 - Defined the project scope: a public clothing storefront and a staff-only inventory management area in the same website.
 - Created this progress log to track work.
+- Removed the Claude co-author trailer from the two existing commits (rewrote `main` history and force-pushed with lease). Added the "No AI attribution" working rule above.
