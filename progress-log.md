@@ -79,6 +79,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - More login hardening: login limit stored in the database (needed if the hosting runs several processes), the type-check of browser test files, the "admin resets to the same password" edge case.
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
+- Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
 
@@ -88,6 +89,14 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 
 ### 2026-12-12
 - Project planner: switched the project to lean, UI-first mode at the owner's request. Moved the long history, answered questions and old next steps to `docs/progress-log-archive.md` (nothing deleted). New next steps: admin products, storefront, stock screen, POS, COD checkout, bank transfer, basic theme editor.
+- Step 1 done: login work stopped; `qa-report.md` committed as it was (QA passed, two small Staff-page bugs left open).
+- **Step 2 done: Admin products at http://localhost:5173/admin/products** (menu "Products", for admins and managers).
+  - List with photo, code, category, price and stock; search by name, code or SKU; "Show archived".
+  - "Add product" and edit on one form: name (warns when the name already exists, with links), category, brand, description, price, cost, photos (upload, make main, remove; saved in `kanung-backend/uploads/`), sizes and colours that build the variant grid with opening stock, visibility, and Archive.
+  - Product code (`KAN-000007`) and SKUs (`KAN-000007-M-MAR`) are made automatically. Opening stock is saved as a stock movement.
+  - Skipped (noted under Later): removing a saved size/colour, per-variant prices, editing codes, drag-and-drop photo order.
+  - Checked: 228 tests pass (7 new); clicked through once on a throwaway copy; `/unslop` fixed wrapping and a squashed photo on phones.
+  - Owner: nothing to do. Optional `UPLOAD_DIR` in `kanung-backend/.env` (defaults to `uploads`).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

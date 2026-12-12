@@ -1,0 +1,460 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ApiError, apiFetch } from "../lib/api.ts";
+import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
+import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
+
+type Status = keyof typeof STATUS_LABEL;
+
+interface Category {
+  id: string;
+  name: string;
+}
+
+interface Variant {
+  id: string;
+  size: string;
+  color: string;
+  sku: string;
+  stockQuantity: number;
+}
+
+interface Product {
+  id: string;
+  productCode: string;
+  name: string;
+  brand: string | null;
+  description: string | null;
+  status: Status;
+  basePrice: number;
+  categoryId: string;
+  images: { url: string }[];
+  variants: (Variant & { costPrice: number })[];
+}
+
+interface Similar {
+  id: string;
+  productCode: string;
+  brand: string | null;
+  basePrice: number;
+}
+
+const splitList = (value: string) => [...new Set(value.split(",").map((s) => s.trim()).filter(Boolean))];
+const key = (size: string, color: string) => `${size.toLowerCase()}|${color.toLowerCase()}`;
+const errorText = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
+
+export default function ProductFormPage() {
+  const { id } = useParams();
+  const isNew = !id;
+  const navigate = useNavigate();
+  const justAdded = (useLocation().state as { saved?: boolean } | null)?.saved === true;
+
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [name, setName] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [brand, setBrand] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [cost, setCost] = useState("");
+  const [status, setStatus] = useState<Status>("ACTIVE");
+  const [sizes, setSizes] = useState("");
+  const [colors, setColors] = useState("");
+  const [opening, setOpening] = useState<Record<string, string>>({});
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  const [similar, setSimilar] = useState<Similar[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(justAdded ? { text: "Product added.", error: false } : null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiFetch<{ items: Category[] }>("/api/categories")
+      .then((body) => setCategories(body.items))
+      .catch((err: unknown) => setLoadError(errorText(err)));
+  }, []);
+
+  useEffect(() => {
+    if (isNew) return;
+    apiFetch<Product>(`/api/products/${encodeURIComponent(id)}`)
+      .then((p) => {
+        setProduct(p);
+        setName(p.name);
+        setCategoryId(p.categoryId);
+        setBrand(p.brand ?? "");
+        setDescription(p.description ?? "");
+        setPrice(toRupeesInput(p.basePrice));
+        setCost(p.variants[0]?.costPrice ? toRupeesInput(p.variants[0].costPrice) : "");
+        setStatus(p.status);
+        setSizes([...new Set(p.variants.map((v) => v.size))].join(", "));
+        setColors([...new Set(p.variants.map((v) => v.color))].join(", "));
+        setImages(p.images.map((img) => img.url));
+      })
+      .catch((err: unknown) => setLoadError(errorText(err)));
+  }, [id, isNew]);
+
+  // The grid: every size × colour, plus any existing variant (those always stay).
+  const grid = useMemo(() => {
+    const existing = new Map((product?.variants ?? []).map((v) => [key(v.size, v.color), v]));
+    const rows: { size: string; color: string; existing?: Variant }[] = [];
+    const seen = new Set<string>();
+    for (const color of splitList(colors)) {
+      for (const size of splitList(sizes)) {
+        const k = key(size, color);
+        seen.add(k);
+        rows.push({ size, color, existing: existing.get(k) });
+      }
+    }
+    for (const [k, v] of existing) if (!seen.has(k)) rows.push({ size: v.size, color: v.color, existing: v });
+    return rows;
+  }, [sizes, colors, product]);
+
+  async function checkName() {
+    const trimmed = name.trim();
+    if (!trimmed) return setSimilar([]);
+    const query = new URLSearchParams({ name: trimmed, ...(id && { exclude: id }) });
+    try {
+      setSimilar((await apiFetch<{ items: Similar[] }>(`/api/products/similar?${query}`)).items);
+    } catch {
+      setSimilar([]); // only a warning; never blocks saving
+    }
+  }
+
+  async function addPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(true);
+    setMessage(null);
+    try {
+      for (const file of Array.from(files)) {
+        const { url } = await apiFetch<{ url: string }>("/api/uploads", { method: "POST", body: file, headers: { "Content-Type": file.type } });
+        setImages((list) => [...list, url]);
+      }
+    } catch (err) {
+      setMessage({ text: errorText(err), error: true });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const moveImage = (index: number, to: number) =>
+    setImages((list) => {
+      const next = [...list];
+      const [item] = next.splice(index, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+
+  async function save(nextStatus: Status = status) {
+    const found: Record<string, string> = {};
+    const pricePaisa = toPaisa(price);
+    const costPaisa = cost.trim() ? toPaisa(cost) : 0;
+    if (!name.trim()) found.name = "Enter a name";
+    if (!categoryId) found.categoryId = "Choose a category";
+    if (!pricePaisa) found.price = "Enter a price above 0";
+    if (costPaisa === null) found.costPrice = "Enter a number, or leave empty";
+    if (grid.length === 0) found.variants = "Enter at least one size and one colour";
+    setErrors(found);
+    setMessage(null);
+    if (Object.keys(found).length > 0) return setMessage({ text: "Please fix the highlighted fields.", error: true });
+
+    const body = {
+      name,
+      categoryId,
+      brand,
+      description,
+      price: pricePaisa,
+      costPrice: costPaisa,
+      status: nextStatus,
+      images,
+      variants: grid.map(({ size, color, existing }) => ({
+        size,
+        color,
+        openingStock: existing ? 0 : Math.max(0, Math.floor(Number(opening[key(size, color)] || 0))),
+      })),
+    };
+    setSaving(true);
+    try {
+      const saved = await apiFetch<Product>(isNew ? "/api/products" : `/api/products/${encodeURIComponent(id)}`, {
+        method: isNew ? "POST" : "PUT",
+        body: JSON.stringify(body),
+      });
+      if (isNew) return navigate(`/admin/products/${saved.id}`, { replace: true, state: { saved: true } });
+      setProduct(saved);
+      setStatus(saved.status);
+      setOpening({});
+      setMessage({ text: nextStatus === "ARCHIVED" ? "Product archived. It is hidden from the website." : "Changes saved.", error: false });
+    } catch (err) {
+      if (err instanceof ApiError && Array.isArray(err.details)) {
+        const fieldErrors: Record<string, string> = {};
+        for (const d of err.details as { field: string; reason: string }[]) fieldErrors[d.field.split(".")[0]] ??= d.reason;
+        setErrors(fieldErrors);
+      }
+      setMessage({ text: errorText(err), error: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void save();
+  }
+
+  if (loadError) {
+    return (
+      <main className="mx-auto max-w-4xl px-6 py-8">
+        <p role="alert" className="text-red-700">
+          {loadError}
+        </p>
+      </main>
+    );
+  }
+  if (!isNew && !product) {
+    return (
+      <main className="mx-auto max-w-4xl px-6 py-8">
+        <p role="status" className="text-stone-600">
+          Loading product…
+        </p>
+      </main>
+    );
+  }
+
+  const fieldError = (field: string) =>
+    errors[field] && (
+      <p id={`${field}-error`} className="mt-1 text-sm text-red-700">
+        {errors[field]}
+      </p>
+    );
+  const invalid = (field: string) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {});
+
+  return (
+    <main className="mx-auto max-w-4xl px-6 py-8 text-stone-900">
+      <Link to="/admin/products" className={`text-sm text-stone-600 hover:underline ${focusRing}`}>
+        Products
+      </Link>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold">{isNew ? "Add product" : product?.name}</h1>
+        {product && <span className="font-mono text-sm text-stone-600">{product.productCode}</span>}
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-8">
+        <section aria-labelledby="details-heading" className="grid gap-4 sm:grid-cols-2">
+          <h2 id="details-heading" className="sr-only">
+            Details
+          </h2>
+          <div className="sm:col-span-2">
+            <label htmlFor="name" className="block text-sm font-medium text-stone-800">
+              Name
+            </label>
+            <input id="name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void checkName()} className={inputClass} {...invalid("name")} />
+            {fieldError("name")}
+            {similar.length > 0 && (
+              <div className={`mt-2 ${noticeClass("info")}`}>
+                <p>
+                  {similar.length === 1 ? "A product" : `${similar.length} products`} with this name already {similar.length === 1 ? "exists" : "exist"}. Is
+                  this a new product, or a new size or colour of an existing one?
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {similar.map((s) => (
+                    <li key={s.id}>
+                      <Link to={`/admin/products/${s.id}`} className={`underline ${focusRing}`}>
+                        {s.productCode}
+                      </Link>{" "}
+                      <span className="text-stone-600">
+                        {[s.brand, formatRupees(s.basePrice)].filter(Boolean).join(" · ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          <div>
+            <label htmlFor="category" className="block text-sm font-medium text-stone-800">
+              Category
+            </label>
+            <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} {...invalid("categoryId")}>
+              <option value="">Choose…</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {fieldError("categoryId")}
+          </div>
+          <div>
+            <label htmlFor="brand" className="block text-sm font-medium text-stone-800">
+              Brand <span className="font-normal text-stone-500">(optional)</span>
+            </label>
+            <input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} className={inputClass} />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="description" className="block text-sm font-medium text-stone-800">
+              Description <span className="font-normal text-stone-500">(optional)</span>
+            </label>
+            <textarea id="description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="price" className="block text-sm font-medium text-stone-800">
+              Price (Rs)
+            </label>
+            <input id="price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("price")} />
+            {fieldError("price")}
+          </div>
+          <div>
+            <label htmlFor="cost" className="block text-sm font-medium text-stone-800">
+              Cost price (Rs) <span className="font-normal text-stone-500">(optional, not shown to customers)</span>
+            </label>
+            <input id="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("costPrice")} />
+            {fieldError("costPrice")}
+          </div>
+        </section>
+
+        <section aria-labelledby="photos-heading">
+          <h2 id="photos-heading" className="text-lg font-medium">
+            Photos
+          </h2>
+          <p className="mt-1 text-sm text-stone-600">The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.</p>
+          {images.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {images.map((url, i) => (
+                <li key={url} className="w-28">
+                  <img src={imageSrc(url)} alt={`Photo ${i + 1}`} className="aspect-square w-28 rounded-lg border border-stone-200 object-cover" />
+                  <div className="mt-1 flex justify-between text-xs">
+                    <button type="button" disabled={i === 0} onClick={() => moveImage(i, 0)} className={`text-stone-700 underline disabled:no-underline disabled:text-stone-500 ${focusRing}`}>
+                      {i === 0 ? "Main" : "Make main"}
+                    </button>
+                    <button type="button" onClick={() => setImages((list) => list.filter((u) => u !== url))} className={`text-red-700 underline ${focusRing}`}>
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label className={`mt-3 inline-block cursor-pointer ${secondaryButton}`}>
+            {uploading ? "Uploading…" : "Add photos"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={uploading}
+              onChange={(e) => {
+                void addPhotos(e.target.files);
+                e.target.value = "";
+              }}
+              className="sr-only"
+            />
+          </label>
+        </section>
+
+        <section aria-labelledby="variants-heading">
+          <h2 id="variants-heading" className="text-lg font-medium">
+            Sizes and colours
+          </h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="sizes" className="block text-sm font-medium text-stone-800">
+                Sizes
+              </label>
+              <input id="sizes" placeholder="S, M, L, XL" value={sizes} onChange={(e) => setSizes(e.target.value)} className={inputClass} {...invalid("variants")} />
+            </div>
+            <div>
+              <label htmlFor="colors" className="block text-sm font-medium text-stone-800">
+                Colours
+              </label>
+              <input id="colors" placeholder="Black, White" value={colors} onChange={(e) => setColors(e.target.value)} className={inputClass} {...invalid("variants")} />
+            </div>
+          </div>
+          <p className="mt-1 text-xs text-stone-500">Separate with commas. {!isNew && "Saved sizes and colours stay, because they have stock history."}</p>
+          {fieldError("variants")}
+
+          {grid.length > 0 && (
+            <div className="relative mt-4 overflow-x-auto">
+              <table className="w-full max-w-xl text-left text-sm">
+                <thead className="border-b border-stone-300 text-stone-600">
+                  <tr>
+                    <th scope="col" className="py-2 pr-4 font-medium">Size</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">Colour</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">SKU</th>
+                    <th scope="col" className="py-2 text-right font-medium">{isNew ? "Opening stock" : "Stock"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grid.map(({ size, color, existing }) => {
+                    const k = key(size, color);
+                    return (
+                      <tr key={k} className="border-b border-stone-200">
+                        <td className="py-2 pr-4">{size}</td>
+                        <td className="py-2 pr-4">{color}</td>
+                        <td className="py-2 pr-4 font-mono text-xs text-stone-600">{existing?.sku ?? "New"}</td>
+                        <td className="py-2 text-right tabular-nums">
+                          {existing ? (
+                            existing.stockQuantity
+                          ) : (
+                            <>
+                              <label htmlFor={`open-${k}`} className="sr-only">
+                                Opening stock for {size} {color}
+                              </label>
+                              <input
+                                id={`open-${k}`}
+                                type="number"
+                                min={0}
+                                inputMode="numeric"
+                                placeholder="0"
+                                value={opening[k] ?? ""}
+                                onChange={(e) => setOpening({ ...opening, [k]: e.target.value })}
+                                className="w-20 rounded-lg border border-stone-300 px-2 py-1 text-right tabular-nums focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900"
+                              />
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="status-heading" className="max-w-xs">
+          <h2 id="status-heading" className="sr-only">
+            Visibility
+          </h2>
+          <label htmlFor="status" className="block text-sm font-medium text-stone-800">
+            Visibility
+          </label>
+          <select id="status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className={inputClass}>
+            <option value="ACTIVE">On the website</option>
+            <option value="DRAFT">Draft (hidden)</option>
+            <option value="ARCHIVED">Archived (hidden, kept for records)</option>
+          </select>
+        </section>
+
+        <div aria-live="polite">{message && <p className={noticeClass(message.error ? "error" : "success")}>{message.text}</p>}</div>
+
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={saving || uploading} className={primaryButton}>
+            {saving ? "Saving…" : isNew ? "Add product" : "Save changes"}
+          </button>
+          {!isNew && product?.status !== "ARCHIVED" && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => window.confirm("Archive this product? It is hidden from the website but kept for orders and stock history.") && void save("ARCHIVED")}
+              className={secondaryButton}
+            >
+              Archive
+            </button>
+          )}
+        </div>
+      </form>
+    </main>
+  );
+}

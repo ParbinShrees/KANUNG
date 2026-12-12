@@ -5,6 +5,8 @@ import PosPage from "./pages/PosPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import ComingSoonPage from "./pages/ComingSoonPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
+import ProductsPage from "./pages/ProductsPage.tsx";
+import ProductFormPage from "./pages/ProductFormPage.tsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import RequireArea from "./auth/RequireArea.tsx";
@@ -14,7 +16,6 @@ import type { Area } from "./auth/menu.ts";
 // Pages whose task is not built yet: [path, area, title].
 const COMING_SOON: [string, Area, string][] = [
   ["stock", "stockMove", "Stock"],
-  ["products", "products", "Products"],
   ["orders", "orders", "Orders"],
   ["reports", "reports", "Reports"],
   ["payments", "payments", "Payments"],
@@ -46,6 +47,13 @@ export default function App() {
               </RequireArea>
             }
           />
+          {[
+            ["products", <ProductsPage />],
+            ["products/new", <ProductFormPage />],
+            ["products/:id", <ProductFormPage key="edit" />],
+          ].map(([path, page]) => (
+            <Route key={path as string} path={path as string} element={<RequireArea area="products">{page}</RequireArea>} />
+          ))}
           {COMING_SOON.map(([path, area, title]) => (
             <Route
               key={path}
