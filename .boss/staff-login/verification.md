@@ -46,7 +46,7 @@ Notes for dev: the frontend areas `stock` and `appearance` map to the `stockMove
 
 Waived: none
 
-## dev — FAIL (one pre-existing item, waiting for the owner's waiver)
+## dev — WAIVED (one pre-existing item, waived by the owner)
 
 - Checker: not applicable (the dev stage has no document; Gate 0 commands were run instead)
 - Verifier: independent, round 1 (commits `f16ae0b..a3c88b8`)
@@ -77,7 +77,7 @@ Unverifiable:
 - TDD order. Each commit holds a task's tests and its code together.
 - Frontend component tests. None exist (architecture Risk 5).
 
-Waived: none yet. The owner is asked in the progress log whether to accept the audit item.
+Waived: Gate 0 "no known high-severity vulnerabilities" (4 Prisma CLI advisories). Owner, 2026-12-12: "I accept the recommended answers in Questions and answers." The recommended answer was to accept this as a known risk until Task 13.
 
 ## review (code review of `f16ae0b..a3c88b8`) — PASS
 
@@ -96,7 +96,7 @@ Waived: none yet. The owner is asked in the progress log whether to accept the a
 
 Waived: none
 
-## qa — FAIL (one item, waiting for the owner's waiver)
+## qa — WAIVED (one item, waived by the owner)
 
 - Checker: 6 rules passed, 0 failed (round 1 failed "exit-code" on wording: "exit 0" became "exit code 0")
 - Verifier: independent.
@@ -122,4 +122,4 @@ Unverifiable:
 - The BUG-001 re-check counts: no console log was saved, only the screenshot `12-focus-fixed.png`.
 - `walk.mjs` does not set a failing exit code, so the counts in `walk.log` are the evidence.
 
-Waived: none yet (owner asked).
+Waived: Gate 1 "E2E written and passing" for staff login. Owner, 2026-12-12: "I accept the recommended answers in Questions and answers." The recommended answer was to waive it here and build the Playwright smoke test in Next steps item 1b.

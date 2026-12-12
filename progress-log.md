@@ -39,7 +39,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Set up the project structure (Task 1, 2026-12-12). Restored after an older copy of this log removed the tick.
 - [x] Data model and seed script (Task 2, 2026-12-12). Seeded on the owner's MongoDB after the replica set was activated.
 - [x] Stock service with reservations (Task 3, 2026-12-12). 38 tests pass locally and in CI.
-- [x] Staff login, roles, Staff page and shared API rules (Next steps item 1, 2026-12-12, built with Boss). 152 tests pass and backend coverage is 97%. Waiting for your review and for two answers (audit risk, automated browser test) under "Questions and answers".
+- [x] Staff login, roles, Staff page and shared API rules (Next steps item 1, 2026-12-12, built with Boss). 152 tests pass and backend coverage is 97%. Reviewed by the planner; the owner accepted the recommended answers.
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -60,23 +60,32 @@ Both parts share the same product data, so a stock change in the back office is 
 
 ## Open decisions
 
-- Product photo storage (Cloudinary, or the web hosting's file storage).
-- Whether the customer's web hosting can run Node.js (affects the later MySQL move and deployment).
-- In-store payment methods to support besides cash (card machine, eSewa/Khalti/QR).
+None at the moment. Photo storage, Node.js hosting and in-store payment methods are answered under "Questions and answers".
 
 ## Questions and answers
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
-- [OPEN] 2026-12-12: Boss's test gate also asks for an automated browser test (end-to-end) committed to the repository, so CI can repeat it. For staff login, QA clicked through every scenario in a real Chrome browser: 72 checks on a separate test copy of the app, with screenshots. That script is not part of the repository yet. A committed Playwright smoke test is already planned as Next steps item 7. **Do you accept item 7 as the place for it, rather than adding it to this feature now?** If yes, I record it as waived for staff login. If no, I add a Playwright test for login and the Staff page before you review.
-- [OPEN] 2026-12-12: Boss's code-quality gate requires "no known high-severity vulnerabilities". `npm audit` still reports the 4 known high-severity issues in the Prisma command-line tool (`effect`, `deepmerge-ts`). They were there before the login work. The website server does not run that code: it runs only during development, when `prisma generate` and `db:push` are used. The only fix is Prisma 7, which has no MongoDB support. Moving to MySQL (Task 13) makes that upgrade possible. **Do you accept this as a known risk until Task 13?** If yes, I record it as waived in `.boss/staff-login/verification.md`. Until you answer, the Boss `dev` stage is recorded as "not verified" because of this one item. Everything else in it passed.
-- [OPEN] 2026-12-12: Staff login choices (from `.boss/staff-login/prd.md`). None of these blocks the work. I build with the default after each question until you answer.
+- [ANSWERED] 2026-12-12: Boss's test gate also asks for an automated browser test (end-to-end) committed to the repository, so CI can repeat it. For staff login, QA clicked through every scenario in a real Chrome browser: 72 checks on a separate test copy of the app, with screenshots. That script is not part of the repository yet. A committed Playwright smoke test is already planned as Next steps item 7. **Do you accept item 7 as the place for it, rather than adding it to this feature now?** If yes, I record it as waived for staff login. If no, I add a Playwright test for login and the Staff page before you review.
+  - **Recommended default (project planner, 2026-12-12; owner can override):** yes, waive it for staff login, but do not wait for the storefront: add the Playwright smoke test for login and the Staff page as the first part of the next step (Next steps, "Login follow-ups"), and run it in CI. Item 7 then only extends it.
+  - **Answer (owner, 2026-12-12):** accepts the recommended answer. Waived for staff login; the Playwright smoke test is built in Next steps item 1b.
+- [ANSWERED] 2026-12-12: Boss's code-quality gate requires "no known high-severity vulnerabilities". `npm audit` still reports the 4 known high-severity issues in the Prisma command-line tool (`effect`, `deepmerge-ts`). They were there before the login work. The website server does not run that code: it runs only during development, when `prisma generate` and `db:push` are used. The only fix is Prisma 7, which has no MongoDB support. Moving to MySQL (Task 13) makes that upgrade possible. **Do you accept this as a known risk until Task 13?** If yes, I record it as waived in `.boss/staff-login/verification.md`. Until you answer, the Boss `dev` stage is recorded as "not verified" because of this one item. Everything else in it passed.
+  - **Recommended default (project planner, 2026-12-12; owner can override):** yes, accept as a known risk until Task 13. The code runs only in the `prisma` CLI during development, not in the website. Make the CI audit check production dependencies only (`npm audit --omit=dev --audit-level=high`, Next steps item 6) so it stays meaningful, and upgrade Prisma as part of Task 13.
+  - **Answer (owner, 2026-12-12):** accepts the recommended answer. Known risk until Task 13; recorded as waived in `.boss/staff-login/verification.md`.
+- [ANSWERED] 2026-12-12: Staff login choices (from `.boss/staff-login/prd.md`). None of these blocks the work. I build with the default after each question until you answer.
   - **Q-1:** is an 8-hour login session and a minimum password length of 8 characters (maximum 128) acceptable? Default: yes. After 8 hours staff sign in again.
+    - **Recommended default (project planner, 2026-12-12; owner can override):** yes, keep 8 hours (one shop shift) and 8 to 128 characters. Also refuse a few very common passwords (for example `password`, `12345678`, the shop name).
   - **Q-2:** there is no "forgot password" email. What should happen when a staff member forgets their password? Default: nothing is built now. A small "Set new password" action for the ADMIN is proposed as the next small task. Do you want it in this change?
+    - **Recommended default (project planner, 2026-12-12; owner can override):** yes, build the ADMIN "Set new password" action now (small). It should end that person's existing sessions (see the session version under Q-3). No email reset for now.
   - **Q-3:** logout clears the login cookie in the browser. A copy of that cookie (for example, taken from a shared computer before logout) keeps working until the 8 hours run out. Is that acceptable? Default: yes. Deactivating the account still stops it at once.
+    - **Recommended default (project planner, 2026-12-12; owner can override):** **do not accept it long-term; fix it now with a "session version".** Add `sessionVersion` (number, default 0) to `User`, put it in the JWT, and compare it in `getSessionUser` (the user is already read on every request, so this costs nothing). Increase it on logout, deactivate, reactivate, role change, admin password reset and own password change. This also closes the 8-hour reactivation issue (old cookies stop working when an account is reactivated) and gives a "sign out everywhere" for free. Add tests for each case.
   - **Q-4:** should STAFF be allowed to make stock adjustments (corrections after a stock count), or only stock in and stock out? Default: only stock in and out. Adjustments are for MANAGER and ADMIN.
+    - **Recommended default (project planner, 2026-12-12; owner can override):** keep the default: STAFF only stock in and out; adjustments (which can hide losses) for MANAGER and ADMIN, always with a reason and note.
   - **Q-5:** should the ADMIN also be able to use the POS and verify payments? Default: yes.
+    - **Recommended default (project planner, 2026-12-12; owner can override):** yes. MANAGER should be able to use the POS too (cover for a cashier), but payment verification stays with CASHIER and ADMIN.
   - **Q-6:** can staff change their own password? Default: not in this change.
+    - **Recommended default (project planner, 2026-12-12; owner can override):** yes, add a small "Change my password" page now (asks for the current password, increases the session version). Staff created by the admin should be asked to change their password at first sign-in (`mustChangePassword` flag).
+  - **Answer (owner, 2026-12-12):** accepts all the recommended answers above (Q-1 to Q-6). They are built in Next steps item 1b.
 
 - [ANSWERED] 2026-12-12: You said this log now has a "Next steps" section and answers to my questions, but neither is in the file, locally or on GitHub. Your last save also removed my Task 1 entries, the Task 1 tick, and my two questions (Prisma version, replica set), so it looks like an older copy was saved over the file. Those entries are still in git at commit `49f4124`. Can you paste the "Next steps" section and your answers again? Should I restore the removed Task 1 entries? I kept your version as it is.
   - **Answer (project planner, 2026-12-12):** yes, an older copy of the log was saved over the file. Everything is restored now in this version: the Task 1 Log entries (from commit `49f4124`), the Task 1 tick, the `/unslop` rule, the Prisma and replica-set answers below, and an updated "Next steps" section. Your Task 2 entries are kept unchanged. To stop it happening again there is a new working rule: re-read the file from disk before every edit.
@@ -87,7 +96,7 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Answer (owner, 2026-12-12):** yes, commit the `.boss/` documents to GitHub. Keep each document short and put a one-paragraph summary in this log, since this log stays the main record.
 - [ANSWERED] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)? — **Answer (owner):** on the web hosting. Build the storage interface (`kanung-backend/src/services/storage/`) with a local-disk implementation. Keep the upload folder **outside the deployed app folder** (path set by `UPLOAD_DIR` in `.env`, for example `~/kanung-uploads` on the hosting, `kanung-backend/uploads/` locally, git-ignored), so a redeploy never deletes photos. Resize and compress on upload (for example `sharp`, a large and a thumbnail size, WebP), limit file size and type, and include the folder in backups.
 - [ANSWERED] 2026-12-12: Can the customer's web hosting run Node.js apps? — **Answer (owner):** yes. The website (React build) and the Node.js backend both run on the owner's web hosting plan. See Next steps item 8 for what this means for the database.
-- [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)? — *Owner's reply was unclear; please confirm.* Until then build the POS with the full list from Task 2 (`CASH`, `CARD`, `WALLET` for eSewa/Khalti/QR, `BANK_TRANSFER`), and let the admin switch each method on or off in settings, so the answer only changes a setting, not code.
+- [ANSWERED] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)? — *Owner's reply was unclear; please confirm.* Until then build the POS with the full list from Task 2 (`CASH`, `CARD`, `WALLET` for eSewa/Khalti/QR, `BANK_TRANSFER`), and let the admin switch each method on or off in settings, so the answer only changes a setting, not code. — **Answer (owner, 2026-12-12):** accepts the recommended default: all methods, each switchable in settings.
 
 ## Log
 
@@ -352,28 +361,47 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - `qa`: not verified, only because of the missing committed browser test.
 
   Both items wait for your answer under "Questions and answers", together with the six login choices (Q-1 to Q-6, which have defaults). **To try it:** open http://localhost:5173/admin/login and sign in with your seed admin email and password (from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env`). Then add staff on the Staff page and sign in as them in a private window to see each role's menu. Next in line after your review: Next steps item 2 (design direction with `/unslop`, design tokens and shared UI components).
+- **Review (project planner, after staff login):** CI passed on the last commit (`fc406c8`, run #19). Added recommended answers to the e2e-test and Prisma-audit questions and to Q-1 to Q-6 (main one: fix copied/old cookies now with a session version instead of accepting them). Updated Next steps: item 1 done, new item 1b (login follow-ups and the first Playwright test), item 9 go-live checklist (TRUST_PROXY, login limit across processes).
+- **Owner accepted the recommended answers** (2026-12-12). All questions are marked ANSWERED:
+  - Q-1 to Q-6 are built in Next steps item 1b.
+  - The Prisma audit warnings are a known risk until Task 13.
+  - The browser test for staff login is waived; the Playwright smoke test is built in 1b.
+  - In-store payments: all methods, each switchable in settings.
 
-## Next steps (updated after Task 3, 2026-12-12)
+  In `.boss/staff-login/verification.md` the `dev` and `qa` stages are now marked WAIVED, with the owner's words. The "Open decisions" section now points to the answers.
+- **Started Next steps item 1b (login follow-ups) with Boss.** Feature folder: `.boss/login-followups/`.
+  - Stages: `architect`, then `dev`, `review` and `qa`. Each is checked by the checker and an independent verifier.
+  - Skipped: `pm`, because the requirements are already written in 1b and in the accepted answers to Q-1 to Q-6, so the architect works from those. Also skipped: `ui` (item 2), `tasks` (small change) and `ship`.
+  - `/unslop` is run on the two new password screens.
+
+## Next steps (updated after staff login, 2026-12-12)
 
 Review of the work since Task 2: the replica set check, the in-memory test database (with the `kanung_test` safety guard), CI, and the stock service are all done well. The stock service matches the plan: conditional updates that never go below zero, transactions with a retry on write conflicts (`P2034`), all-or-nothing reservations, and tests for simultaneous sales of the last item. Keeping the 4 dev-only Prisma CLI advisories is the right call, since the only fix is Prisma 7, which has no MongoDB support. Done from the previous list: items 1 to 5.
 
 Do these next, in order:
 
-1. **Staff login and roles (the login part of Task 9), together with the shared API conventions.**
-   - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`; bcrypt check (same `bcryptjs` as the seed); JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production); rate limit on login (for example 5 tries per minute per IP and email).
-   - `requireAuth` and `requireRole(...roles)` middleware; a protected `/admin` layout in React that sends signed-out users to `/admin/login`, and hides menu items the role cannot use.
-   - API conventions in the same change: one error format `{ error: { code, message, details } }` (map `StockError` codes onto it), Zod validation middleware, money in paisa in every API response, timestamps in UTC.
-   - Tests: wrong password, unknown email, rate limit, expired token, each role allowed and refused.
-   - A small "Staff" admin page (ADMIN only) to add staff and set roles, so cashier and manager accounts exist for testing. Deactivating staff (left over from Task 2) fits here.
-   - The login page is UI: run `/unslop` on it.
+1. ~~Staff login and roles, with the shared API conventions~~ **Done** (2026-12-12; CI run #19 on `fc406c8` passed). Planner review: good structure (user re-read on every request, last-admin guard, rate-limit race fixed, 152 tests, 97% backend line coverage, Boss PRD/architecture/review/QA in `.boss/staff-login/`).
+1b. **Login follow-ups (small, do next, before the design work):**
+   - `sessionVersion` on `User`, checked on every request and increased on logout, deactivate, reactivate, role change and password changes (closes Q-3 and the reactivation issue).
+   - ADMIN "Set new password" for a staff member (Q-2), "Change my password" for everyone, and `mustChangePassword` at first sign-in (Q-6).
+   - Refuse very common passwords (Q-1).
+   - MANAGER can open the POS; payment verification stays CASHIER and ADMIN (Q-5).
+   - **Playwright smoke test in the repository and in CI:** sign in as admin, open the Staff page, add a CASHIER, sign in as that cashier, check the menu, sign out. Run it against the in-memory test database, never the owner's.
+   - Run `/unslop` on the two new password screens.
 2. **Set the design direction with `/unslop`, before any other screen.** Choose fonts, colour palette, spacing scale, buttons, inputs, cards and tables. Save them as design tokens (Tailwind theme + CSS variables) and as the values of the seeded default theme, so the storefront, admin and POS share one look and Task 10's editor later edits the same values. Build a small set of shared components (Button, Input, Select, Card, Table, Badge, Modal, Toast) in `kanung-frontend/src/components/ui/` and use them everywhere. Write the chosen direction in this log in a few lines.
 3. **Task 4 (adding products) and Task 5 (same-name products).** Photos: use the local-disk storage interface described under the photo question until the owner decides. Generate `productCode` and SKUs on the server. Run `/unslop` on the product form.
 4. **Task 6 (storefront listing and product detail)**, showing `availableQuantity`, not `stockQuantity`. Run `/unslop` on every page.
 5. **Task 7 (checkout)**, including the reservation-expiry timer left over from Task 3. Recommended rule for the bank-transfer question (owner can override): **once the customer uploads payment proof, the reservation no longer expires**, because the customer has paid and is waiting on the shop. Instead, show orders waiting for verification longer than 24 hours as "overdue" on the cashier's queue and the admin dashboard. Orders with no proof uploaded still expire after `reservationHours`. Run the timer every few minutes with a lock so two server processes never release the same orders twice.
 6. **Add a production-dependency audit to CI:** `npm audit --omit=dev --audit-level=high`, so a known vulnerability in code the website actually runs fails the build. Dev-only advisories (like the Prisma CLI ones) stay visible but do not fail it.
-7. **Add one end-to-end smoke test (Playwright) once the login and first storefront page exist:** log in as admin, open `/admin`, open `/`, see a seeded product. Run it in CI. Extend it with each later task, as listed in Task 12.
+7. **Extend the Playwright smoke test (started in 1b) once the first storefront page exists:** open `/`, see a seeded product. Run it in CI. Extend it with each later task, as listed in Task 12.
 
 8. **Production database: MySQL on the owner's hosting (decided by the owner, 2026-12-12).** The hosting plan provides MySQL, so **Task 13 (move to MySQL) must be done before the site goes live**; the shop never runs MongoDB in production. MongoDB stays for local development until Task 13. Until then, keep new code MySQL-friendly: all database access in `repositories/`, no MongoDB-only queries or nested documents that are queried, JSON only for theme/layout data. Plan Task 13 for after Task 7 (checkout), so the switch happens before real orders exist; a fresh MySQL schema plus the seed is enough if there is no real data yet. Still to find out from the hosting control panel and write in this log: Node.js version available, whether a long-running Node app and cron jobs are allowed (needed for the reservation-expiry timer, item 5; if not, a cron job calls a protected API route), MySQL version, and SSH access.
+
+9. **Go-live checklist (start it now, add to it as you go; keep it in `SETUP_GUIDE.md` or a new `DEPLOY.md`):**
+   - Set `TRUST_PROXY` on the hosting so the login limit sees real visitor IPs.
+   - **Login limit across processes:** it is kept in memory, and hosting Node apps (for example Passenger on cPanel) can run more than one process. Before go-live, either store login attempts in the database (a small table with an expiry, which also works on MySQL) or confirm the hosting runs exactly one process. Recommendation: database.
+   - Strong `JWT_SECRET`, `NODE_ENV=production`, `Secure` cookies (HTTPS on), `UPLOAD_DIR` outside the app folder, database and uploads backups.
+   - MySQL in place (Task 13) and the seed admin's password changed after first sign-in.
 
 Owner's open question (in-store payment methods) does not block items 1 to 5. Keep using the recommended defaults and note them in the Log.
 
