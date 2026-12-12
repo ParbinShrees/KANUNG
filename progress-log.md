@@ -467,6 +467,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - after pulling new code, run `npm install` and `npm run db:push` with the dev app stopped;
   - how to run `npm run e2e` and what it needs (Google Chrome).
   - With this, all 11 dev tasks of 1b are done. Next come the Boss checks: verifying the dev stage, then code review, then QA.
+- **1b `dev` stage verified: PASS** (independent verifier; it re-ran every check itself).
+  - Typecheck and lint pass, 219 tests pass, and the browser test passes. CI is green on `a64c105`, including the new `e2e` job's first run. The `f30fe28` run was cancelled because the next push replaced it.
+  - L-1 to L-10 pass, each with the code and test that prove it.
+  - L-11 (`/unslop` on the two password screens) cannot be checked from the repo. The only record is my log entry for task 9. The owner can look at "Change password" and the Staff page reset row to confirm.
+  - Not covered in a browser: the manager's menu. The role tests cover it.
+  - Results are in `.boss/login-followups/verification.md`. Next: code review.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

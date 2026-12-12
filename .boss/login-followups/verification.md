@@ -29,3 +29,26 @@ Unverifiable: L-9 "`npm run e2e` passes in CI" (checked in the dev and qa stages
 Notes for dev: existing tests that must change once the token holds `sv`: `auth.db.test.ts:399` claim list; the `signToken` helper at `:20-21` needs `sv`, or the expired test gets UNAUTHENTICATED; `staff.db.test.ts` `STAFF_KEYS`; and the `auth.db.test.ts:39` login body.
 
 Waived: none
+
+## dev — PASS
+
+- Gate 0 (run by the verifier): typecheck 0, lint 0, `npm test` 219/219, `npm run e2e` 1/1 on the in-memory `kanung_test`; CI run 48993702361 on a64c105: `check` and `e2e` succeeded.
+- Verifier: independent.
+
+| Requirement | Verdict | Evidence |
+| --- | --- | --- |
+| L-1 sv in token, checked on every request | PASS | `auth.service.ts` signs and requires `sv`; `middleware/auth.ts` compares it; `auth.db` old/missing/fractional sv tests |
+| L-2 logout ends the session | PASS | conditional increment in `endSessions`; `auth.db` copied-cookie, garbage-cookie and stale-logout tests |
+| L-3 deactivate, reactivate, role change | PASS | `staff.service.updateStaff` increments after the no-op return; `staff.db` tests incl. m-1 and concurrent last admin |
+| L-4 admin sets new password | PASS | `staff.service.setStaffPassword` (own id 403, 404, flag set); `staff.db` L-4 block |
+| L-5 change my password | PASS | `auth.service.changePassword`, key `password|<id>` counted before await; `auth.db` L-5 block incl. 429 |
+| L-6 must change password, deny by default | PASS | `requireAuth` option defaults to false; only `/me` and `/auth/password` opt out; `RequireAuth` redirect; e2e steps 1 and 4 |
+| L-7 common passwords refused | PASS | `password-policy.ts`, used on create, reset and change; unit and db tests; e2e step 1 |
+| L-8 MANAGER on POS, not payments | PASS | `access.ts`; `roles.db` matrix and `areasFor` test |
+| L-9 Playwright, local and CI | PASS | `npm run e2e` exit 0; CI `e2e` job green; `e2e-server.ts` sets `DATABASE_URL` before dynamic imports |
+| L-10 existing data, MySQL types | PASS | Int/Boolean defaults, `$exists:false` backfill; `users.db` tests |
+| L-11 `/unslop` on both password screens | UNVERIFIABLE | Only the author's log entry; the owner can look at the two screens |
+
+Notes: `startTestDatabase` lives in `tests/helpers/`, not `tests/setup/` (same behaviour). The MANAGER menu is covered by role tests, not by the browser test.
+
+Unverifiable: L-11. Waived: none
