@@ -24,6 +24,7 @@ export async function createStaff(data: { name: string; email: string; password:
     email: data.email,
     passwordHash: await bcrypt.hash(data.password, 12),
     role: data.role,
+    mustChangePassword: true, // the admin knows this password, so the member must replace it (L-6)
   });
   // The unique index catches a request that added the same email in the meantime.
   if (!user) throw emailTaken();

@@ -39,7 +39,11 @@ export function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-export function requireAuth({ jwtSecret, secureCookie }: AuthConfig) {
+/**
+ * Deny by default: a user who must change their password gets 403 PASSWORD_CHANGE_REQUIRED
+ * everywhere, except routes that pass `allowPendingPasswordChange` (/me and change-password).
+ */
+export function requireAuth({ jwtSecret, secureCookie }: AuthConfig, { allowPendingPasswordChange = false } = {}) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const token = readCookie(req, SESSION_COOKIE);
@@ -51,11 +55,14 @@ export function requireAuth({ jwtSecret, secureCookie }: AuthConfig) {
       if (!found.active) throw new AppError(401, "ACCOUNT_DISABLED", "This account is disabled. Please ask an administrator.");
       const { sessionVersion, ...user } = found;
       if (sessionVersion !== session.sessionVersion) throw unauthenticated();
+      if (user.mustChangePassword && !allowPendingPasswordChange) {
+        throw new AppError(403, "PASSWORD_CHANGE_REQUIRED", "Please change your password first.");
+      }
       res.locals.user = user; // sessionVersion stays out of res.locals
       next();
     } catch (error) {
-      // A database failure is not the user's fault: keep the cookie then.
-      if (error instanceof AppError) res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secureCookie));
+      // A database failure is not the user's fault, and a pending password change is a valid session: keep the cookie then.
+      if (error instanceof AppError && error.status === 401) res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secureCookie));
       next(error);
     }
   };

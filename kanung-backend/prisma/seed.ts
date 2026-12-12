@@ -22,6 +22,8 @@ export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<
       email: env.SEED_ADMIN_EMAIL.toLowerCase(),
       passwordHash: await bcrypt.hash(env.SEED_ADMIN_PASSWORD, 12),
       role: "ADMIN",
+      // The seed password sits in .env, so it must be replaced at first sign-in (L-6).
+      mustChangePassword: true,
     },
   });
 

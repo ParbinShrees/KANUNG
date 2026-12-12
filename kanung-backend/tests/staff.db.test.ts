@@ -99,7 +99,13 @@ describe("R-7 list and add", () => {
 
     expect(res.status).toBe(201);
     expect(Object.keys(res.body).sort()).toEqual(STAFF_KEYS);
-    expect(res.body).toMatchObject({ name: "Sita Sharma", email: "sita@kanung.test", role: "CASHIER", active: true });
+    expect(res.body).toMatchObject({
+      name: "Sita Sharma",
+      email: "sita@kanung.test",
+      role: "CASHIER",
+      active: true,
+      mustChangePassword: true,
+    });
     expectApiConventions(res.body);
 
     const stored = await prisma.user.findUnique({ where: { id: res.body.id } });

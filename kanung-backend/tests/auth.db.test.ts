@@ -153,6 +153,7 @@ describe("R-1 sign in", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.role).toBe("ADMIN");
+    expect(res.body.mustChangePassword).toBe(true);
   });
 });
 
@@ -522,5 +523,36 @@ describe("L-1 / L-2 session version", () => {
     expect(meRes.body).toEqual(loginRes.body);
     expect(meRes.body).not.toHaveProperty("sessionVersion");
     expect(loginRes.body).not.toHaveProperty("sessionVersion");
+  });
+});
+
+describe("L-6 mustChangePassword", () => {
+  it("a pending user gets 403 PASSWORD_CHANGE_REQUIRED on a protected route, keeps the cookie, and still gets /me", async () => {
+    // An ADMIN, so requireRole would allow /api/staff: the 403 comes from requireAuth.
+    const user = await createStaffUser({ role: "ADMIN" });
+    await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
+    const app = makeApp();
+    const cookie = await loginAs(app, user);
+
+    const staff = await request(app).get("/api/staff").set("Cookie", cookie);
+    expect(staff.status).toBe(403);
+    expect(staff.body.error).toMatchObject({ code: "PASSWORD_CHANGE_REQUIRED", details: null });
+    expect(sessionCookie(staff)).toBeUndefined();
+
+    const me = await request(app).get("/api/auth/me").set("Cookie", cookie);
+    expect(me.status).toBe(200);
+    expect(me.body.mustChangePassword).toBe(true);
+  });
+
+  it("checks the session first: a pending user with a stale cookie gets 401, not 403", async () => {
+    const user = await createStaffUser({ role: "ADMIN" });
+    const app = makeApp();
+    const cookie = await loginAs(app, user);
+    await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true, sessionVersion: { increment: 1 } } });
+
+    const res = await request(app).get("/api/staff").set("Cookie", cookie);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
   });
 });

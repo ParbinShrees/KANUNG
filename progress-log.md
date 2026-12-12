@@ -418,6 +418,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Existing passwords still work at sign-in.
   - Not caught, on purpose: swapped letters such as `p4ssword`. The list can grow later.
   - Checks: typecheck and lint pass, 195 tests pass (22 new). The running app answers `/api/health` with 200.
+- **1b `dev`, task 5 of 11: new staff must change their password before using the back office** (backend agent, tests first; I re-ran the checks and read the diff).
+  - Staff added on the Staff page, and the admin created by `npm run seed`, start with "must change password" turned on.
+  - Until they change it, every back-office request answers 403 "Please change your password first." They stay signed in. Only "who am I" (`/api/auth/me`) still works; the change-password route (task 7) will too.
+  - Order of checks: an old or ended session still gets 401 first. The 403 only applies to a valid session.
+  - The owner's current admin account is not affected (its flag is off). Re-seeding would turn it on.
+  - Gap until task 9: someone added on the Staff page today can sign in but sees errors, because the change-password screen does not exist yet.
+  - Checks: typecheck and lint pass, 197 tests pass (2 new, 2 updated). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

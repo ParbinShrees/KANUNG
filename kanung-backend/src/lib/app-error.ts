@@ -13,6 +13,7 @@ export type ErrorCode =
   | "SESSION_EXPIRED"
   | "ACCOUNT_DISABLED"
   | "FORBIDDEN"
+  | "PASSWORD_CHANGE_REQUIRED"
   | "NOT_FOUND"
   | "EMAIL_TAKEN"
   | "LAST_ADMIN"

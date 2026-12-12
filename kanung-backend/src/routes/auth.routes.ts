@@ -16,6 +16,6 @@ export function authRouter(config: AuthConfig): Router {
   const router = Router();
   router.post("/auth/login", validate({ body: loginBody }), controller.login);
   router.post("/auth/logout", controller.logout);
-  router.get("/auth/me", requireAuth(config), controller.me);
+  router.get("/auth/me", requireAuth(config, { allowPendingPasswordChange: true }), controller.me);
   return router;
 }
