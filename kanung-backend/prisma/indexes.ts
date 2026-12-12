@@ -24,6 +24,16 @@ export async function ensureIndexes(prisma: PrismaClient): Promise<void> {
     updates: [{ q: { active: { $exists: false } }, u: { $set: { active: true } }, multi: true }],
   });
 
+  // Login follow-ups added sessionVersion and mustChangePassword. Existing users start at
+  // version 0 and are not forced to change their password.
+  await prisma.$runCommandRaw({
+    update: "users",
+    updates: [
+      { q: { sessionVersion: { $exists: false } }, u: { $set: { sessionVersion: 0 } }, multi: true },
+      { q: { mustChangePassword: { $exists: false } }, u: { $set: { mustChangePassword: false } }, multi: true },
+    ],
+  });
+
   await prisma.$runCommandRaw({
     createIndexes: "variants",
     indexes: [

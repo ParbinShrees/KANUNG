@@ -290,18 +290,22 @@ enum Role {
 }
 
 model User {
-  id             String          @id @default(auto()) @map("_id") @db.ObjectId
-  name           String
-  email          String          @unique
-  passwordHash   String
-  role           Role            @default(STAFF)
+  id                 String          @id @default(auto()) @map("_id") @db.ObjectId
+  name               String
+  email              String          @unique
+  passwordHash       String
+  role               Role            @default(STAFF)
   // Inactive staff cannot sign in; their history stays.
-  active         Boolean         @default(true)
-  stockMovements StockMovement[]
-  cashierOrders  Order[]         @relation("OrderCashier")
-  verifiedProofs PaymentProof[]  @relation("ProofVerifier")
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  active             Boolean         @default(true)
+  // In the session token as `sv`; increased to end every open session of this user.
+  sessionVersion     Int             @default(0)
+  // Set for new and reset staff: they must choose their own password first.
+  mustChangePassword Boolean         @default(false)
+  stockMovements     StockMovement[]
+  cashierOrders      Order[]         @relation("OrderCashier")
+  verifiedProofs     PaymentProof[]  @relation("ProofVerifier")
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   @@map("users")
 }

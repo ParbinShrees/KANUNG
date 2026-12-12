@@ -12,7 +12,7 @@ import { resetDatabase } from "./helpers/db.js";
 
 const app = createApp({ clientUrl: "http://localhost:5173", pingDatabase: async () => {}, jwtSecret: TEST_JWT_SECRET });
 
-const STAFF_KEYS = ["active", "createdAt", "email", "id", "name", "role"];
+const STAFF_KEYS = ["active", "createdAt", "email", "id", "mustChangePassword", "name", "role"];
 
 async function signedInAdmin() {
   const admin = await createStaffUser({ role: "ADMIN" });

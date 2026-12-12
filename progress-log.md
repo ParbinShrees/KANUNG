@@ -393,6 +393,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
     - Round 3 passed every item.
 
   Next: `dev`, 11 tasks in order.
+- **1b `dev`, task 1 of 11: data fields** (backend agent, tests first; I re-ran the checks).
+  - Staff accounts get a session number (`sessionVersion`) and a "must change password" flag (`mustChangePassword`). The flag is visible in staff lists; the session number never leaves the server.
+  - New database helpers end a person's sessions and set a password.
+  - Checks: typecheck and lint pass, 157 tests pass (5 new).
+  - **Your database:** I stopped the dev servers and ran `npm run db:push`. Your admin now has session number 0, and the flag is off, so you are not forced to change your password. Products 6, variants 26, movements 24: unchanged.
+  - The app was restarted with `npm run dev`. Its check is recorded with task 2.
 
 ## Next steps (updated after staff login, 2026-12-12)
 
