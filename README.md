@@ -45,6 +45,8 @@ From the repository root:
 
 ```bash
 npm install            # installs both apps
+npm run db:push        # creates collections and indexes (needs the replica set, see SETUP_GUIDE)
+npm run seed           # sample data and the admin account from kanung-backend/.env
 npm run dev            # starts the API (port 4000) and the React app (port 5173)
 ```
 
@@ -63,6 +65,8 @@ Then open:
 | `npm run test` | Runs the unit tests of both apps |
 | `npm run lint` | Runs ESLint on both apps |
 | `npm run typecheck` | Type-checks both apps |
+| `npm run db:push` | Creates the database collections and indexes from the Prisma schema |
+| `npm run seed` | Deletes all data and fills the database with sample data and the admin account |
 
 ## Configuration
 

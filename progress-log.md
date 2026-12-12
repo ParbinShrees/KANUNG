@@ -33,6 +33,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Progress log written (this file).
 - [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
 - [ ] Set up the project structure.
+- [x] Data model and seed script (Task 2, 2026-12-12). Verified on a temporary replica set. On your MongoDB, `npm run db:push` and `npm run seed` run once the replica set is active (see open question).
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -106,6 +107,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - typecheck, lint and 13 unit tests pass. 10 of the tests are new: unique codes, SKUs and barcodes, same-name products, prices in whole paisa, category order, and the seed's safety checks.
   - Your MongoDB service cannot take writes yet, so I started a **temporary replica set on port 27018 with its data in a scratch folder**. Your service and data were not touched. I ran `db:push` and then the seed **twice**. The second run found a bug: Prisma refused to delete parent categories that still had subcategories. Fixed (the seed now deletes subcategories first), and both runs then passed.
   - Checked in that database: the stock of every variant equals the sum of its movements (26/26), the admin password hash verifies, a duplicate barcode is rejected while 22 variants have none, a duplicate size and color on one product is rejected, and the two "Black T-Shirt" products have different codes and slugs. I then stopped the temporary database and deleted its data.
+- **Docs:** `SETUP_GUIDE.md` steps 5 to 7 and the `README.md` scripts table now cover `db:push` and `seed`, the `.env` values the seed needs, prices in paisa, and how stock adds up from the movements. The production build still passes, and `dist/` contains only the app code.
+- **Task 2 done** (ticked under Status). No UI was part of this task, so `/unslop` was not needed. It will be used from Task 4 and Task 6 onwards.
+- **What you need to do before I can run the seed on your database:**
+  1. Finish the replica set (open question above).
+  2. Set `DATABASE_URL="mongodb://localhost:27017/kanung?replicaSet=rs0"` in `kanung-backend/.env`.
+  3. Run `npm run db:push`, then `npm run seed`. The data then shows in Compass under the `kanung` database.
+- Nothing pushed to GitHub (working rule: push only when you ask). Local commits since the last push: the log update, the data model, the install-script approval, the seed, and the docs.
 - **npm install scripts:** npm 11 now skips dependency install scripts unless they are approved. I approved four with `npm approve-scripts`: `prisma`, `@prisma/client` and `@prisma/engines` (they set up the database client) and `esbuild` (used by Vite and tsx). The approval is recorded in the root `package.json` under `allowScripts`, pinned to the exact versions, so a version upgrade needs a new approval. Without it, `npm install` on a fresh laptop may not set up Prisma.
 
 ## Suggested improvements / next tasks

@@ -78,24 +78,34 @@ Copy-Item kanung-backend\.env.example kanung-backend\.env
 Copy-Item kanung-frontend\.env.example kanung-frontend\.env
 ```
 
-Open `kanung-backend\.env` and fill in `JWT_SECRET` (a long random string). The other values can stay as they are until the features that use them are built. Do not commit `.env` files.
+Open `kanung-backend\.env` and fill in:
+
+- `DATABASE_URL`: `mongodb://localhost:27017/kanung?replicaSet=rs0` once step 4 is done.
+- `JWT_SECRET`: a long random string.
+- `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`: the first admin account, created by the seed in step 6. The password must be at least 8 characters, and the seed refuses the `change-me` placeholder.
+
+The other values can stay as they are until the features that use them are built. Do not commit `.env` files.
 
 ## 6. Install and run
 
 From the repository root:
 
 ```bash
-npm install
-npm run dev
+npm install        # installs both apps and generates the database client
+npm run db:push    # creates the collections and indexes in the kanung database
+npm run seed       # fills the database with sample data and the admin account
+npm run dev        # starts the API and the React app
 ```
 
-`npm install` also generates the database client. Then open:
+`db:push` and `seed` need the replica set from step 4. Without it the seed stops with "Prisma needs to perform transactions, which requires your MongoDB server to be run as a replica set".
+
+Then open:
 
 - Storefront: http://localhost:5173
 - Back office: http://localhost:5173/admin
 - API health: http://localhost:4000/api/health. Expected: `"database": "connected"`.
 
-The seed script (sample products and an admin user) is added in Task 2. When it exists, run it with `npm run seed` after `npm install`.
+The seed creates 8 categories, 6 products with 26 size and color variants and their opening stock, the admin account from `.env`, a default theme, and the store settings.
 
 ## 7. View the data in Compass
 
@@ -107,7 +117,9 @@ Open Compass, connect, and select the `kanung` database. The collections are lis
 - `users`: staff accounts (passwords are stored as hashes only)
 - `themes`, `sitesettings`: appearance and store settings
 
-To reset the database to the sample data, run the seed script again (after Task 2 is in place). Be careful: it removes the current data first.
+Prices are stored in paisa (Rs 999 is stored as `99900`). The stock of a variant (`stockQuantity`) always equals the sum of its `stockmovements`.
+
+To reset the database to the sample data, run `npm run seed` again. Be careful: it deletes all current data first. It refuses to run when `NODE_ENV=production`.
 
 ## Troubleshooting
 
