@@ -94,6 +94,18 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Left for later tasks: `Variant` reserved-stock fields (Task 3), theme version history (Task 10), deactivating staff accounts (Task 9).
 - Schema validated and pushed to the local database (indexes only, which work without the replica set). **Prisma cannot write anything until the replica set is active**: even a simple insert fails with "Prisma needs to perform transactions, which requires your MongoDB server to be run as a replica set".
 - Stopped three leftover `npm run dev` process trees from my earlier test runs. They were locking the Prisma engine file.
+- **Task 2, step 2: seed script.** `npm run seed` (from the root) resets the database to sample data:
+  - 8 categories (Men, Women, Kids, with subcategories), 6 products, 26 variants, and opening stock saved as 24 `OPENING` stock movements. Variants with zero stock get no movement.
+  - The sample covers the cases later tasks need: two different products both named "Black T-Shirt" (`KAN-000001` and `KAN-000002`, different brands), an out-of-stock size, a low-stock size, a per-variant price override, barcodes on some variants, and one `DRAFT` product.
+  - One admin user from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. The password is stored only as a bcrypt hash (`bcryptjs`, added as a dependency; Task 9 login uses the same library). The seed refuses the `change-me` placeholder, passwords shorter than 8 characters, and `NODE_ENV=production`.
+  - The default theme (colors, system fonts, homepage sections) and the store settings, with bank details taken from the `BANK_*` values in `.env`.
+  - No product photos yet, because photo storage is still an open question.
+  - The sample data is kept separate from the code that writes it (`prisma/seed-data.ts` and `prisma/seed.ts`), so tests can check it without a database.
+- New scripts: `npm run db:push` (creates the collections and indexes, including the barcode index) and `npm run seed`. Type-checking now also covers the seed scripts and tests. The build still compiles only `src/` (`tsconfig.build.json`).
+- **Checks run:**
+  - typecheck, lint and 13 unit tests pass. 10 of the tests are new: unique codes, SKUs and barcodes, same-name products, prices in whole paisa, category order, and the seed's safety checks.
+  - Your MongoDB service cannot take writes yet, so I started a **temporary replica set on port 27018 with its data in a scratch folder**. Your service and data were not touched. I ran `db:push` and then the seed **twice**. The second run found a bug: Prisma refused to delete parent categories that still had subcategories. Fixed (the seed now deletes subcategories first), and both runs then passed.
+  - Checked in that database: the stock of every variant equals the sum of its movements (26/26), the admin password hash verifies, a duplicate barcode is rejected while 22 variants have none, a duplicate size and color on one product is rejected, and the two "Black T-Shirt" products have different codes and slugs. I then stopped the temporary database and deleted its data.
 - **npm install scripts:** npm 11 now skips dependency install scripts unless they are approved. I approved four with `npm approve-scripts`: `prisma`, `@prisma/client` and `@prisma/engines` (they set up the database client) and `esbuild` (used by Vite and tsx). The approval is recorded in the root `package.json` under `allowScripts`, pinned to the exact versions, so a version upgrade needs a new approval. Without it, `npm install` on a fresh laptop may not set up Prisma.
 
 ## Suggested improvements / next tasks
