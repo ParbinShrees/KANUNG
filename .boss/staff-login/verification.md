@@ -45,3 +45,36 @@ Unverifiable: the jose v6 package facts and Prisma's MySQL `updateMany` count (T
 Notes for dev: the frontend areas `stock` and `appearance` map to the `stockMove` and `settings` keys in `ACCESS`. The summary at `:9` overstates MySQL parity, and `:177` gives the actual caveat.
 
 Waived: none
+
+## dev — FAIL (one pre-existing item, waiting for the owner's waiver)
+
+- Checker: not applicable (the dev stage has no document; Gate 0 commands were run instead)
+- Verifier: independent, round 1 (commits `f16ae0b..a3c88b8`)
+
+| Requirement | Verdict | Evidence |
+| ----------- | ------- | -------- |
+| Gate 0: typecheck | PASS | `npm run typecheck` exit 0 |
+| Gate 0: lint | PASS | `npm run lint` exit 0 |
+| Gate 0: tests | PASS | `npm test` exit 0, 11 files, 148 tests |
+| Gate 0: build | PASS | `npm run build` exit 0 |
+| Gate 0: no known high-severity vulnerabilities | FAIL | `npm audit --audit-level=high` exits 1: 4 high in `effect` and `deepmerge-ts`, pulled in by the Prisma CLI (`prisma` → `@prisma/config`). They were there before this feature (recorded in the log at the Vitest 5 upgrade). The only fix is Prisma 7, which has no MongoDB support. This feature added only `jose` |
+| Task 1 tests | PASS | `tests/errors.test.ts:42` StockError mapping; `:60` 500 without a leak; `:79` malformed JSON |
+| Task 2 tests | PASS | `tests/users.db.test.ts:33` backfill; `:49` no passwordHash |
+| Task 3 tests | PASS | `tests/auth.db.test.ts:76` same body for unknown email and wrong password; `:264` SESSION_EXPIRED; `tests/roles.db.test.ts:43` role matrix |
+| Task 4 tests | PASS | `tests/staff.db.test.ts:310` concurrent demotions leave exactly one active admin |
+| Task 5 (code) | PASS | `lib/api.ts:34` `credentials: "include"`; `LoginPage.tsx:54` password cleared |
+| Task 6 (code) | PASS | `StaffPage.tsx:21` LAST_ADMIN message; `:177` EMAIL_TAKEN by the email field |
+| Task 7 | PASS | commit `a3c88b8` |
+| Security: passwordHash never leaves the server | PASS | `user.repository.ts:8-15` `publicUserSelect` |
+| Security: cookie flags | PASS | `middleware/auth.ts:25-31` |
+| Security: login rate limit | PASS | `auth.service.ts:65` key is IP plus email, checked before bcrypt |
+| Security: last-admin guard | PASS | `staff.service.ts:47-48` |
+| Security: user read on every request | PASS | `middleware/auth.ts:47-49` |
+| Layering and entry validation | PASS | `routes/staff.routes.ts:13-24`; services call only repositories |
+
+Unverifiable:
+- Tasks 5 and 6 at runtime, plus accessibility and responsive layout. These need the browser walk-through in QA.
+- TDD order. Each commit holds a task's tests and its code together.
+- Frontend component tests. None exist (architecture Risk 5).
+
+Waived: none yet. The owner is asked in the progress log whether to accept the audit item.

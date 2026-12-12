@@ -67,6 +67,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
+- [OPEN] 2026-12-12: Boss's code-quality gate requires "no known high-severity vulnerabilities". `npm audit` still reports the 4 known high-severity issues in the Prisma command-line tool (`effect`, `deepmerge-ts`). They were there before the login work. The website server does not run that code: it runs only during development, when `prisma generate` and `db:push` are used. The only fix is Prisma 7, which has no MongoDB support. Moving to MySQL (Task 13) makes that upgrade possible. **Do you accept this as a known risk until Task 13?** If yes, I record it as waived in `.boss/staff-login/verification.md`. Until you answer, the Boss `dev` stage is recorded as "not verified" because of this one item. Everything else in it passed.
 - [OPEN] 2026-12-12: Staff login choices (from `.boss/staff-login/prd.md`). None of these blocks the work. I build with the default after each question until you answer.
   - **Q-1:** is an 8-hour login session and a minimum password length of 8 characters (maximum 128) acceptable? Default: yes. After 8 hours staff sign in again.
   - **Q-2:** there is no "forgot password" email. What should happen when a staff member forgets their password? Default: nothing is built now. A small "Set new password" action for the ADMIN is proposed as the next small task. Do you want it in this change?
@@ -297,6 +298,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The shared button, field and message styles live in `kanung-frontend/src/lib/ui.ts` until the shared UI components (Next steps item 2) replace them. The placeholder pages inside the admin area use the same headings and greys, so the area looks the same throughout.
   - Checks: typecheck, lint and the frontend build pass. I took a screenshot of `/admin/login` with headless Chrome: a centred white card on a light warm-grey background, a dark button, nothing else on the page. The Staff page needs a signed-in session, so its screenshot is part of QA.
   - Not done on purpose: no new colours, fonts or images. The look is still neutral and could belong to any shop. The design direction step will give it the store's own character.
+- **Boss `dev` stage check** (independent verifier, results in `.boss/staff-login/verification.md`):
+  - Typecheck, lint, all 148 tests and the build pass.
+  - Every task has its tests, and the security points are correct in the code: the password hash never leaves the server, the cookie settings are right, and so are the login limit, the last-admin guard and the fresh account read on every request.
+  - **One item failed:** "no known high-severity vulnerabilities". These are the same 4 Prisma tool issues as before, not new ones. I asked you about it under "Questions and answers".
+  - Not yet checkable: the pages in a real browser (QA does this next) and the order in which tests and code were written.
+  - Next: the Boss `review` stage (code review of the whole change).
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
