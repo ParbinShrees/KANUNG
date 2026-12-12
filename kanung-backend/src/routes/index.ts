@@ -3,6 +3,7 @@ import type { AuthConfig } from "../middleware/auth.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { productRouter } from "./product.routes.js";
+import { shopRouter } from "./shop.routes.js";
 import { staffRouter } from "./staff.routes.js";
 
 // Feature routers are added here as they are built (products, orders, stock, ...).
@@ -11,6 +12,7 @@ export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: 
   router.use(healthRouter(deps.pingDatabase));
   const auth = { jwtSecret: deps.jwtSecret, secureCookie: deps.secureCookie };
   router.use(authRouter(auth));
+  router.use(shopRouter());
   router.use(staffRouter(auth));
   router.use(productRouter({ ...auth, uploadDir: deps.uploadDir }));
   return router;
