@@ -4,6 +4,7 @@ import AdminPage from "./pages/AdminPage.tsx";
 import PosPage from "./pages/PosPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import ComingSoonPage from "./pages/ComingSoonPage.tsx";
+import StaffPage from "./pages/StaffPage.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import RequireArea from "./auth/RequireArea.tsx";
 import AdminLayout from "./components/AdminLayout.tsx";
@@ -11,7 +12,6 @@ import type { Area } from "./auth/menu.ts";
 
 // Pages whose task is not built yet: [path, area, title].
 const COMING_SOON: [string, Area, string][] = [
-  ["staff", "staff", "Staff"],
   ["stock", "stockMove", "Stock"],
   ["products", "products", "Products"],
   ["orders", "orders", "Orders"],
@@ -33,6 +33,14 @@ export default function App() {
             element={
               <RequireArea area="pos">
                 <PosPage />
+              </RequireArea>
+            }
+          />
+          <Route
+            path="staff"
+            element={
+              <RequireArea area="staff">
+                <StaffPage />
               </RequireArea>
             }
           />

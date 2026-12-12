@@ -275,6 +275,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The browser never stores the login token. It is only in the cookie, which page scripts cannot read.
   - Checks: typecheck, lint and the frontend build pass. The running app serves `/admin/login`, `/admin`, `/admin/staff` and `/` (200).
   - Not yet done: clicking through the pages in a real browser for each role. That is part of the QA stage. The frontend has no automated tests yet (see the architecture summary).
+- **Boss `dev`, task 6 of 7: Staff page** at `/admin/staff`, for the ADMIN only (frontend agent; I re-ran the checks).
+  - A table lists every staff member with their name, email, role, status and the date added, shown in local time. Your own row is marked "(you)".
+  - The form adds a staff member. Problems are shown next to the field concerned, including "email already used".
+  - On each row you can change the role and deactivate or reactivate the account. Deactivating asks you to confirm first.
+  - If the change would leave no active admin, the page says "At least one active administrator is required" and keeps the old value.
+  - Checks: typecheck, lint and the frontend build pass, and the running app serves the page (200).
+  - Not yet done: clicking through it in a browser. That happens in QA.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
