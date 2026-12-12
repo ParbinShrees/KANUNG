@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
-import { useShopData, type ShopCategory } from "../lib/shop.ts";
+import { shopInput, useShopData, type ShopCategory } from "../lib/shop.ts";
 
 const chip = (active: boolean) =>
   `rounded-lg px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${
@@ -62,7 +62,7 @@ export default function ShopListPage() {
             placeholder="Search"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            className="w-full rounded-lg border border-shop-line bg-white px-3 py-2 text-shop-ink focus:border-shop-primary focus:outline-none focus:ring-1 focus:ring-shop-primary"
+            className={shopInput}
           />
         </div>
       </div>

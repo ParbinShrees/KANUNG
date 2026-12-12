@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { cartCount, useCart } from "../lib/cart.ts";
 
 const link = "rounded px-1 py-1 text-shop-muted transition-colors hover:text-shop-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary";
 const NAV = [
@@ -10,6 +11,7 @@ const NAV = [
 
 // Shell for the public storefront pages.
 export default function ShopLayout() {
+  const count = cartCount(useCart());
   return (
     <div className="flex min-h-screen flex-col bg-shop-bg text-shop-ink">
       <header className="border-b border-shop-line">
@@ -23,6 +25,9 @@ export default function ShopLayout() {
                 {label}
               </NavLink>
             ))}
+            <NavLink to="/cart" className={`${link} text-shop-ink`}>
+              Cart{count > 0 && <span className="tabular-nums"> ({count})</span>}
+            </NavLink>
           </nav>
         </div>
       </header>

@@ -58,6 +58,7 @@ Both parts share the same product data, so a stock change in the back office is 
 ## Open questions
 
 - POS payment methods: "from settings" needs a settings screen that does not exist yet. Default: the till shows all four (Cash, Card, Wallet / QR, Bank transfer) until then.
+- COD stock hold: a new COD order holds its stock for the store's reservation time (48 hours by default). If staff confirm later than that, confirming fails and the order must be cancelled. Default: keep it; the expiry timer that cancels such orders comes in step 7.
 
 ## Next steps (UI-first, 2026-12-12)
 
@@ -81,6 +82,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
+- Orders: order tracking page for customers (order number + phone), cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
 - POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
@@ -119,6 +121,12 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - The receipt shows store name, receipt number, date, cashier, items, total and payment; "Print receipt" prints only the receipt.
   - Skipped: discounts, returns, reprinting old receipts, payment switches in settings (see Open questions).
   - Checked: 236 tests pass (3 new); clicked through a sale once on a throwaway copy, phone width too; `/unslop` lined the page up with the menu.
+- **Step 6 done: Cart and Cash on Delivery checkout** on the shop, plus **Orders at http://localhost:5173/admin/orders** (menu "Orders", for admins and managers).
+  - Shop: pick a size, "Add to cart"; "Cart (n)" in the header; http://localhost:5173/cart to change quantities; http://localhost:5173/checkout asks name, phone, email (optional), address and city, then shows the order number (`ORD-000001`). The cart is kept in the browser.
+  - Placing an order holds its stock at once (customers can't buy what is held). Prices are checked again on the server.
+  - Admin: tabs New / Confirmed / Shipped / Delivered / Cancelled / All, search by order number, name or phone. On an order: "Confirm order" (stock goes out), "Mark as shipped", "Delivered, cash collected" (marked paid), or "Cancel order" while new (held stock goes back).
+  - Skipped (noted under Later): customer order-tracking page, cancel after confirm, emails/SMS, delivery charges. Bank transfer is step 7.
+  - Checked: 239 tests pass (3 new), browser smoke test passes; clicked through shop to delivered once on a throwaway copy, phone width too; `/unslop` aligned the order-placed page and lightened the order heading.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

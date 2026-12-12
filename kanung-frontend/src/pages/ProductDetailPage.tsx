@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { addToCart, useCart } from "../lib/cart.ts";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { formatRupees } from "../lib/money.ts";
 import { imageSrc } from "../lib/products.ts";
-import { useShopData } from "../lib/shop.ts";
+import { shopButton, useShopData } from "../lib/shop.ts";
 import { isLight, tone } from "../lib/swatch.ts";
 
 interface Variant {
@@ -17,6 +18,7 @@ interface Variant {
 }
 
 interface Product {
+  slug: string;
   productCode: string;
   name: string;
   brand: string | null;
@@ -40,6 +42,8 @@ export default function ProductDetailPage() {
   const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [photo, setPhoto] = useState(0);
+  const [added, setAdded] = useState<string | null>(null);
+  const cart = useCart();
 
   if (error) {
     return (
@@ -176,6 +180,47 @@ export default function ProductDetailPage() {
           <p aria-live="polite" className={`mt-4 text-sm ${stockTone}`}>
             {stockText}
           </p>
+
+          {(() => {
+            const inCart = selected ? (cart.find((l) => l.variantId === selected.id)?.quantity ?? 0) : 0;
+            const canAdd = !!selected && selected.availableQuantity > inCart;
+            return (
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button
+                  type="button"
+                  disabled={!canAdd}
+                  onClick={() => {
+                    if (!selected) return;
+                    addToCart({
+                      variantId: selected.id,
+                      slug: product.slug,
+                      name: product.name,
+                      size: selected.size,
+                      color: selected.color,
+                      sku: selected.sku,
+                      price: selected.price,
+                      image: product.images[0]?.url ?? null,
+                      max: selected.availableQuantity,
+                    });
+                    setAdded(`${selected.size} · ${selected.color}`);
+                  }}
+                  className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {selected && inCart > 0 && !canAdd ? "All in your cart" : "Add to cart"}
+                </button>
+                <p aria-live="polite" className="text-sm">
+                  {added && (
+                    <>
+                      Added {added}.{" "}
+                      <Link to="/cart" className="text-shop-primary underline underline-offset-4">
+                        View cart
+                      </Link>
+                    </>
+                  )}
+                </p>
+              </div>
+            );
+          })()}
 
           {product.description && <p className="mt-8 max-w-prose leading-relaxed text-shop-ink">{product.description}</p>}
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">

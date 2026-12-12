@@ -1,0 +1,157 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { apiFetch } from "../lib/api.ts";
+import { formatRupees } from "../lib/money.ts";
+import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { focusRing, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+
+interface Order {
+  id: string;
+  orderNumber: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  shippingAddress: string | null;
+  shippingCity: string | null;
+  paymentMethod: string;
+  paymentStatus: string;
+  orderStatus: OrderStatus;
+  total: number;
+  createdAt: string;
+  items: { id: string; productName: string; sku: string; size: string; color: string; quantity: number; unitPrice: number }[];
+}
+
+type Action = "confirm" | "ship" | "deliver" | "cancel";
+
+// The next step for each status, as [action, button label, note shown after it].
+const NEXT: Partial<Record<OrderStatus, [Action, string, string]>> = {
+  PENDING: ["confirm", "Confirm order", "Order confirmed. Its stock has been taken out."],
+  CONFIRMED: ["ship", "Mark as shipped", "Marked as shipped."],
+  SHIPPED: ["deliver", "Delivered, cash collected", "Marked as delivered and paid."],
+};
+
+export default function OrderDetailPage() {
+  const { id } = useParams();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    apiFetch<Order>(`/api/orders/${id}`)
+      .then(setOrder)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load this order."));
+  }, [id]);
+
+  async function run(action: Action, done: string) {
+    if (action === "cancel" && !window.confirm("Cancel this order? Its held stock goes back on sale.")) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      setOrder(await apiFetch<Order>(`/api/orders/${id}/status`, { method: "POST", body: JSON.stringify({ action }) }));
+      setNotice({ tone: "success", text: done });
+    } catch (err) {
+      setNotice({ tone: "error", text: err instanceof Error ? err.message : "That did not work. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error || !order) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+        <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-stone-600"}>
+          {error ?? "Loading order…"}
+        </p>
+      </main>
+    );
+  }
+
+  const next = NEXT[order.orderStatus];
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+      <Link to="/admin/orders" className={`rounded text-sm text-stone-600 hover:text-stone-900 ${focusRing}`}>
+        ← Orders
+      </Link>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="font-mono text-2xl font-medium">{order.orderNumber}</h1>
+        <p className="text-stone-600">
+          {ORDER_STATUS_LABEL[order.orderStatus]} · placed {formatDateTime(order.createdAt)}
+        </p>
+      </div>
+
+      <div aria-live="polite" className="mt-4 max-w-xl">
+        {notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}
+      </div>
+
+      {(next || order.orderStatus === "PENDING") && (
+        <div className="mt-4 flex flex-wrap gap-3">
+          {next && (
+            <button type="button" disabled={busy} onClick={() => void run(next[0], next[2])} className={primaryButton}>
+              {next[1]}
+            </button>
+          )}
+          {order.orderStatus === "PENDING" && (
+            <button type="button" disabled={busy} onClick={() => void run("cancel", "Order cancelled. Its stock is back on sale.")} className={secondaryButton}>
+              Cancel order
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[2fr_1fr]">
+        <section aria-labelledby="items-heading">
+          <h2 id="items-heading" className="text-lg font-medium">
+            Items
+          </h2>
+          <table className="mt-2 w-full text-left text-sm">
+            <tbody>
+              {order.items.map((item) => (
+                <tr key={item.id} className="border-b border-stone-200">
+                  <td className="py-3 pr-4">
+                    {item.productName} · {item.size} · {item.color}
+                    <span className="block font-mono text-xs text-stone-500">{item.sku}</span>
+                  </td>
+                  <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-stone-600">
+                    {item.quantity} × {formatRupees(item.unitPrice)}
+                  </td>
+                  <td className="whitespace-nowrap py-3 text-right tabular-nums">{formatRupees(item.quantity * item.unitPrice)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colSpan={2} className="py-3 pr-4 text-right font-medium">
+                  Total
+                </th>
+                <td className="py-3 text-right text-base font-semibold tabular-nums">{formatRupees(order.total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+
+        <section aria-labelledby="customer-heading" className="h-fit rounded-xl border border-stone-200 bg-white p-6 text-sm">
+          <h2 id="customer-heading" className="text-lg font-medium">
+            Customer
+          </h2>
+          <p className="mt-3">{order.customerName}</p>
+          {order.customerPhone && (
+            <a href={`tel:${order.customerPhone}`} className={`mt-1 block w-fit rounded underline underline-offset-4 ${focusRing}`}>
+              {order.customerPhone}
+            </a>
+          )}
+          {order.customerEmail && <p className="mt-1 text-stone-600">{order.customerEmail}</p>}
+          <h3 className="mt-5 font-medium">Deliver to</h3>
+          <p className="mt-1 whitespace-pre-line text-stone-700">
+            {order.shippingAddress}
+            {order.shippingCity && `\n${order.shippingCity}`}
+          </p>
+          <h3 className="mt-5 font-medium">Payment</h3>
+          <p className="mt-1 text-stone-700">
+            {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod} · {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

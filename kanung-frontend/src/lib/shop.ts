@@ -27,3 +27,6 @@ export function useShopData<T>(path: string | null) {
   // Ignore a result that belongs to an older path while the new one loads.
   return state.path === path ? state : { data: null, error: null };
 }
+
+export const shopInput =
+  "w-full rounded-lg border border-shop-line bg-white px-3 py-2 text-shop-ink focus:border-shop-primary focus:outline-none focus:ring-1 focus:ring-shop-primary";
