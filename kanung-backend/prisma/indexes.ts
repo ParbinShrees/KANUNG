@@ -18,6 +18,12 @@ export async function ensureIndexes(prisma: PrismaClient): Promise<void> {
     ],
   });
 
+  // Staff login added User.active. Users stored before that are active.
+  await prisma.$runCommandRaw({
+    update: "users",
+    updates: [{ q: { active: { $exists: false } }, u: { $set: { active: true } }, multi: true }],
+  });
+
   await prisma.$runCommandRaw({
     createIndexes: "variants",
     indexes: [

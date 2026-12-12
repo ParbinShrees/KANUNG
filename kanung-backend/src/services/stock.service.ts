@@ -8,10 +8,9 @@ import {
   findOrdersWithExpiredReservations,
   findVariantStock,
   getReservationHours,
-  inTransaction,
-  type Db,
   type StockChange,
 } from "../repositories/stock.repository.js";
+import { inTransaction, type Db } from "../repositories/transaction.js";
 
 // Stock rules for the whole shop (back office, online orders, point of sale):
 // - Every change of physical stock writes a StockMovement in the same transaction,

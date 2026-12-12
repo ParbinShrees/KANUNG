@@ -228,6 +228,15 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The API rules (money in paisa, times in UTC, lists as `{ items }`) are written at the top of `kanung-backend/src/lib/app-error.ts`.
   - The health check's "database down" answer (503) now uses the same error format. The status box on the pages still shows "Database: disconnected" in that case.
   - Checks: typecheck and lint pass, and 52 backend tests pass (14 new). The frontend build passes. The running app: `/api/health` 200 with `database: connected`, an unknown route returns the new 404 body, and `/admin` returns 200.
+- **Boss `dev`, task 2 of 7: staff accounts in the database** (backend agent, test first; I reviewed and re-ran the checks).
+  - Staff accounts have a new `active` field, which defaults to active. Deactivated staff keep their history.
+  - `prisma/indexes.ts` marks existing accounts as active when `npm run db:push` runs.
+  - New `src/repositories/user.repository.ts` holds all database access for staff accounts. Only the login lookup ever reads the password hash, and every other read leaves it out.
+  - `lockActiveAdmins` is the building block for the "last active admin" rule.
+  - `inTransaction` moved to its own file (`src/repositories/transaction.ts`). The stock code works the same way.
+  - Checks: typecheck and lint pass, and 59 backend tests pass (7 new). One new test checks that an account stored without the field reads as active after the backfill; I broke the backfill on purpose and it failed.
+  - **Your database:** stopped the dev servers (they lock the Prisma engine file) and ran `npm run db:push`. The admin account now has `active: true`. Products 6, variants 26, movements 24, users 1: nothing else changed. After pulling on another machine, run `npm run db:push` once.
+  - **App run:** restarted `npm run dev`. `/api/health` 200 with `database: connected`, and `/`, `/admin` and `/admin/pos` return 200. It is running.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 

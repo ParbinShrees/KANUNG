@@ -295,6 +295,8 @@ model User {
   email          String          @unique
   passwordHash   String
   role           Role            @default(STAFF)
+  // Inactive staff cannot sign in; their history stays.
+  active         Boolean         @default(true)
   stockMovements StockMovement[]
   cashierOrders  Order[]         @relation("OrderCashier")
   verifiedProofs PaymentProof[]  @relation("ProofVerifier")
