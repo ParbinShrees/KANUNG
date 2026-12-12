@@ -478,6 +478,10 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **m-2:** if an admin resets a member's password at the same moment the member changes their own, the member's change can land last. They then keep their own password and their session, and the "must change password" flag ends up off. The design said no old session survives that race; that is not true for this one case.
   - **m-3:** the browser test files are not type-checked or linted, only compiled when the test runs.
   - Plan: fix m-1 and m-2 now, one commit each. Leave m-3 as a noted shortcut, because Playwright already fails the run if those files do not compile.
+- **Review m-1 fixed: a second tab no longer stays stuck on "Change password"** (frontend agent; I read the diff).
+  - While a password change is pending, the back office asks the server again whenever the tab gets focus. If the password was already changed in another tab, the redirect stops.
+  - The check runs quietly in the background, so anything already typed in the form stays.
+  - Checks: typecheck, lint and the frontend build pass. Not tried with two real tabs.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

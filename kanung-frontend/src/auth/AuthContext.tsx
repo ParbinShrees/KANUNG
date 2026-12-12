@@ -54,6 +54,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  // The password may have been changed in another tab: re-check quietly when this tab comes back.
+  // Quiet on purpose: refresh() shows "Loading…", which would unmount the form and lose what was typed.
+  const pending = state.user?.mustChangePassword === true;
+  useEffect(() => {
+    if (!pending) return;
+    const recheck = () => {
+      if (document.visibilityState !== "visible") return;
+      apiFetch<SessionUser>("/api/auth/me")
+        .then((user) => setState({ status: "signedIn", user }))
+        .catch(() => undefined);
+    };
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", recheck);
+    };
+  }, [pending]);
+
   const login = useCallback(async (email: string, password: string) => {
     const user = await apiFetch<SessionUser>("/api/auth/login", {
       method: "POST",
