@@ -16,7 +16,8 @@
     "db:push": "prisma db push && tsx prisma/indexes.ts",
     "seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "e2e:server": "tsx tests/e2e-server.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

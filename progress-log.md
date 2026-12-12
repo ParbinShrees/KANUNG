@@ -451,6 +451,17 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Known: after too many wrong tries, the change-password screen shows the sign-in wording ("Too many failed sign-in attempts…"). Someone who must change their password still sees the menu, but every link leads back to the password page.
   - Not yet tried by clicking in a browser, because that would need test accounts in the owner's database. Task 10 adds a Playwright browser test against a throwaway database that walks through it.
   - Checks: typecheck, lint and the frontend build pass, the 219 backend tests pass, and the pages load (200). The running app answers `/api/health` with 200.
+- **1b `dev`, task 10 of 11: browser smoke test with Playwright, locally and in CI** (QA agent; I ran it again myself).
+  - `npm run e2e` starts its own throwaway database, an API on port 4100 and the website on 5174, then drives Chrome through the main path:
+    1. The seed admin signs in and is sent to "Change password". `password123` is refused as too common, then a real change lands on the dashboard.
+    2. The admin adds a cashier, whose row shows "Must change password", then signs out.
+    3. The cashier signs in, must change their password, and then sees exactly POS and Payments in the menu. The Staff page shows "You do not have access".
+    4. After signing out, `/admin` goes to the login page.
+  - It never touches the owner's database or the running app on 4000 and 5173, and it leaves nothing running afterwards.
+  - This also covers the click-through that task 9 could not do: it passed with no app bugs found.
+  - CI has a new `e2e` job next to the existing one, which installs Chromium and saves the report if the test fails.
+  - Installed `@playwright/test` 1.66 at the root (dev only). I stopped the dev app for the install and started it again. `npm audit` still shows only the 4 known Prisma CLI findings the owner waived.
+  - Checks: typecheck and lint pass, 219 tests pass, and the e2e test passes (1 test, 44 s for the whole run including startup). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

@@ -19,6 +19,10 @@ npm-debug.log*
 # Test coverage
 coverage/
 
+# Playwright output
+playwright-report/
+test-results/
+
 # Editor and OS files
 .vscode/*
 !.vscode/extensions.json

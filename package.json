@@ -14,9 +14,11 @@
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:push": "npm run db:push -w kanung-backend",
-    "seed": "npm run seed -w kanung-backend"
+    "seed": "npm run seed -w kanung-backend",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.2.1"
   },
   "engines": {
