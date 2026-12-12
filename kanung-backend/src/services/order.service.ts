@@ -163,7 +163,8 @@ async function findCustomerOrder(orderNumber: string, phone: string) {
 }
 
 export async function getCustomerOrder(orderNumber: string, phone: string) {
-  const { id, customerPhone: _phone, channel: _channel, ...order } = await findCustomerOrder(orderNumber, phone);
+  const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt } = await findCustomerOrder(orderNumber, phone);
+  const order = { orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt };
   const [settings, hold] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { key: "default" }, select: { bankName: true, bankAccountName: true, bankAccountNumber: true } }),
     prisma.stockReservation.findFirst({ where: { orderId: id, status: "ACTIVE" }, select: { expiresAt: true } }),

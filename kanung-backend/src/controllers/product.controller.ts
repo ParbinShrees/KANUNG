@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { AppError } from "../lib/app-error.js";
 import { saveImage } from "../lib/upload.js";
 import { findProductsNamed, listCategories, searchProducts } from "../repositories/product.repository.js";
 import { createProductFor, getProduct, updateProductFor, type ProductInput } from "../services/product.service.js";
