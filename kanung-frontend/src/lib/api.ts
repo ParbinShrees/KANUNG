@@ -1,6 +1,55 @@
 // Base URL of the Node.js API, from kanung-frontend/.env (VITE_API_URL).
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
+/** Error from the API's one error shape `{ error: { code, message, details } }`, or NETWORK_ERROR. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+
+  constructor(status: number, code: string, message: string, details: unknown = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+let onSessionLost: (() => void) | null = null;
+
+/** The AuthProvider registers this; apiFetch calls it when a session ends mid-use (401). */
+export function setSessionLostHandler(handler: (() => void) | null) {
+  onSessionLost = handler;
+}
+
+// A 401 from these is an expected answer (wrong password, not signed in yet), not a lost session.
+const SESSION_CHECK_PATHS = ["/api/auth/login", "/api/auth/me"];
+
+/** Calls the API with the session cookie. Resolves with the JSON body; throws ApiError otherwise. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = typeof init.body === "string" ? { "Content-Type": "application/json", ...init.headers } : init.headers;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: "include" });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again.");
+  }
+  if (res.status === 204) return undefined as T;
+
+  const body: unknown = await res.json().catch(() => null);
+  if (res.ok) return body as T;
+
+  const error = (body as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
+  if (res.status === 401 && !SESSION_CHECK_PATHS.includes(path)) onSessionLost?.();
+  throw new ApiError(
+    res.status,
+    error?.code ?? "INTERNAL_ERROR",
+    error?.message ?? "Something went wrong. Please try again.",
+    error?.details ?? null,
+  );
+}
+
 export interface HealthResponse {
   status: "ok" | "error";
   database: "connected" | "disconnected";

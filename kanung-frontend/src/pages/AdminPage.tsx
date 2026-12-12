@@ -1,6 +1,6 @@
 import ApiStatus from "../components/ApiStatus.tsx";
 
-// Placeholder back office. Staff login comes in Task 9.
+// Back-office home, open to every signed-in role (not in the menu). Placeholder content.
 export default function AdminPage() {
   return (
     <main className="mx-auto max-w-5xl p-6">

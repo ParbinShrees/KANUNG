@@ -263,6 +263,18 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Last active admin:** demoting or deactivating the only active admin gives 409 `LAST_ADMIN`. A test demotes two admins at the same moment, 25 times over: each time exactly one change goes through and one admin stays active. When the guard was swapped for a plain count, the test caught both changes going through.
   - Tests: 148 pass (37 new). Typecheck, lint and the build pass.
   - **App run:** the running app picked up the change. `/api/health` returns 200, `/api/staff` without a login returns 401, and `/admin` returns 200.
+- **Boss `dev`, task 5 of 7: login page and protected admin area** (frontend agent; I reviewed the code and re-ran the checks).
+  - New page `/admin/login`:
+    - Email and password fields, with clear messages for empty fields or a wrong login.
+    - When the login limit is hit, the button stays disabled with a countdown.
+    - The password field is cleared after an error.
+    - After signing in, you go back to the page you first asked for.
+  - Everything under `/admin` now needs a login. Visitors who are not signed in are sent to the login page. If the server cannot be reached, the page says so and has a Retry button.
+  - The admin header shows the store name, your name and role, and a Logout button. The menu shows only what your role may use, taken from the server's role table. Opening a page your role may not use shows a "no access" page.
+  - The pages for later tasks (Stock, Products, Orders, Reports, Payments, Appearance, and Staff until task 6) show "coming soon".
+  - The browser never stores the login token. It is only in the cookie, which page scripts cannot read.
+  - Checks: typecheck, lint and the frontend build pass. The running app serves `/admin/login`, `/admin`, `/admin/staff` and `/` (200).
+  - Not yet done: clicking through the pages in a real browser for each role. That is part of the QA stage. The frontend has no automated tests yet (see the architecture summary).
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
