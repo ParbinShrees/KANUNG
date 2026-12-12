@@ -92,12 +92,14 @@ const variantRow = {
   stockQuantity: true,
   availableQuantity: true,
   lowStockThreshold: true,
-  product: { select: { name: true, productCode: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 } } },
+  price: true,
+  product: { select: { name: true, productCode: true, basePrice: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 } } },
 } satisfies Prisma.VariantSelect;
 
 type VariantRow = Prisma.VariantGetPayload<{ select: typeof variantRow }>;
-const flatten = ({ product, ...variant }: VariantRow) => ({
+const flatten = ({ product, price, ...variant }: VariantRow) => ({
   ...variant,
+  price: price ?? product.basePrice,
   productName: product.name,
   productCode: product.productCode,
   image: product.images[0]?.url ?? null,
@@ -110,6 +112,7 @@ export async function searchVariants(search: string) {
       product: { status: { not: "ARCHIVED" } },
       OR: [
         { sku: { contains: search, mode: insensitive } },
+        { barcode: search },
         { product: { name: { contains: search, mode: insensitive } } },
         { product: { productCode: { contains: search, mode: insensitive } } },
       ],

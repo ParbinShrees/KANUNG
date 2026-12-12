@@ -5,6 +5,7 @@ import { healthRouter } from "./health.routes.js";
 import { productRouter } from "./product.routes.js";
 import { shopRouter } from "./shop.routes.js";
 import { stockRouter } from "./stock.routes.js";
+import { posRouter } from "./pos.routes.js";
 import { staffRouter } from "./staff.routes.js";
 
 // Feature routers are added here as they are built (products, orders, stock, ...).
@@ -16,6 +17,7 @@ export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: 
   router.use(shopRouter());
   router.use(staffRouter(auth));
   router.use(stockRouter(auth));
+  router.use(posRouter(auth));
   router.use(productRouter({ ...auth, uploadDir: deps.uploadDir }));
   return router;
 }

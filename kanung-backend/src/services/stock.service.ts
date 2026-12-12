@@ -44,7 +44,7 @@ function assertWholePositive(quantity: number): void {
 }
 
 /** Applies a stock change or throws a clear error saying why it could not be applied. */
-async function applyChange(
+export async function applyChange(
   db: Db,
   variantId: string,
   change: StockChange,
