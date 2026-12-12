@@ -59,7 +59,8 @@ Both parts share the same product data, so a stock change in the back office is 
 
 - POS payment methods: "from settings" needs a settings screen that does not exist yet. Default: the till shows all four (Cash, Card, Wallet / QR, Bank transfer) until then.
 - Unconfirmed orders: an online order (COD or bank transfer) not confirmed or paid within the reservation time (48 hours by default) is now cancelled automatically and its stock goes back on sale. Orders whose transfer proof waits for the cashier are kept. Default: same 48 hours for both; say if COD should wait longer.
-- Bank details: the order page shows the bank name, account name and number from the store settings; if they are empty it says "Call us for the bank details". Default: add these fields to the settings screen in step 8.
+- Bank details: now edited under Appearance → Bank details (step 8). Until they are filled in, bank-transfer customers see "Call us for the bank details".
+- Theme fonts: the font choices are ones every device already has (Georgia, Palatino, system sans, Trebuchet, Arial Narrow), so pages load fast. Default: keep these; say if you want a specific web font.
 - Rejected transfer: "Reject" cancels the order (stock back on sale) and the customer sees "call us if you have paid". Default: no re-upload; say if customers should be able to send a new proof instead.
 
 ## Next steps (UI-first, 2026-12-12)
@@ -87,6 +88,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Orders: cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
 - POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
+- Appearance: more than one theme, occasion themes with start/end dates, several banner images, editing the home page text and sections, favicon.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
 
@@ -136,6 +138,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - A timer (every 5 minutes) cancels online orders whose hold ran out (see Open questions).
   - Skipped: re-upload after a rejection, payment emails/SMS. Owner: bank details come from the store settings (step 8 adds a screen for them).
   - Checked: 241 tests pass (2 new), browser smoke test passes (its time limit raised to 60s; a cold start took 27s); clicked through checkout, proof, tracking and approval once on a throwaway copy; `/unslop` made "Keep shopping" a quiet button.
+- **Step 8 done: Appearance at http://localhost:5173/admin/appearance** (menu "Appearance", admins only).
+  - Colours (main, accent, background, text), heading and body fonts, logo, home page banner, an announcement line across the top of the shop, store name/phone/address and bank details. A live preview shows the shop as you change things; "Save" applies it to the shop.
+  - Panel, line and grey-text shades are worked out from the four colours, so any choice stays consistent. The shop remembers the last look in the browser, so returning visitors don't see a colour change on load.
+  - Skipped (noted under Later): occasion themes with dates, several banners, editing home page text and sections, favicon.
+  - Owner: fill in **Bank details** here before taking bank transfers.
+  - Checked: 243 tests pass (2 new), browser smoke test passes; changed colours, font, banner, announcement and bank details once on a throwaway copy and saw them on the shop (desktop and phone); `/unslop` removed the colour change on reload.
+- **Steps 1–8 are done. Next: review with the owner** (see "Next steps"), before reports, layout editor, occasion themes and the MySQL move.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

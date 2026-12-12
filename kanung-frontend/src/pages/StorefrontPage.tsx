@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
 import ProductVisual from "../components/ProductVisual.tsx";
+import { imageSrc } from "../lib/products.ts";
 import { shopButton, useShopData } from "../lib/shop.ts";
+import { useShopTheme } from "../lib/theme.ts";
 
 const CATEGORIES = [
   ["Women", "women"],
@@ -10,6 +12,7 @@ const CATEGORIES = [
 ] as const;
 
 export default function StorefrontPage() {
+  const theme = useShopTheme();
   const { data, error } = useShopData<{ items: ShopProduct[] }>("/api/shop/products?limit=8");
   const products = data?.items ?? [];
   const heroColors = [...new Set(products.flatMap((p) => p.colors))];
@@ -30,7 +33,11 @@ export default function StorefrontPage() {
           </div>
         </div>
         <div className="aspect-[5/4] overflow-hidden rounded-2xl">
-          <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
+          {theme?.bannerUrl ? (
+            <img src={imageSrc(theme.bannerUrl)} alt="" className="size-full object-cover" />
+          ) : (
+            <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
+          )}
         </div>
       </section>
 

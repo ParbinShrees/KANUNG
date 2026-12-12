@@ -7,6 +7,7 @@ import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import OrderPage from "./pages/OrderPage.tsx";
 import PaymentsPage from "./pages/PaymentsPage.tsx";
+import AppearancePage from "./pages/AppearancePage.tsx";
 import OrdersPage from "./pages/OrdersPage.tsx";
 import OrderDetailPage from "./pages/OrderDetailPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
@@ -26,7 +27,6 @@ import type { Area } from "./auth/menu.ts";
 // Pages whose task is not built yet: [path, area, title].
 const COMING_SOON: [string, Area, string][] = [
   ["reports", "reports", "Reports"],
-  ["appearance", "settings", "Appearance"],
 ];
 
 export default function App() {
@@ -70,6 +70,7 @@ export default function App() {
           ))}
           <Route path="stock" element={<RequireArea area="stockMove"><StockPage /></RequireArea>} />
           <Route path="orders" element={<RequireArea area="orders"><OrdersPage /></RequireArea>} />
+          <Route path="appearance" element={<RequireArea area="settings"><AppearancePage /></RequireArea>} />
           <Route path="payments" element={<RequireArea area="payments"><PaymentsPage /></RequireArea>} />
           <Route path="orders/:id" element={<RequireArea area="orders"><OrderDetailPage /></RequireArea>} />
           {COMING_SOON.map(([path, area, title]) => (

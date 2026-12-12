@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { cartTotal, setCartQuantity, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
-import { imageSrc } from "../lib/products.ts";
 import { shopButton } from "../lib/shop.ts";
 
 const stepper =
@@ -31,7 +30,7 @@ export default function CartPage() {
           {lines.map((l) => (
             <li key={l.variantId} className="flex gap-4 py-5">
               <Link to={`/products/${l.slug}`} className="w-20 shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary">
-                <ProductVisual image={l.image ? imageSrc(l.image) : null} colors={[l.color]} name={l.name} className="aspect-[4/5] rounded-lg" />
+                <ProductVisual image={l.image} colors={[l.color]} name={l.name} className="aspect-[4/5] rounded-lg" />
               </Link>
               <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-40">
