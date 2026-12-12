@@ -412,6 +412,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Saving without a real change, or a change refused because it would remove the last admin, keeps their session.
   - An admin who changes their own role is signed out and signs in again with the new role. The design accepts this.
   - Checks: typecheck and lint pass, 173 tests pass (6 new). The test with two admins demoted at once passed 3 extra runs. The running app answers `/api/health` with 200.
+- **1b `dev`, task 4 of 11: very common passwords are refused** (backend agent, tests first; I re-ran the checks).
+  - New `src/lib/password-policy.ts` has a built-in list of 30 common passwords, including `kanung`, `nepal` and `kathmandu`. The check ignores letter case and also catches the same word with digits or symbols added at the end, for example `Kanung@123` or `password123!`.
+  - Adding staff with such a password gives "This password is too common. Choose another." next to the password field. The new password screens (tasks 6 and 7) use the same rule.
+  - Existing passwords still work at sign-in.
+  - Not caught, on purpose: swapped letters such as `p4ssword`. The list can grow later.
+  - Checks: typecheck and lint pass, 195 tests pass (22 new). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

@@ -139,6 +139,19 @@ describe("R-7 list and add", () => {
     expect(await prisma.user.count()).toBe(1);
   });
 
+  it.each(["Kanung@123", "password123", "12345678"])("gives 400 VALIDATION_ERROR on password for the common password %s (L-7)", async (password) => {
+    const { cookie } = await signedInAdmin();
+
+    const res = await request(app).post("/api/staff").set("Cookie", cookie).send(newStaff({ password }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details).toEqual([
+      expect.objectContaining({ field: "password", reason: "This password is too common. Choose another." }),
+    ]);
+    expect(await prisma.user.count()).toBe(1);
+  });
+
   it("gives 400 with every missing field for an empty body", async () => {
     const { cookie } = await signedInAdmin();
 

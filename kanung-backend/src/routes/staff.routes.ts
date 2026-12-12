@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { createStaffHandler, listStaffHandler, updateStaffHandler } from "../controllers/staff.controller.js";
 import { requireAuth, requireRole, type AuthConfig } from "../middleware/auth.js";
+import { newPasswordSchema } from "../lib/password-policy.js";
 import { validate } from "../middleware/validate.js";
 import { ACCESS } from "../services/access.js";
 import { emailSchema } from "./auth.routes.js";
@@ -13,7 +14,7 @@ const role = z.enum(Role);
 const createBody = z.object({
   name: z.string().trim().min(1).max(100),
   email: emailSchema,
-  password: z.string().min(8).max(128),
+  password: newPasswordSchema,
   role,
 });
 
