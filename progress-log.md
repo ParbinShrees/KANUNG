@@ -462,6 +462,11 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - CI has a new `e2e` job next to the existing one, which installs Chromium and saves the report if the test fails.
   - Installed `@playwright/test` 1.66 at the root (dev only). I stopped the dev app for the install and started it again. `npm audit` still shows only the 4 known Prisma CLI findings the owner waived.
   - Checks: typecheck and lint pass, 219 tests pass, and the e2e test passes (1 test, 44 s for the whole run including startup). The running app answers `/api/health` with 200.
+- **1b `dev`, task 11 of 11: setup guide updated.** `SETUP_GUIDE.md` step 6 now says:
+  - the seed admin must choose a new password at first sign-in, and every `npm run seed` starts that again;
+  - after pulling new code, run `npm install` and `npm run db:push` with the dev app stopped;
+  - how to run `npm run e2e` and what it needs (Google Chrome).
+  - With this, all 11 dev tasks of 1b are done. Next come the Boss checks: verifying the dev stage, then code review, then QA.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

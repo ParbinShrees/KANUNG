@@ -107,6 +107,14 @@ Then open:
 
 The seed creates 8 categories, 6 products with 26 size and color variants and their opening stock, the admin account from `.env`, a default theme, and the store settings.
 
+The first time the seed admin signs in, the back office asks for a new password. After that, `SEED_ADMIN_PASSWORD` in `.env` no longer works for that account, and each `npm run seed` starts this again. Staff added on the Staff page, or given a new password by an admin, also choose their own password at their next sign-in.
+
+After pulling new code, run `npm install` and `npm run db:push` again, with `npm run dev` stopped, in case the database fields changed.
+
+### Browser test
+
+`npm run e2e` signs in through Chrome and walks through the main staff path: forced password change, adding staff, and the cashier's menu. It starts its own throwaway database and servers on ports 4100 and 5174, so it never touches the `kanung` database and can run while `npm run dev` is running. It needs Google Chrome installed. CI runs the same test with Playwright's Chromium.
+
 ## 7. View the data in Compass
 
 Open Compass, connect, and select the `kanung` database. The collections are listed below as the app creates them:
