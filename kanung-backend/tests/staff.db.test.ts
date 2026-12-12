@@ -155,10 +155,9 @@ describe("R-7 list and add", () => {
 });
 
 describe("R-8 change role", () => {
-  it("changes the role, and the member's next request uses it", async () => {
+  it("changes the role, and the member's next sign-in uses it", async () => {
     const { cookie } = await signedInAdmin();
     const member = await createStaffUser({ role: "STAFF" });
-    const memberCookie = await loginAs(app, member);
 
     const res = await patch(cookie, member.id, { role: "MANAGER" });
 
@@ -166,6 +165,7 @@ describe("R-8 change role", () => {
     expect(Object.keys(res.body).sort()).toEqual(STAFF_KEYS);
     expect(res.body).toMatchObject({ id: member.id, role: "MANAGER", active: true });
     expectApiConventions(res.body);
+    const memberCookie = await loginAs(app, member);
     expect((await request(app).get("/api/auth/me").set("Cookie", memberCookie)).body.role).toBe("MANAGER");
   });
 
@@ -202,14 +202,83 @@ describe("R-8 change role", () => {
     expect(res.body.error.code).toBe("NOT_FOUND");
   });
 
-  it("an admin may demote themself while another active admin remains", async () => {
+  it("an admin may demote themself while another active admin remains, and is signed out (Risk 4)", async () => {
     const { admin, cookie } = await signedInAdmin();
     await createStaffUser({ role: "ADMIN" });
 
     const res = await patch(cookie, admin.id, { role: "MANAGER" });
 
     expect(res.status).toBe(200);
-    expect((await request(app).get("/api/staff").set("Cookie", cookie)).status).toBe(403);
+    const staff = await request(app).get("/api/staff").set("Cookie", cookie);
+    expect(staff.status).toBe(401);
+    expect(staff.body.error.code).toBe("UNAUTHENTICATED");
+  });
+});
+
+describe("L-3 staff changes end the member's sessions", () => {
+  const me = (cookie: string) => request(app).get("/api/auth/me").set("Cookie", cookie);
+
+  it.each([
+    ["a role change", { role: "MANAGER" }, {}],
+    ["a reactivate", { active: true }, { active: false }],
+  ])("%s makes the old cookie get 401 UNAUTHENTICATED", async (_label, body, setup) => {
+    const { cookie } = await signedInAdmin();
+    const member = await createStaffUser();
+    const memberCookie = await loginAs(app, member);
+    // An inactive member cannot sign in, so make them inactive after the cookie exists.
+    if ("active" in setup) await prisma.user.update({ where: { id: member.id }, data: setup });
+
+    expect((await patch(cookie, member.id, body)).status).toBe(200);
+
+    const res = await me(memberCookie);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+    expect(sessionCookie(res)).toMatch(/^kanung_session=;/);
+  });
+
+  it("a deactivate ends the sessions, and the old cookie still says ACCOUNT_DISABLED", async () => {
+    const { cookie } = await signedInAdmin();
+    const member = await createStaffUser();
+    const memberCookie = await loginAs(app, member);
+
+    expect((await patch(cookie, member.id, { active: false })).status).toBe(200);
+
+    expect((await prisma.user.findUnique({ where: { id: member.id } }))?.sessionVersion).toBe(1);
+    const res = await me(memberCookie);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("ACCOUNT_DISABLED");
+  });
+
+  it("a cookie copied before deactivate and reactivate gets 401 afterwards (m-1)", async () => {
+    const { cookie } = await signedInAdmin();
+    const member = await createStaffUser();
+    const copy = await loginAs(app, member);
+
+    expect((await patch(cookie, member.id, { active: false })).status).toBe(200);
+    expect((await patch(cookie, member.id, { active: true })).status).toBe(200);
+
+    const res = await me(copy);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("a no-op PATCH keeps the session", async () => {
+    const { cookie } = await signedInAdmin();
+    const member = await createStaffUser({ role: "CASHIER" });
+    const memberCookie = await loginAs(app, member);
+
+    expect((await patch(cookie, member.id, { role: "CASHIER", active: true })).status).toBe(200);
+
+    expect((await me(memberCookie)).status).toBe(200);
+    expect((await prisma.user.findUnique({ where: { id: member.id } }))?.sessionVersion).toBe(0);
+  });
+
+  it("a refused change (LAST_ADMIN) keeps the session", async () => {
+    const { admin, cookie } = await signedInAdmin();
+
+    expect((await patch(cookie, admin.id, { role: "MANAGER" })).status).toBe(409);
+
+    expect((await me(cookie)).status).toBe(200);
   });
 });
 

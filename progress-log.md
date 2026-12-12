@@ -406,6 +406,12 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Old cookies without the number are refused, so everyone signs in once more after this update.
   - Checks: typecheck and lint pass, 167 tests pass (10 new).
   - **App run:** the running app picked up the change. `/api/health` returns 200, sign-out returns 204, and a fake cookie gets 401 "please sign in".
+- **1b `dev`, task 3 of 11: staff changes end that person's sessions** (backend agent, tests first; I re-ran the checks).
+  - When the ADMIN changes someone's role, deactivates them or reactivates them, that person's old login cookies stop working.
+  - This closes the review finding that a reactivated account brought old cookies back to life.
+  - Saving without a real change, or a change refused because it would remove the last admin, keeps their session.
+  - An admin who changes their own role is signed out and signs in again with the new role. The design accepts this.
+  - Checks: typecheck and lint pass, 173 tests pass (6 new). The test with two admins demoted at once passed 3 extra runs. The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

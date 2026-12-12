@@ -79,7 +79,11 @@ export async function createUser(data: Prisma.UserCreateInput): Promise<PublicUs
   }
 }
 
-export function updateUser(db: Db, id: string, data: { role?: Role; active?: boolean }) {
+export function updateUser(
+  db: Db,
+  id: string,
+  data: { role?: Role; active?: boolean; sessionVersion?: { increment: 1 } },
+) {
   return db.user.update({ where: { id }, data, select: publicUserSelect });
 }
 

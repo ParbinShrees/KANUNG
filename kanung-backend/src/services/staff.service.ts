@@ -49,6 +49,7 @@ export function updateStaff(id: string, change: { role?: Role; active?: boolean 
       throw new AppError(409, "LAST_ADMIN", "At least one active administrator is required.");
     }
     // Only the sent fields, so a concurrent edit of the other field is not undone (m-2).
-    return updateUser(db, id, change);
+    // A real change ends the member's sessions (L-3).
+    return updateUser(db, id, { ...change, sessionVersion: { increment: 1 } });
   });
 }
