@@ -6,16 +6,22 @@ import { apiRouter } from "./routes/index.js";
 export interface AppOptions {
   clientUrl: string;
   pingDatabase: () => Promise<void>;
+  jwtSecret: string;
+  /** Secure session cookie; true in production. */
+  secureCookie?: boolean;
+  /** Express "trust proxy": false, true or a hop count, so req.ip is the client's IP behind a proxy. */
+  trustProxy?: boolean | number;
 }
 
 // Builds the Express app without starting it, so tests can run it directly.
-export function createApp({ clientUrl, pingDatabase }: AppOptions) {
+export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = false, trustProxy = false }: AppOptions) {
   const app = express();
+  app.set("trust proxy", trustProxy);
 
   app.use(cors({ origin: clientUrl, credentials: true }));
   app.use(express.json());
 
-  app.use("/api", apiRouter({ pingDatabase }));
+  app.use("/api", apiRouter({ pingDatabase, jwtSecret, secureCookie }));
 
   app.use(notFound);
   app.use(errorHandler);

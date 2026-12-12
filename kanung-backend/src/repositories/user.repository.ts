@@ -34,6 +34,9 @@ export async function findUserById(db: Db, id: string): Promise<PublicUser | nul
   }
 }
 
+/** The user behind a session, read on every protected request. */
+export const findSessionUser = (id: string) => findUserById(prisma, id);
+
 export function listUsers(): Promise<PublicUser[]> {
   return prisma.user.findMany({ select: publicUserSelect, orderBy: { createdAt: "asc" } });
 }

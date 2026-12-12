@@ -9,6 +9,7 @@ import { validate } from "../src/middleware/validate.js";
 import { StockError, type StockErrorCode } from "../src/services/stock.service.js";
 
 const clientUrl = "http://localhost:5173";
+const jwtSecret = "test-only-secret-that-is-at-least-32-chars";
 
 // A test-only app: one route that throws the given error, then the real handlers.
 function appThrowing(err: unknown) {
@@ -69,14 +70,14 @@ describe("error format", () => {
   });
 
   it("returns 404 NOT_FOUND for an unknown route", async () => {
-    const res = await request(createApp({ clientUrl, pingDatabase: async () => {} })).get("/api/nope");
+    const res = await request(createApp({ clientUrl, jwtSecret, pingDatabase: async () => {} })).get("/api/nope");
 
     expect(res.status).toBe(404);
     expect(res.body.error).toMatchObject({ code: "NOT_FOUND", details: null });
   });
 
   it("returns 400 VALIDATION_ERROR for malformed JSON", async () => {
-    const res = await request(createApp({ clientUrl, pingDatabase: async () => {} }))
+    const res = await request(createApp({ clientUrl, jwtSecret, pingDatabase: async () => {} }))
       .post("/api/health")
       .set("Content-Type", "application/json")
       .send("{not json");

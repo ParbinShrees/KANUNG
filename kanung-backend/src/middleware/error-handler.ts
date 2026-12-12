@@ -23,7 +23,10 @@ export function notFound(_req: Request, res: Response) {
 }
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
-  if (err instanceof AppError) return sendError(res, err.status, err.code, err.message, err.details);
+  if (err instanceof AppError) {
+    if (err.code === "RATE_LIMITED") res.set("Retry-After", String((err.details as { retryAfterSeconds: number }).retryAfterSeconds));
+    return sendError(res, err.status, err.code, err.message, err.details);
+  }
   if (err instanceof StockError) {
     return sendError(res, stockErrorStatus[err.code], err.code, err.message, err.details ?? null);
   }

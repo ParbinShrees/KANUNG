@@ -237,6 +237,25 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - Checks: typecheck and lint pass, and 59 backend tests pass (7 new). One new test checks that an account stored without the field reads as active after the backfill; I broke the backfill on purpose and it failed.
   - **Your database:** stopped the dev servers (they lock the Prisma engine file) and ran `npm run db:push`. The admin account now has `active: true`. Products 6, variants 26, movements 24, users 1: nothing else changed. After pulling on another machine, run `npm run db:push` once.
   - **App run:** restarted `npm run dev`. `/api/health` 200 with `database: connected`, and `/`, `/admin` and `/admin/pos` return 200. It is running.
+- **Boss `dev`, task 3 of 7: sign in, sign out and role checks** (backend agent; I reviewed the security code and re-ran the checks).
+  - New endpoints:
+    - `POST /api/auth/login` signs in and sets a `kanung_session` cookie for 8 hours. Page scripts cannot read the cookie, and it is sent only over HTTPS when the site is live.
+    - `POST /api/auth/logout` signs out. It is safe to call twice.
+    - `GET /api/auth/me` returns the signed-in staff member and the areas their role may use.
+  - Wrong passwords and unknown emails get the same answer in the same time, so nobody can find out which emails have accounts.
+  - After 5 failed tries in one minute, the same email from the same computer is blocked until the minute is up. The answer says how many seconds to wait.
+  - Every protected request reads the account again. A deactivated or changed account is stopped or limited at once. An expired, changed or forged cookie gets "please sign in".
+  - One table on the server lists which roles may use each area: `requireRole(...)` checks it, and the menu will use it.
+  - New library `jose` (6.3.1) signs the login tokens. It adds no new security warnings: `npm audit --omit=dev` still shows only the 4 known Prisma ones.
+  - New settings in `.env.example`: `NODE_ENV=development` and `TRUST_PROXY=false` (set this on the hosting, see the architecture). `JWT_SECRET` must be at least 32 characters. Yours has 43 (I checked the length only), so your `.env` needs no change. The two new settings have safe defaults when they are missing.
+  - Tests: 111 pass (52 new). They cover every login and session scenario in the PRD and the full role table: each role is checked as allowed and as refused for every area.
+  - Checks: typecheck, lint and the build pass.
+  - **App run:** restarted `npm run dev`. Results:
+    - `/api/health` returns 200.
+    - `/api/auth/me` without a cookie returns 401 `UNAUTHENTICATED`.
+    - A wrong login returns 401 `INVALID_CREDENTIALS`, and a login with bad input returns 400 with the field list.
+    - Logout returns 204, and all three pages return 200.
+    - I could not sign in as your admin, because I do not use your password. A test proves that the seed admin can sign in.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 
