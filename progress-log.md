@@ -4,6 +4,7 @@
 
 - **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
 - Commit and push only when the owner asks for it.
+- **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
 
 ## Project goal
 
@@ -29,20 +30,39 @@ Both parts share the same product data, so a stock change in the back office is 
 
 - [x] Git repository created and pushed to `https://github.com/ParbinShrees/KANUNG` (branch `main`).
 - [x] Progress log written (this file).
-- [ ] Decide the tech stack.
+- [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
 - [ ] Set up the project structure.
-- [ ] Storefront: product listing, product detail, cart, checkout.
-- [ ] Admin: staff login, product CRUD, stock tracking, stock movements.
+- [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
+- [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
+- [ ] Admin: bank-transfer payment verification by cashier.
+- [ ] In-store point of sale (separate transaction type).
+- [ ] Admin: editable layout, theme, colors and scheduled occasion themes.
 - [ ] Admin: orders management and reports.
 - [ ] Testing and deployment.
+- [ ] Later: move database from MongoDB to MySQL on the web hosting.
 - [ ] Customer review and handover.
+
+## Decisions (made by the owner, 2026-12-12)
+
+- **Tech stack:** React (frontend) and Node.js (backend). Database is MongoDB for now; later it moves to MySQL on the customer's web hosting.
+- **Checkout payment methods (online):** Cash on Delivery (COD) and Bank Transfer. A bank-transfer order is not complete until a cashier verifies the payment and approves it.
+- **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
+- **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
+- **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
 
 ## Open decisions
 
-- Tech stack (framework, database, hosting).
-- Payment provider for checkout.
-- Product photo storage.
-- Whether stock is tracked per size and color variant (recommended) or per product only.
+- Product photo storage (Cloudinary, or the web hosting's file storage).
+- Whether the customer's web hosting can run Node.js (affects the later MySQL move and deployment).
+- In-store payment methods to support besides cash (card machine, eSewa/Khalti/QR).
+
+## Questions and answers
+
+Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
+
+- [OPEN] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)?
+- [OPEN] 2026-12-12: Can the customer's web hosting run Node.js apps? (Affects deployment and the later MySQL move.)
+- [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)?
 
 ## Log
 
@@ -51,3 +71,158 @@ Both parts share the same product data, so a stock change in the back office is 
 - Defined the project scope: a public clothing storefront and a staff-only inventory management area in the same website.
 - Created this progress log to track work.
 - Removed the Claude co-author trailer from the two existing commits (rewrote `main` history and force-pushed with lease). Added the "No AI attribution" working rule above.
+- Owner decided the tech stack and added requirements: COD and bank-transfer checkout with cashier verification, separate in-store transaction type, a product-adding workflow, handling products with the same name, and admin-editable layout and occasion themes. Rewrote the next-tasks section below to match.
+- Owner set the folder structure (`kanung-backend/`, `kanung-frontend/`, root `package.json`, `README.md`, `SETUP_GUIDE.md`) and chose MongoDB Compass for local development. Added both to Task 1.
+- Added the working rule that all answers and questions go in this log instead of the VS Code chat, and a "Questions and answers" section.
+
+## Suggested improvements / next tasks
+
+Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit and push only when the owner asks).
+
+### Task 1: Scaffold the project (React + Node.js + MongoDB)
+**Folder structure (required by the owner).** Two app folders at the repository root, with shared files next to them:
+
+```
+KANUNG/
+├── kanung-backend/      # Node.js + Express API (TypeScript)
+├── kanung-frontend/     # React app (Vite + TypeScript)
+├── .gitignore
+├── README.md
+├── SETUP_GUIDE.md
+├── package.json         # root: npm workspaces + scripts that run both apps
+└── package-lock.json
+```
+
+- `kanung-backend/`: Express API with `src/routes/`, `src/controllers/`, `src/services/` (business logic such as stock), `src/repositories/` (all database access), `src/models/`, `src/middleware/` (auth, roles, validation), `src/config/`, `tests/`, its own `package.json` and `.env.example`.
+- `kanung-frontend/`: React with Vite, TypeScript, React Router and Tailwind CSS. Routes: public storefront at `/`, back office at `/admin`, in-store point of sale at `/admin/pos`. Its own `package.json` and `.env.example` (`VITE_API_URL`).
+- Root `package.json` uses npm workspaces (`kanung-backend`, `kanung-frontend`) with scripts such as `npm run dev` (starts both, for example with `concurrently`), `npm run build`, `npm run test`, `npm run lint`. One `package-lock.json` at the root.
+- `.gitignore` covers `node_modules/`, `dist/`, `build/`, `.env`, logs, and coverage output.
+- `README.md`: what the project is, the folder structure, how to run, and the scripts.
+
+**Database for local development: MongoDB with MongoDB Compass.** The owner already has MongoDB Compass installed.
+- Local connection string: `mongodb://localhost:27017/kanung` (set as `DATABASE_URL` in `kanung-backend/.env`, and listed in `kanung-backend/.env.example`).
+- Note: Compass is only the viewer. The MongoDB Community Server must also be installed and running on the machine (on Windows it usually runs as the "MongoDB" service). The setup guide must cover checking this.
+- Stock updates use transactions (Task 3), which need MongoDB to run as a replica set. For local development, configure a single-node replica set (`replication: replSetName: rs0` in `mongod.cfg`, restart the service, run `rs.initiate()` once in the Compass shell) and use `mongodb://localhost:27017/kanung?replicaSet=rs0`.
+
+**`SETUP_GUIDE.md` (fresh laptop setup guide)** must explain, step by step for Windows:
+1. Install Node.js (LTS) and Git; clone the repository.
+2. Install MongoDB Community Server (if not already installed) and check the service is running.
+3. Open MongoDB Compass, connect to `mongodb://localhost:27017`, and create (or let the app create) the `kanung` database.
+4. Enable the single-node replica set as described above, and reconnect Compass with `?replicaSet=rs0`.
+5. Copy `.env.example` to `.env` in both app folders and fill in the values.
+6. `npm install` at the root, run the seed script, then `npm run dev`.
+7. How to view the data in Compass (collections such as `products`, `variants`, `orders`, `stockmovements`, `themes`), and how to reset the database by re-running the seed.
+
+**Keep the later move to MySQL easy from day one:**
+- All database calls live in `kanung-backend/src/repositories/`; routes and services never call the database driver directly.
+- Recommended ORM: Prisma, because it supports both MongoDB and MySQL, so the switch is mostly a schema and migration change. If Mongoose is used instead, keep it strictly inside the repositories.
+- Keep the data relational in shape (separate collections that reference each other by id) and avoid MongoDB-only features with no MySQL equivalent.
+
+Other environment variables for `.env.example`: `JWT_SECRET`, `CLIENT_URL`, photo storage keys, bank account details shown at checkout.
+
+Done when `npm run dev` at the root starts both apps, the frontend shows a placeholder storefront and admin page, `GET /api/health` reports the database as connected, the `kanung` database is visible in Compass, and lint passes.
+
+### Task 2: Data model
+Collections (tables later in MySQL), at least:
+- `Category` (id, name, slug, parentId optional).
+- `Product` (id, **productCode unique**, name, slug unique, brand, categoryId, description, gender/target, material, basePrice, status `DRAFT | ACTIVE | ARCHIVED`, timestamps).
+- `ProductImage` (id, productId, url, alt, sortOrder).
+- `Variant` (id, productId, size, color, **sku unique**, **barcode unique optional**, price override optional, costPrice, stockQuantity, lowStockThreshold).
+- `StockMovement` (id, variantId, type `IN | OUT | ADJUSTMENT`, reason `PURCHASE | DELIVERY | SALE | DAMAGE | RETURN | CORRECTION | OPENING`, quantity, note, userId, refOrderId optional, createdAt). Stock changes always go through a movement so there is an audit trail.
+- `Order` (id, orderNumber unique, **channel `ONLINE | IN_STORE`**, customer name/phone/email, shipping address (online only), **paymentMethod `COD | BANK_TRANSFER | CASH | CARD | WALLET`**, **paymentStatus `UNPAID | AWAITING_VERIFICATION | VERIFIED | REJECTED | PAID`**, **orderStatus `PENDING | CONFIRMED | SHIPPED | DELIVERED | COMPLETED | CANCELLED | RETURNED`**, subtotal, discount, total, cashierId optional, timestamps).
+- `OrderItem` (orderId, variantId, productName snapshot, productCode snapshot, sku snapshot, size, color, quantity, unitPrice snapshot).
+- `PaymentProof` (id, orderId, imageUrl, bankReference, amount, uploadedAt, verifiedBy, verifiedAt, rejectionReason).
+- `User` (staff: id, name, email unique, passwordHash, role `ADMIN | MANAGER | CASHIER | STAFF`).
+- `Theme` and `SiteSettings` (see Task 10).
+- Seed script with sample categories, products, variants, one admin user (password read from an env var, never hard-coded), and one default theme.
+
+### Task 3: Stock service (shared business logic)
+- `kanung-backend/src/services/stock.ts` with `recordStockIn`, `recordStockOut`, `adjustStock`, each writing a `StockMovement` and updating `Variant.stockQuantity` in one transaction (MongoDB needs a replica set for transactions; see the local replica set setup in Task 1).
+- Never let stock go below zero; return a clear error.
+- **Stock reservation rule:** an online order reserves its items when it is placed, so two customers cannot buy the last item. Reserved stock is released if the order is cancelled, the bank transfer is rejected, or the order is not paid within a set time (for example 48 hours, configurable in settings).
+- Helpers `isLowStock` and `isOutOfStock`.
+- Unit tests (Vitest or Jest) for every function, including "not enough stock" and two simultaneous sales of the last item.
+
+### Task 4: Adding products (the workflow staff use)
+The owner asked how staff add products in the first place. Build this as a clear, guided flow:
+- **Step-by-step "Add product" form** in the admin: (1) basic info (name, category, brand, description, material), (2) photos (drag and drop, reorder, pick the main photo), (3) variants (pick sizes and colors, the system builds the size × color grid), (4) price and cost per variant, (5) opening stock per variant (saved as `StockMovement` with reason `OPENING`), (6) review and publish.
+- Products can be saved as `DRAFT` and published later; only `ACTIVE` products show on the storefront.
+- **Automatic codes:** the system generates the `productCode` (for example `KAN-000123`) and each variant `sku` (for example `KAN-000123-M-BLK`). Staff can override them, but they must stay unique.
+- **Barcode labels:** print a barcode/QR label per variant (from the SKU) to stick on the item, so the cashier can scan it at the counter.
+- **Duplicate a product** to quickly add a similar item (same details, new colors or sizes).
+- **Bulk import** from a CSV/Excel template for the first big upload of the store's existing stock, with a preview screen that shows errors (missing price, duplicate SKU) before anything is saved.
+- Image upload goes to the chosen photo storage (Cloudinary or the hosting's file storage); only the URL is saved in the database.
+
+### Task 5: Telling apart products with the same name
+Several products can have the same name (for example two different "Black T-Shirt" items from different suppliers or with different fabric). Handle it like this:
+- Every product has a unique `productCode`, and every variant has a unique `sku` (and optional barcode). The code, never the name, is what identifies an item in the cart, orders, stock and reports.
+- When staff add a product whose name already exists, show a warning with the existing matches (photo, code, price, brand) and ask "Is this a new product or a new variant of an existing one?".
+- Product slugs in URLs are made unique automatically (`black-t-shirt`, `black-t-shirt-2`).
+- Everywhere a product is picked (admin search, POS, order lines, stock screens) show photo, name, product code, brand, size, color, and price together, so staff never pick by name alone.
+- In the POS and admin, search works by name, product code, SKU, or barcode scan.
+- On the storefront, products with the same name are shown with their photo, brand, and price so customers can tell them apart.
+
+### Task 6: Storefront: listing and product detail
+- `/` and `/products`: product grid with image, name, price, and an "Out of stock" badge. Filter by category, size, color, price; sort by price and newest; search box.
+- `/products/:slug`: photo gallery, description, price, size and color selectors. Disable variants with zero stock and show "Only N left" below the low-stock threshold.
+- Read stock live from the API so back-office changes show immediately, as the project goal requires.
+- Mobile-first responsive layout; colors, fonts, and homepage sections come from the active theme (Task 10), not hard-coded.
+
+### Task 7: Online cart and checkout (COD and bank transfer)
+- Cart stored client-side (localStorage) keyed by variant SKU, with a cart page to change quantity and remove items.
+- Checkout asks for name, phone, email (optional), delivery address, and **payment method: Cash on Delivery or Bank Transfer**. No card gateway for now.
+- On submit, the server re-checks stock, reserves it (Task 3), and creates the order.
+- **Cash on Delivery:** order is created as `PENDING` / `UNPAID`. Staff confirm it (often by phone), ship it, and when the cash is collected they mark it `PAID` and `COMPLETED`. Stock is taken out (reason `SALE`) when the order is confirmed.
+- **Bank Transfer:** after placing the order the customer sees the store's bank details (from settings) and the order number to use as the reference, then uploads a screenshot/receipt of the transfer and enters the transaction reference. The order stays `PENDING` with payment `AWAITING_VERIFICATION`. **The order is not complete until a cashier verifies it** (Task 9). If the customer does not upload proof within the time limit, the order is cancelled and the reserved stock released.
+- Order confirmation page and an order-tracking page (by order number + phone) that shows the current status, for example "Waiting for payment verification".
+- Notifications (email or SMS) on order placed, payment verified, and shipped are nice-to-haves for this task.
+
+### Task 8: In-store sales (point of sale for walk-in customers)
+Customers who come to the shop and buy are recorded as their own transaction type:
+- `/admin/pos` screen for cashiers: scan a barcode or search by name/code/SKU, add items, change quantity, apply a discount (with permission), and take payment.
+- Orders created here have `channel = IN_STORE`, no delivery address, and payment methods `CASH`, `CARD`, `WALLET` (eSewa/Khalti/QR) or `BANK_TRANSFER`. Customer name and phone are optional.
+- The sale completes immediately (`PAID` / `COMPLETED`) and stock goes out at once with reason `SALE`.
+- Print or show a receipt (shop name and logo from settings, items with product code, total, payment method, cashier name).
+- Returns and exchanges at the counter put items back in stock (reason `RETURN`) and are linked to the original receipt.
+- Reports (Task 11) can show online and in-store sales separately and together. A daily "cash drawer" summary per cashier is a nice-to-have.
+
+### Task 9: Admin: staff login, roles, and payment verification
+- `/admin/login` with email + password; passwords hashed with bcrypt or argon2; JWT in an httpOnly cookie.
+- Middleware that protects every admin page and admin API route. Roles: `ADMIN` (everything, including settings and themes), `MANAGER` (products, stock, orders, reports), `CASHIER` (POS and payment verification), `STAFF` (stock in/out only). Rate-limit the login route.
+- **Payment verification queue** for cashiers: a list of bank-transfer orders `AWAITING_VERIFICATION`, showing the uploaded proof, reference, amount, and order total. The cashier checks the bank account, then clicks **Approve** (payment `VERIFIED`, order `CONFIRMED`, stock goes out) or **Reject** with a reason (customer is told, stock released). Record who verified and when.
+
+### Task 10: Admin-editable layout, theme, and custom themes (no code changes)
+The admin must be able to change how the store looks without touching the program:
+- **Theme settings stored in the database**, edited at `/admin/appearance`: primary/secondary/accent colors, background color, text and heading colors, button colors, fonts, logo, favicon, banner images, and announcement bar text.
+- The React app loads the active theme from the API and applies it with CSS variables, so a change shows on the site right away without a rebuild or redeploy.
+- **Layout editor for the homepage and key pages:** the page is a list of sections (hero banner, featured products, category grid, new arrivals, promo banner, text block, testimonials) that the admin can add, remove, reorder, and edit (text, images, which products/categories to show). Store the layout as data, not code.
+- **Editable text content:** store name, contact details, footer text, about page, shipping and return policy, bank details shown at checkout.
+- **Custom themes for days, occasions, and seasons:** the admin can create and save many themes (for example "Dashain", "Tihar", "Christmas", "Summer Sale", "Winter"), each with its own colors, banners, and layout. Each theme can be activated manually or **scheduled with a start and end date**, and the site switches automatically and returns to the default theme afterwards.
+- **Live preview** before publishing, and a "reset to default" button so a bad change can be undone. Keep a version history of theme changes.
+- Check color contrast in the editor and warn if text would be hard to read.
+
+### Task 11: Admin: orders and reports
+- Orders list with filters by channel (online / in-store), status, payment method, and date; order detail page with status updates and history. Cancelling or returning a paid order offers to put the items back in stock.
+- Reports: sales per day/week/month, split by online vs in-store and by payment method; top-selling products (by product code, so same-name items are not merged); current stock value at cost; low-stock and out-of-stock report; pending bank-transfer verifications. CSV/Excel export.
+- Low-stock and out-of-stock list on the admin dashboard.
+
+### Task 12: Quality, testing, and deployment
+- Input validation with Zod on every form and API route; file upload limits and type checks for payment proofs and product photos.
+- End-to-end tests (Playwright) for: browse → cart → COD checkout; bank-transfer checkout → upload proof → cashier approves → order confirmed; POS sale reduces stock; admin changes theme → storefront shows new colors; same-name products stay separate in cart and stock.
+- GitHub Actions workflow that runs lint, type check, unit tests, and e2e tests on every push and pull request.
+- Deploy: for now Node.js API + MongoDB Atlas on a host that supports Node (or the customer's web hosting if it supports Node.js); React build served as static files.
+- Basic SEO (page titles, meta descriptions, Open Graph images) and an accessibility pass.
+
+### Task 13: Later: move from MongoDB to MySQL on the web hosting
+- Confirm the customer's web hosting supports Node.js apps (many shared hosts only run PHP; if not, keep the Node API on a separate Node host and use the hosting's MySQL remotely, or pick a VPS).
+- Switch the Prisma datasource (or write the MySQL repositories), create the MySQL schema and migrations, and write a one-off script to copy all data (products, variants, stock movements, orders, users, themes) from MongoDB to MySQL, then compare counts and stock totals.
+- Run the full test suite against MySQL before switching production.
+
+### Task 14: Handover
+- Short admin user guide: adding products and bulk import, printing labels, recording stock, POS sales, verifying bank transfers, changing the theme and scheduling occasion themes.
+- Backup plan for the database and a list of accounts the customer will own (domain, hosting, database, photo storage).
+- Customer review session; record feedback as new tasks in this log.
+
+### Housekeeping for this log
+- Keep the Status checklist in step with these tasks.
+- Add a dated entry under "Log" at the end of every working session.
