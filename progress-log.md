@@ -81,6 +81,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
+- Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
 
@@ -105,6 +106,12 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Also fixed: the admin category list showed "T-Shirts" twice; it now reads "Men › T-Shirts" and "Kids › T-Shirts".
   - Skipped: "Add to cart" (step 6), size/colour/price filters and sorting, theme loaded from the database (step 8).
   - Checked: 230 tests pass (2 new), browser smoke test passes; looked at every page on desktop and phone; `/unslop` centred the cloth pile, let product names wrap on phones and removed repeated labels.
+- **Step 4 done: Stock screen at http://localhost:5173/admin/stock** (menu "Stock", for admins, managers and staff), plus **Low stock on the dashboard** (http://localhost:5173/admin).
+  - Search by product name, code or SKU, pick the item, then "Stock in" (delivery, purchase, customer return) or "Stock out" (damaged) with a quantity and an optional note.
+  - Taking out more than is free is refused ("Only 5 can be taken out."). Every change is saved as a movement with who did it.
+  - History below: recent changes, or the chosen item's own history. The dashboard lists items at or below their low-stock level, each with a "Record stock" link.
+  - Skipped: stock counts and corrections (adjustments) for managers, editing the low-stock level, filters on history.
+  - Checked: 233 tests pass (3 new); clicked through once on a throwaway copy; `/unslop` found nothing to change.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

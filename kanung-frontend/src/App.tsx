@@ -10,6 +10,7 @@ import ComingSoonPage from "./pages/ComingSoonPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
 import ProductsPage from "./pages/ProductsPage.tsx";
 import ProductFormPage from "./pages/ProductFormPage.tsx";
+import StockPage from "./pages/StockPage.tsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import RequireArea from "./auth/RequireArea.tsx";
@@ -18,7 +19,6 @@ import type { Area } from "./auth/menu.ts";
 
 // Pages whose task is not built yet: [path, area, title].
 const COMING_SOON: [string, Area, string][] = [
-  ["stock", "stockMove", "Stock"],
   ["orders", "orders", "Orders"],
   ["reports", "reports", "Reports"],
   ["payments", "payments", "Payments"],
@@ -61,6 +61,7 @@ export default function App() {
           ].map(([path, page]) => (
             <Route key={path as string} path={path as string} element={<RequireArea area="products">{page}</RequireArea>} />
           ))}
+          <Route path="stock" element={<RequireArea area="stockMove"><StockPage /></RequireArea>} />
           {COMING_SOON.map(([path, area, title]) => (
             <Route
               key={path}
