@@ -425,6 +425,13 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - The owner's current admin account is not affected (its flag is off). Re-seeding would turn it on.
   - Gap until task 9: someone added on the Staff page today can sign in but sees errors, because the change-password screen does not exist yet.
   - Checks: typecheck and lint pass, 197 tests pass (2 new, 2 updated). The running app answers `/api/health` with 200.
+- **1b `dev`, task 6 of 11: an admin can set a new password for a staff member** (backend agent, tests first; I re-ran the checks and read the diff).
+  - New route `PUT /api/staff/:id/password`, for admins only. The new password follows the same rules (8 to 128 characters, not a common password).
+  - It signs the member out everywhere, and at their next sign-in they must choose their own password. The old password stops working.
+  - An admin cannot use it on their own account ("Use Change my password for your own account."). Changing your own password needs the current one (task 7).
+  - Unknown staff gives "Staff member not found."
+  - The Staff page gets the button in task 9.
+  - Checks: typecheck and lint pass, 209 tests pass (12 new). The running app answers `/api/health` with 200.
 
 ## Next steps (updated after staff login, 2026-12-12)
 

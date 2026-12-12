@@ -1,5 +1,6 @@
 import type { Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
 import { inTransaction } from "../repositories/transaction.js";
 import {
@@ -8,6 +9,7 @@ import {
   findUserForLogin,
   listUsers,
   lockActiveAdmins,
+  setPassword,
   updateUser,
   type PublicUser,
 } from "../repositories/user.repository.js";
@@ -28,6 +30,17 @@ export async function createStaff(data: { name: string; email: string; password:
   });
   // The unique index catches a request that added the same email in the meantime.
   if (!user) throw emailTaken();
+  return user;
+}
+
+/**
+ * Sets another member's password (L-4): ends their sessions and makes them choose their own.
+ * Your own account needs the current password, so it goes through change-password instead.
+ */
+export async function setStaffPassword(actorId: string, id: string, password: string): Promise<PublicUser> {
+  if (id === actorId) throw new AppError(403, "FORBIDDEN", "Use Change my password for your own account.");
+  if (!(await findUserById(prisma, id))) throw new AppError(404, "NOT_FOUND", "Staff member not found.");
+  const { user } = await setPassword(id, await bcrypt.hash(password, 12), { mustChangePassword: true });
   return user;
 }
 

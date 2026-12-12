@@ -433,3 +433,86 @@ describe("R-14 GET routes change nothing", () => {
     expect(await prisma.user.findMany({ orderBy: { id: "asc" } })).toEqual(before);
   });
 });
+
+describe("L-4 admin sets a new password", () => {
+  const putPassword = (cookie: string, id: string, body: object) =>
+    request(app).put(`/api/staff/${id}/password`).set("Cookie", cookie).send(body);
+  const signIn = (email: string, password: string) => request(app).post("/api/auth/login").send({ email, password });
+
+  it("resets a cashier: old cookie 401, new password signs in pending, old password fails", async () => {
+    const { cookie } = await signedInAdmin();
+    const cashier = await createStaffUser({ role: "CASHIER" });
+    const cashierCookie = await loginAs(app, cashier);
+
+    const res = await putPassword(cookie, cashier.id, { password: "river-stone-42" });
+
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body).sort()).toEqual(STAFF_KEYS);
+    expect(res.body).toMatchObject({ id: cashier.id, role: "CASHIER", active: true, mustChangePassword: true });
+    expect(JSON.stringify(res.body)).not.toContain("river-stone-42");
+    expectApiConventions(res.body);
+
+    const old = await request(app).get("/api/auth/me").set("Cookie", cashierCookie);
+    expect(old.status).toBe(401);
+    expect(old.body.error.code).toBe("UNAUTHENTICATED");
+
+    const fresh = await signIn(cashier.email, "river-stone-42");
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.mustChangePassword).toBe(true);
+    expect((await signIn(cashier.email, cashier.password)).status).toBe(401);
+  });
+
+  it.each<Role>(["MANAGER", "CASHIER", "STAFF"])("a %s gets 403 FORBIDDEN and nothing changes", async (role) => {
+    const target = await createStaffUser();
+    const cookie = await loginAs(app, await createStaffUser({ role }));
+
+    const res = await putPassword(cookie, target.id, { password: "river-stone-42" });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("FORBIDDEN");
+    expect((await signIn(target.email, target.password)).status).toBe(200);
+  });
+
+  it("without a cookie gives 401", async () => {
+    const target = await createStaffUser();
+
+    expect((await request(app).put(`/api/staff/${target.id}/password`).send({ password: "river-stone-42" })).status).toBe(401);
+  });
+
+  it("refuses the admin's own id with 403 FORBIDDEN and keeps their session and password", async () => {
+    const { admin, cookie } = await signedInAdmin();
+
+    const res = await putPassword(cookie, admin.id, { password: "river-stone-42" });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatchObject({ code: "FORBIDDEN", message: "Use Change my password for your own account." });
+    expect((await request(app).get("/api/auth/me").set("Cookie", cookie)).status).toBe(200);
+    expect((await signIn(admin.email, admin.password)).status).toBe(200);
+  });
+
+  it.each(["000000000000000000000000", "not-an-id"])("gives 404 NOT_FOUND for unknown id %s", async (id) => {
+    const { cookie } = await signedInAdmin();
+
+    const res = await putPassword(cookie, id, { password: "river-stone-42" });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it.each([
+    ["a common password", { password: "Kanung@123" }],
+    ["a short password", { password: "short7!" }],
+    ["a password over 128 characters", { password: "x".repeat(129) }],
+    ["a missing password", {}],
+  ])("gives 400 VALIDATION_ERROR on password for %s and changes nothing", async (_label, body) => {
+    const { cookie } = await signedInAdmin();
+    const target = await createStaffUser();
+
+    const res = await putPassword(cookie, target.id, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.map((detail: { field: string }) => detail.field)).toEqual(["password"]);
+    expect((await signIn(target.email, target.password)).status).toBe(200);
+  });
+});
