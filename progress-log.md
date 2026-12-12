@@ -37,6 +37,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
 - [x] Set up the project structure (Task 1, 2026-12-12). Restored after an older copy of this log removed the tick.
 - [x] Data model and seed script (Task 2, 2026-12-12). Verified on a temporary replica set. On your MongoDB, `npm run db:push` and `npm run seed` run once the replica set is active (see open question).
+- [x] Stock service with reservations (Task 3, 2026-12-12). 38 tests pass locally and in CI.
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
 - [ ] Admin: bank-transfer payment verification by cashier.
@@ -153,6 +154,23 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Refactor:** `clearDatabase` moved to `prisma/clear.ts` and is shared by the seed and the tests. The seed is now a `seedDatabase()` function, and `npm run seed` works as before.
   - **Security audit:** adding the package showed 7 known vulnerabilities in dev-only tools. Upgraded **Vitest 3 → 5**, which removes the 2 critical and 1 moderate (all tests still pass). The 4 remaining "high" ones are in the Prisma CLI's config loader (`effect`, `deepmerge-ts`). The only fix is Prisma 7, which has no MongoDB support (see the Prisma answer above), so they stay for now. They affect only the `prisma` command used during development, not the running website.
 - **Next steps, item 4: GitHub Actions CI** (`.github/workflows/ci.yml`). On every push and pull request it runs `npm ci`, typecheck, lint, all tests (including the database tests, on their own in-memory MongoDB) and the build, on Ubuntu with Node 24. The MongoDB binary is cached between runs. The workflow can only read the repository (`permissions: contents: read`), and a newer push cancels an older run on the same branch. The result of the first run is recorded in the next entry.
+- **First CI run: passed** in 43 seconds (https://github.com/ParbinShrees/KANUNG/actions/runs/48974682339). The log shows all 18 tests ran on Linux, including the 5 database tests on their own in-memory MongoDB, and the build succeeded.
+- **Task 3 done: stock service** (`kanung-backend/src/services/stock.service.ts`; database access in `src/repositories/stock.repository.ts`). I named the file `stock.service.ts` rather than `stock.ts` to match the existing `health.service.ts`.
+  - `recordStockIn` (purchase, delivery, return, opening stock), `recordStockOut` (sale, damage) and `adjustStock` (signed correction after a stock check). Each one updates the variant and writes the `StockMovement` in **one transaction**, so either both are saved or neither is.
+  - **Stock never goes below zero.** Each change is a single conditional update, for example "take 1 only if at least 1 is available", so two requests cannot both take the last item. If MongoDB reports a conflict between two requests at the same moment, the loser is retried and then sees the other's change. Errors are clear and typed (`StockError` with codes `INVALID_QUANTITY`, `VARIANT_NOT_FOUND`, `INSUFFICIENT_STOCK`, `NO_ACTIVE_RESERVATION`; the "not enough stock" error says how many are available).
+  - **Reservations** for online orders:
+    - `reserveStock` holds stock when an order is placed: all lines or none. The hold expires after `reservationHours` from the store settings, or 48 hours if none are set.
+    - `releaseReservations` gives the stock back (cancelled order, rejected transfer). It is safe to call twice.
+    - `commitReservations` turns the hold into a `SALE` when the order is confirmed.
+    - `releaseExpiredReservations` releases every hold whose time ran out and returns those orders.
+    - Held stock cannot be sold in the shop or removed by an adjustment.
+  - **New fields:** `Variant.reservedQuantity` and `Variant.availableQuantity` (always stock minus reserved; what the storefront shows), plus a new `StockReservation` collection. Reserving and releasing do not change physical stock, so they write no movement. A committed sale does. Stock therefore still always equals the sum of the movements.
+  - `isLowStock` (some left, but at or below the threshold) and `isOutOfStock` (nothing available). Both use the available amount.
+  - **Your database:** ran `npm run db:push`, which added the `stockreservations` collection and gave the 26 existing variants the new fields (nothing reserved, available = stock) through a repeatable backfill in `prisma/indexes.ts`. Checked afterwards: all 26 consistent, and products, movements and users unchanged. No re-seed was needed.
+  - **Tests:** 16 new database tests and 4 unit tests (38 in total, all passing). They cover the "not enough stock" error, **two customers buying the last item at the same moment** (exactly one succeeds), **10 simultaneous sales against 3 in stock** (exactly 3 succeed), two orders reserving the last item at once, all-or-nothing reservations, expiry after `reservationHours`, release and commit, and "stock equals the sum of movements, available equals stock minus reserved" after every operation. I ran the stock tests 3 more times to check they are stable: all passed.
+  - **Left for Task 7:** a timer that calls `releaseExpiredReservations` and cancels those orders. It needs the order service, because releasing stock without cancelling the order would leave the order inconsistent. Also for Task 7: deciding whether an uploaded bank-transfer proof pauses the expiry while the cashier checks it.
+  - `SETUP_GUIDE.md` explains the three stock numbers and warns not to edit them by hand in Compass.
+  - VS Code may still show red errors in the new files until you run **"TypeScript: Restart TS Server"**. It is still using the old database client types. The real type check (`npm run typecheck`) passes.
 
 ## Next steps (updated after Task 2, 2026-12-12)
 

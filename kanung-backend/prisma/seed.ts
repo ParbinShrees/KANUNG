@@ -52,6 +52,7 @@ export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<
           create: variants.map(({ stock, ...variant }) => ({
             ...variant,
             stockQuantity: stock,
+            availableQuantity: stock, // nothing reserved yet
             // Opening stock goes through a movement, like every stock change.
             movements:
               stock > 0

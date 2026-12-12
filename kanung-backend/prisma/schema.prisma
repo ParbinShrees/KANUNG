@@ -82,25 +82,32 @@ model ProductImage {
 }
 
 model Variant {
-  id                String          @id @default(auto()) @map("_id") @db.ObjectId
-  productId         String          @db.ObjectId
-  product           Product         @relation(fields: [productId], references: [id])
+  id                String             @id @default(auto()) @map("_id") @db.ObjectId
+  productId         String             @db.ObjectId
+  product           Product            @relation(fields: [productId], references: [id])
   size              String
   color             String
-  sku               String          @unique
+  sku               String             @unique
   // Unique when present. MongoDB would treat every missing barcode as a duplicate
   // under @unique, so a partial unique index in prisma/indexes.ts enforces it.
   // shortcut: MongoDB-only index; on MySQL (Task 13) switch to @unique, which allows many NULLs.
   barcode           String?
   price             Int? // paisa; overrides Product.basePrice when set
   costPrice         Int // paisa
-  // Only changed together with a StockMovement, so the movements always add up to this value.
-  stockQuantity     Int             @default(0)
-  lowStockThreshold Int             @default(5)
+  // Physical stock in the shop. Only changed together with a StockMovement, so the
+  // movements always add up to this value.
+  stockQuantity     Int                @default(0)
+  // Held for online orders that are not paid yet (sum of ACTIVE StockReservations).
+  reservedQuantity  Int                @default(0)
+  // What customers can still buy: always stockQuantity - reservedQuantity. Kept as its own
+  // field so "take N only if N are available" is one atomic update (works on MySQL too).
+  availableQuantity Int                @default(0)
+  lowStockThreshold Int                @default(5)
   movements         StockMovement[]
+  reservations      StockReservation[]
   orderItems        OrderItem[]
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([productId, size, color])
   @@map("variants")
@@ -146,6 +153,31 @@ model StockMovement {
   @@map("stockmovements")
 }
 
+enum ReservationStatus {
+  ACTIVE // stock is held for the order
+  RELEASED // given back: order cancelled, transfer rejected, or not paid in time
+  CONSUMED // turned into a sale (stock went out with reason SALE)
+}
+
+// Stock held for one line of an online order between placing and paying. It does not
+// change physical stock, so it writes no StockMovement; consuming it does (SALE).
+model StockReservation {
+  id        String            @id @default(auto()) @map("_id") @db.ObjectId
+  variantId String            @db.ObjectId
+  variant   Variant           @relation(fields: [variantId], references: [id])
+  orderId   String            @db.ObjectId
+  order     Order             @relation(fields: [orderId], references: [id])
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+  endedAt   DateTime?
+
+  @@index([orderId, status])
+  @@index([status, expiresAt])
+  @@map("stockreservations")
+}
+
 // ---------- Orders ----------
 
 enum OrderChannel {
@@ -180,8 +212,8 @@ enum OrderStatus {
 }
 
 model Order {
-  id              String          @id @default(auto()) @map("_id") @db.ObjectId
-  orderNumber     String          @unique
+  id              String             @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber     String             @unique
   channel         OrderChannel
   // Optional for in-store sales; required for online orders (checked in the order service).
   customerName    String?
@@ -191,18 +223,19 @@ model Order {
   shippingAddress String?
   shippingCity    String?
   paymentMethod   PaymentMethod
-  paymentStatus   PaymentStatus   @default(UNPAID)
-  orderStatus     OrderStatus     @default(PENDING)
+  paymentStatus   PaymentStatus      @default(UNPAID)
+  orderStatus     OrderStatus        @default(PENDING)
   subtotal        Int // paisa
-  discount        Int             @default(0) // paisa
+  discount        Int                @default(0) // paisa
   total           Int // paisa
-  cashierId       String?         @db.ObjectId
-  cashier         User?           @relation("OrderCashier", fields: [cashierId], references: [id])
+  cashierId       String?            @db.ObjectId
+  cashier         User?              @relation("OrderCashier", fields: [cashierId], references: [id])
   items           OrderItem[]
   paymentProofs   PaymentProof[]
   stockMovements  StockMovement[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  reservations    StockReservation[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   @@index([channel, createdAt])
   @@index([paymentStatus])

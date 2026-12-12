@@ -2,8 +2,22 @@ import { PrismaClient } from "@prisma/client";
 import { config as loadEnv } from "dotenv";
 import { pathToFileURL } from "node:url";
 
-// Indexes that Prisma cannot express for MongoDB. Safe to run many times.
+// Indexes that Prisma cannot express for MongoDB, plus backfills for fields added
+// after data already existed. Safe to run many times.
 export async function ensureIndexes(prisma: PrismaClient): Promise<void> {
+  // Task 3 added reservedQuantity and availableQuantity to variants. Older variants get
+  // nothing reserved and everything available. Variants that have the fields are skipped.
+  await prisma.$runCommandRaw({
+    update: "variants",
+    updates: [
+      {
+        q: { availableQuantity: { $exists: false } },
+        u: [{ $set: { reservedQuantity: 0, availableQuantity: "$stockQuantity" } }],
+        multi: true,
+      },
+    ],
+  });
+
   await prisma.$runCommandRaw({
     createIndexes: "variants",
     indexes: [

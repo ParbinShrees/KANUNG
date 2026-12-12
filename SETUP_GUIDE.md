@@ -113,11 +113,18 @@ Open Compass, connect, and select the `kanung` database. The collections are lis
 
 - `products`, `variants`, `categories`, `productimages`: the clothing catalogue
 - `stockmovements`: every stock in, out, and adjustment, with who made it
+- `stockreservations`: stock held for online orders that are not paid yet
 - `orders`, `orderitems`, `paymentproofs`: online and in-store orders
 - `users`: staff accounts (passwords are stored as hashes only)
 - `themes`, `sitesettings`: appearance and store settings
 
-Prices are stored in paisa (Rs 999 is stored as `99900`). The stock of a variant (`stockQuantity`) always equals the sum of its `stockmovements`.
+Prices are stored in paisa (Rs 999 is stored as `99900`). Each variant has three stock numbers:
+
+- `stockQuantity`: items physically in the shop. It always equals the sum of the variant's `stockmovements`.
+- `reservedQuantity`: items held for online orders that are not paid yet.
+- `availableQuantity`: what customers can still buy, always `stockQuantity - reservedQuantity`.
+
+Change stock only through the app, never by editing these numbers in Compass, or they stop matching the movements.
 
 To reset the database to the sample data, run `npm run seed` again. Be careful: it deletes all current data first. It refuses to run when `NODE_ENV=production`.
 
