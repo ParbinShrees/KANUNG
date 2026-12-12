@@ -15,7 +15,8 @@
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push && tsx prisma/indexes.ts",
     "seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
@@ -32,6 +33,7 @@
     "@types/express": "^5.0.3",
     "@types/node": "^24.5.2",
     "@types/supertest": "^6.0.3",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.36.0",
     "mongodb-memory-server": "^12.0.0",
     "prisma": "6.19.3",

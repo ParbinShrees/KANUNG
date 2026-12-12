@@ -118,7 +118,7 @@ export default function StaffPage() {
                           value={member.role}
                           disabled={saving}
                           onChange={(e) => void update(member, { role: e.target.value as Role })}
-                          className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/20 disabled:opacity-50"
+                          className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900 disabled:opacity-50"
                         >
                           {ROLES.map((r) => (
                             <option key={r} value={r}>

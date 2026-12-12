@@ -67,6 +67,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
+- [OPEN] 2026-12-12: Boss's test gate also asks for an automated browser test (end-to-end) committed to the repository, so CI can repeat it. For staff login, QA clicked through every scenario in a real Chrome browser: 72 checks on a separate test copy of the app, with screenshots. That script is not part of the repository yet. A committed Playwright smoke test is already planned as Next steps item 7. **Do you accept item 7 as the place for it, rather than adding it to this feature now?** If yes, I record it as waived for staff login. If no, I add a Playwright test for login and the Staff page before you review.
 - [OPEN] 2026-12-12: Boss's code-quality gate requires "no known high-severity vulnerabilities". `npm audit` still reports the 4 known high-severity issues in the Prisma command-line tool (`effect`, `deepmerge-ts`). They were there before the login work. The website server does not run that code: it runs only during development, when `prisma generate` and `db:push` are used. The only fix is Prisma 7, which has no MongoDB support. Moving to MySQL (Task 13) makes that upgrade possible. **Do you accept this as a known risk until Task 13?** If yes, I record it as waived in `.boss/staff-login/verification.md`. Until you answer, the Boss `dev` stage is recorded as "not verified" because of this one item. Everything else in it passed.
 - [OPEN] 2026-12-12: Staff login choices (from `.boss/staff-login/prd.md`). None of these blocks the work. I build with the default after each question until you answer.
   - **Q-1:** is an 8-hour login session and a minimum password length of 8 characters (maximum 128) acceptable? Default: yes. After 8 hours staff sign in again.
@@ -322,6 +323,10 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
   - **Own role change:** after an admin changes their own role or status on the Staff page, the menu and access update at once.
   - Checks: typecheck, lint, 152 tests (4 new) and the build pass. The running app answers `/api/health` with 200.
   - Next: the Boss `qa` stage, which includes clicking through the pages in a real browser for each role.
+- **Test coverage measured, and a QA bug fixed** (found by the Boss QA run, recorded below):
+  - Added `@vitest/coverage-v8` 5.1.2, a development tool only, plus `npm run test:coverage -w kanung-backend`. Results for the backend code: lines 97%, statements 96%, branches 89%, functions 97%. Boss asks for at least 70%. The frontend still has no tests (architecture Risk 5).
+  - Fixed BUG-001 (P3): the focus ring on text fields was too faint to see. It is now a solid dark line, like the buttons have. QA checked it again in Chrome.
+  - Restarted `npm run dev`, because installing the tool needed the servers stopped. `/api/health` returns 200, and `/admin/login`, `/admin` and `/admin/staff` return 200. The app is running.
 
 ## Next steps (updated after Task 3, 2026-12-12)
 

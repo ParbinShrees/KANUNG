@@ -7,6 +7,13 @@ import { defineConfig } from "vitest/config";
 // `npm test` runs both. The owner's own database is never used.
 export default defineConfig({
   test: {
+    // `npm run test:coverage`: line coverage of the app code (src/) across both groups.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/server.ts"],
+      reporter: ["text-summary", "json-summary"],
+    },
     projects: [
       {
         extends: true,
