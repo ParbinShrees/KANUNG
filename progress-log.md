@@ -4,9 +4,11 @@
 
 - **No AI attribution.** Do not add Claude (or any AI tool) as a co-author or contributor in commit messages, pull request descriptions, or repository metadata. Commit messages contain only the project change description.
 - **Commit after every change.** Make a git commit after each change, including small ones (one logical change per commit). Use short, clear commit messages that describe the change, for example `Add product model`, `Fix stock check in checkout`, `Update progress log`. Commit the progress-log update together with the change it describes. Follow the "No AI attribution" rule above in every commit.
-- Push to GitHub only when the owner asks for it.
+- **Push after every commit as well.** The owner told Claude in VS Code to commit and push after every change, including small ones (owner's instruction, 2026-12-12, recorded in the Log under Task 1). An older copy of this log overwrote that rule; it is restored here.
 - **Run the app after every piece of progress.** Start it with `npm run dev`, check that the API (`/api/health`) and the pages respond, write the result in the Log, and leave it running so the owner can look at it. (Owner's standing instruction, 2026-12-12.)
 - **Answer and ask in this log, not in the chat.** Claude in VS Code (or any assistant working on this project) must write every answer, question, status update, and decision request in this progress log instead of the VS Code chat. Use the "Questions and answers" section below for questions (mark each one `OPEN` until the owner answers, then `ANSWERED` with the answer), and add a dated entry under "Log" for what was done. The chat reply should only say that the log was updated.
+- **Re-read this file from disk right before every edit.** Other sessions (the project planner and the owner) also edit this log. Never save an older copy from an open editor tab over it. If VS Code shows "file changed on disk", reload first.
+- **Use the `/unslop` skill for all UI work.** Whenever you build or change any user interface (storefront pages, admin screens, POS, checkout, theme editor, emails), run the `/unslop` skill on the result before committing, so the UI looks designed and not AI-generated (no purple gradients, glows, emoji labels, uneven spacing, generic hero sections). Note in the Log that `/unslop` was run and what it changed. The skill is installed at `~/.claude/skills/unslop`; start a new session if it does not show up.
 
 ## Project goal
 
@@ -33,7 +35,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - [x] Git repository created and pushed to `https://github.com/ParbinShrees/KANUNG` (branch `main`).
 - [x] Progress log written (this file).
 - [x] Decide the tech stack (React + Node.js, MongoDB now, MySQL later).
-- [ ] Set up the project structure.
+- [x] Set up the project structure (Task 1, 2026-12-12). Restored after an older copy of this log removed the tick.
 - [x] Data model and seed script (Task 2, 2026-12-12). Verified on a temporary replica set. On your MongoDB, `npm run db:push` and `npm run seed` run once the replica set is active (see open question).
 - [ ] Storefront: product listing, product detail, cart, checkout (COD and bank transfer).
 - [ ] Admin: staff login, product adding workflow, unique product codes, stock tracking, stock movements.
@@ -63,9 +65,13 @@ Both parts share the same product data, so a stock change in the back office is 
 
 Questions from the assistant to the owner go here, newest first. Format: `- [OPEN] YYYY-MM-DD: question` → owner replies → change to `- [ANSWERED] YYYY-MM-DD: question — Answer: ...`.
 
-- [OPEN] 2026-12-12: You said this log now has a "Next steps" section and answers to my questions, but neither is in the file, locally or on GitHub. Your last save also removed my Task 1 entries, the Task 1 tick, and my two questions (Prisma version, replica set), so it looks like an older copy was saved over the file. Those entries are still in git at commit `49f4124`. Can you paste the "Next steps" section and your answers again? Should I restore the removed Task 1 entries? I kept your version as it is.
-- [OPEN] 2026-12-12: The MongoDB replica set is still not active (see Log). Can you finish SETUP_GUIDE step 4? Edit `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg` as administrator: replace `#replication:` with `replication:` and, on the next line, `  replSetName: rs0`. Then run `Restart-Service MongoDB` in an administrator PowerShell, and run `rs.initiate()` once in the Compass Mongosh panel.
+- [ANSWERED] 2026-12-12: You said this log now has a "Next steps" section and answers to my questions, but neither is in the file, locally or on GitHub. Your last save also removed my Task 1 entries, the Task 1 tick, and my two questions (Prisma version, replica set), so it looks like an older copy was saved over the file. Those entries are still in git at commit `49f4124`. Can you paste the "Next steps" section and your answers again? Should I restore the removed Task 1 entries? I kept your version as it is.
+  - **Answer (project planner, 2026-12-12):** yes, an older copy of the log was saved over the file. Everything is restored now in this version: the Task 1 Log entries (from commit `49f4124`), the Task 1 tick, the `/unslop` rule, the Prisma and replica-set answers below, and an updated "Next steps" section. Your Task 2 entries are kept unchanged. To stop it happening again there is a new working rule: re-read the file from disk before every edit.
+- [ANSWERED] 2026-12-12: Do you accept Prisma 6.19.3 for the database layer, or Prisma 7 / Mongoose? — **Answer (project planner recommendation; owner can override):** keep Prisma 6.19.x. Prisma 7 has no MongoDB connector at all, and Prisma's own upgrade guide says v6 is the last classic version for MongoDB. Prisma 8 supports MongoDB only in Early Access and has no MongoDB transaction method yet, which our stock logic needs. Source: https://raw.githubusercontent.com/prisma/skills/main/prisma-mongodb-upgrade/SKILL.md
+- [ANSWERED] 2026-12-12: The MongoDB replica set is still not active (see Log). Can you finish SETUP_GUIDE step 4? — **Answer: done by the owner, verified by Claude** (`mongod.cfg` has `replSetName: rs0`, the server is primary of `rs0`, and the seed data is in the database). Original question: Edit `C:\Program Files\MongoDB\Server\8.3\bin\mongod.cfg` as administrator: replace `#replication:` with `replication:` and, on the next line, `  replSetName: rs0`. Then run `Restart-Service MongoDB` in an administrator PowerShell, and run `rs.initiate()` once in the Compass Mongosh panel.
+  - *Project planner note:* this is for the owner to do (it needs administrator rights). Task 3 code and tests do not have to wait: use a test replica set (see Next steps, item 3). Only seeding the owner's own database waits for this.
 - [OPEN] 2026-12-12: Where should product photos be stored (Cloudinary, or the web hosting's file storage)?
+  - *Project planner note:* this does not block Task 4. Until the owner decides, build photo upload behind a small storage interface (`kanung-backend/src/services/storage/`) with a local-disk implementation that saves to `kanung-backend/uploads/` (git-ignored) and serves the files at `/uploads/...`. Switching to Cloudinary or the hosting's storage later is then one new implementation, with no change to the database (it only keeps the URL).
 - [OPEN] 2026-12-12: Can the customer's web hosting run Node.js apps? (Affects deployment and the later MySQL move.)
 - [OPEN] 2026-12-12: Which in-store payment methods are needed besides cash (card machine, eSewa/Khalti/QR)?
 
@@ -80,6 +86,21 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - Owner set the folder structure (`kanung-backend/`, `kanung-frontend/`, root `package.json`, `README.md`, `SETUP_GUIDE.md`) and chose MongoDB Compass for local development. Added both to Task 1.
 - Added the working rule that all answers and questions go in this log instead of the VS Code chat, and a "Questions and answers" section.
 - Changed the commit rule: commit after every change, even small ones; push only when the owner asks.
+- **Task 1 done (scaffold).** Created the folder structure from the spec:
+  - Root `package.json` with npm workspaces and scripts `dev` (both apps via `concurrently`), `build`, `test`, `lint`, `typecheck`.
+  - `kanung-backend/`: Express + TypeScript API with the layered folders (routes, controllers, services, repositories, models, middleware, config, tests). Environment values are checked with Zod at startup. Database access is only in `repositories/`. `GET /api/health` returns 200 with `database: connected`, or 503 with `disconnected` when the database fails. Prisma schema uses the `mongodb` provider, with no models yet (Task 2 adds them).
+  - `kanung-frontend/`: Vite + React + TypeScript, React Router, Tailwind CSS v4. Placeholder pages at `/`, `/admin` and `/admin/pos`. Each placeholder shows the API and database status.
+  - `.gitignore`, `README.md`, `SETUP_GUIDE.md` (Windows fresh-laptop guide, with the MongoDB service check, Compass steps and replica set steps), and `.env.example` in both app folders.
+  - Prisma pinned to 6.19.3 (see open question). `postinstall` generates the Prisma client.
+- **Checks run:** typecheck, lint, unit tests (3 health tests pass) and production build all pass. `npm run dev` started both apps. The API responded on `/api/health` with `database: connected` against the local MongoDB 8.3 service. The frontend served on port 5173 and allowed the API's CORS origin. I stopped both servers afterwards.
+- **Not verified:** the `kanung` database in Compass. A MongoDB database only appears there after the first write, so it will show after the Task 2 seed, or when created by hand (SETUP_GUIDE step 3). I could not open Compass from here.
+- **Not done:** the replica set (needs admin rights, see open question). The seed script is Task 2, so `SETUP_GUIDE.md` marks it as coming later.
+- **Not committed:** working rule says commit only when asked (see open question).
+- **Owner's instruction:** commit and push after every change, including small ones. Updated the working rule, and committed and pushed Task 1 with this log update.
+- **Test run request (cashier, admin and customer logins):** I ran `npm run dev`. Checks: `/api/health` returns `database: connected`, `/` and `/admin` respond 200, and `/api/auth/login` returns 404 because login does not exist yet. **No test credentials exist, so none were given.** Accounts come from later tasks: the seed script (Task 2) creates the first admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env`. Staff login and the cashier, manager and staff roles come in Task 9. Customers have no accounts in the plan; they check out as guests, and track orders by order number and phone (Task 7).
+- **Plugin install request (`claude plugin install unslop --marketplace heydamir/unslop`):** not run. The `claude` command is not on this machine's PATH (checked the shell and PowerShell, and the usual install folders). The plugin is not installed. Nothing was changed on this machine. If you install it yourself, tell me the result. I have not checked what this plugin does.
+- **Installed the `unslop` skill** from `https://github.com/heydamir/unslop` (commit `896748a`) into `~/.claude/skills/unslop`. This is a user-level install, outside this repo, so it works in every project. Before installing I read the skill and its scripts. `snapshot.mjs` saves a web page. `story.mjs` records a video with `ffmpeg` and deletes only its own `.story-frames` temp folder. Neither sends data anywhere else. The skill is for polishing UI so it does not look AI-generated, which is useful for Task 6 and Task 10. Start a new session (or reload) for it to show up.
+- **Progress check:** no answers to the four OPEN questions yet, so Task 2 (data model) has not started. Task 1 is ticked and waiting for the owner's review. `kanung-backend/.env` is opened in the editor: it is git-ignored, but it still holds placeholder values (`JWT_SECRET`, `SEED_ADMIN_PASSWORD`). Replace both before Task 2 and Task 9.
 - **Owner's setup report (checked):**
   - `JWT_SECRET`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env` are replaced. All three are set, and none is a placeholder. I checked lengths only, and the values are not written anywhere.
   - **Replica set: not active yet.** `mongod.cfg` still has `#replication:` commented out (file last changed 2026-09-06), and the server answers "not running with --replSet". Running `rs.initiate()` alone does nothing until the config line is added and the service is restarted (see open question).
@@ -117,11 +138,28 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - Nothing pushed to GitHub (working rule: push only when you ask). Local commits since the last push: the log update, the data model, the install-script approval, the seed, and the docs.
 - **Owner's instruction:** run the app after every piece of progress. Added it to the working rules.
 - **App run after Task 2:** `npm run dev` is running. `/api/health` returns 200 with `database: connected`. Pages `/`, `/admin` and `/admin/pos` return 200. No errors in the output. Open http://localhost:5173 to look. The pages are still the Task 1 placeholders, and the catalogue is not visible yet: the sample data is not in your database until the replica set is active and the seed runs, and the product pages come in Task 6.
+- **Review (project planner, 2026-12-12):** an older copy of this log had overwritten the Task 1 entries, the Task 1 tick, the `/unslop` rule and the "Next steps" section. Restored all of them without changing the Task 2 entries; answered the log-mismatch and Prisma questions; restored the owner's "commit and push after every change" rule; added the "re-read before editing" rule; updated "Next steps" for after Task 2.
 - **npm install scripts:** npm 11 now skips dependency install scripts unless they are approved. I approved four with `npm approve-scripts`: `prisma`, `@prisma/client` and `@prisma/engines` (they set up the database client) and `esbuild` (used by Vite and tsx). The approval is recorded in the root `package.json` under `allowScripts`, pinned to the exact versions, so a version upgrade needs a new approval. Without it, `npm install` on a fresh laptop may not set up Prisma.
+- **Next steps, item 1 (checked):** the owner activated the replica set. `mongod.cfg` has `replSetName: rs0`, the server answers as writable primary of `rs0`, and `DATABASE_URL` is `mongodb://localhost:27017/kanung?replicaSet=rs0&directConnection=true`. The database already holds exactly the seed output (6 products, 26 variants, 24 opening movements, 1 admin, 0 orders), so `db:push` and the seed have been run. I did not re-seed, because that deletes all data.
+- **Next steps, item 2:** pushed the six local commits plus this log update to GitHub, following the restored "push after every commit" rule.
+
+## Next steps (updated after Task 2, 2026-12-12)
+
+Task 1 and Task 2 are done. Task 2 review: the schema, the paisa money rule, signed stock movements, the partial barcode index, and the seed with two same-name "Black T-Shirt" products all match the plan. Good work testing on a temporary replica set instead of touching the owner's database. Do these next, in order:
+
+1. **Owner: activate the replica set** (open question above), set `DATABASE_URL="mongodb://localhost:27017/kanung?replicaSet=rs0"`, then run `npm run db:push` and `npm run seed`. The data then shows in Compass. Until then the app runs but cannot save anything.
+2. **Push the local commits** that are not on GitHub yet (log update, data model, install-script approval, seed, docs), following the restored "commit and push after every change" rule.
+3. **Make the replica-set test setup permanent.** Add `mongodb-memory-server` (dev dependency) and use `MongoMemoryReplSet` in the backend tests, so tests that write to the database (Task 3 onwards) run on any machine and in CI without the owner's MongoDB. Add an `npm run test:db` script if they are slower.
+4. **Add GitHub Actions CI** (`.github/workflows/ci.yml`): `npm ci`, typecheck, lint, unit tests and build on every push and pull request. With item 3 it needs no external database.
+5. **Task 3: stock service**, as specified below, plus the reserved-stock fields on `Variant` that Task 2 left for this task. Test: stock never below zero, two simultaneous sales of the last item, reservation release after `reservationHours`, and "stock equals the sum of movements" after every operation.
+6. **Then do the login part of Task 9 before any admin screen** (staff login, JWT cookie, role middleware, a protected `/admin` layout). Task 4 (adding products) and every later admin page need it, so build it first. The payment-verification queue from Task 9 stays with Task 7.
+7. **Set the design direction once, before the first real screen.** Run `/unslop` to choose the shop's look (fonts, colour palette, spacing scale, buttons, cards) and save it as the default theme values and design tokens (Tailwind theme + CSS variables) that the seed's default theme already stores. The storefront, admin and POS then share one look, and Task 10's editor edits these same values.
+8. **Then Task 4 (adding products) and Task 5 (same-name products)**, using the photo storage interface described under the photo question.
+9. **Shared API conventions** (add with Task 3 or the login work): one error format (`{ error: { code, message, details } }`), Zod validation middleware on every route, money in paisa everywhere in the API (convert only for display), timestamps in UTC.
 
 ## Suggested improvements / next tasks
 
-Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit after every change, push only when the owner asks).
+Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit and push after every change, use `/unslop` for UI, re-read this log before editing it).
 
 ### Task 1: Scaffold the project (React + Node.js + MongoDB)
 **Folder structure (required by the owner).** Two app folders at the repository root, with shared files next to them:
@@ -211,6 +249,7 @@ Several products can have the same name (for example two different "Black T-Shir
 - `/products/:slug`: photo gallery, description, price, size and color selectors. Disable variants with zero stock and show "Only N left" below the low-stock threshold.
 - Read stock live from the API so back-office changes show immediately, as the project goal requires.
 - Mobile-first responsive layout; colors, fonts, and homepage sections come from the active theme (Task 10), not hard-coded.
+- Run `/unslop` on every storefront page before committing (see working rules).
 
 ### Task 7: Online cart and checkout (COD and bank transfer)
 - Cart stored client-side (localStorage) keyed by variant SKU, with a cart page to change quantity and remove items.
@@ -224,6 +263,7 @@ Several products can have the same name (for example two different "Black T-Shir
 ### Task 8: In-store sales (point of sale for walk-in customers)
 Customers who come to the shop and buy are recorded as their own transaction type:
 - `/admin/pos` screen for cashiers: scan a barcode or search by name/code/SKU, add items, change quantity, apply a discount (with permission), and take payment.
+- The POS is used fast on a counter screen: large touch targets, clear totals, keyboard and barcode-scanner friendly. Run `/unslop` on it before committing.
 - Orders created here have `channel = IN_STORE`, no delivery address, and payment methods `CASH`, `CARD`, `WALLET` (eSewa/Khalti/QR) or `BANK_TRANSFER`. Customer name and phone are optional.
 - The sale completes immediately (`PAID` / `COMPLETED`) and stock goes out at once with reason `SALE`.
 - Print or show a receipt (shop name and logo from settings, items with product code, total, payment method, cashier name).
@@ -238,6 +278,7 @@ Customers who come to the shop and buy are recorded as their own transaction typ
 ### Task 10: Admin-editable layout, theme, and custom themes (no code changes)
 The admin must be able to change how the store looks without touching the program:
 - **Theme settings stored in the database**, edited at `/admin/appearance`: primary/secondary/accent colors, background color, text and heading colors, button colors, fonts, logo, favicon, banner images, and announcement bar text.
+- Run `/unslop` on the default theme and on the appearance editor itself. The default theme should be good enough that the shop looks finished before the admin changes anything.
 - The React app loads the active theme from the API and applies it with CSS variables, so a change shows on the site right away without a rebuild or redeploy.
 - **Layout editor for the homepage and key pages:** the page is a list of sections (hero banner, featured products, category grid, new arrivals, promo banner, text block, testimonials) that the admin can add, remove, reorder, and edit (text, images, which products/categories to show). Store the layout as data, not code.
 - **Editable text content:** store name, contact details, footer text, about page, shipping and return policy, bank details shown at checkout.
