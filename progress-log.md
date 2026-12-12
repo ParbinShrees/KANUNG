@@ -87,6 +87,7 @@ Questions from the assistant to the owner go here, newest first. Format: `- [OPE
 - **Not done:** the replica set (needs admin rights, see open question). The seed script is Task 2, so `SETUP_GUIDE.md` marks it as coming later.
 - **Not committed:** working rule says commit only when asked (see open question).
 - **Owner's instruction:** commit and push after every change, including small ones. Updated the working rule, and committed and pushed Task 1 with this log update.
+- **Test run request (cashier, admin and customer logins):** I ran `npm run dev`. Checks: `/api/health` returns `database: connected`, `/` and `/admin` respond 200, and `/api/auth/login` returns 404 because login does not exist yet. **No test credentials exist, so none were given.** Accounts come from later tasks: the seed script (Task 2) creates the first admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `kanung-backend/.env`. Staff login and the cashier, manager and staff roles come in Task 9. Customers have no accounts in the plan; they check out as guests, and track orders by order number and phone (Task 7).
 - **Progress check:** no answers to the four OPEN questions yet, so Task 2 (data model) has not started. Task 1 is ticked and waiting for the owner's review. `kanung-backend/.env` is opened in the editor: it is git-ignored, but it still holds placeholder values (`JWT_SECRET`, `SEED_ADMIN_PASSWORD`). Replace both before Task 2 and Task 9.
 
 ## Suggested improvements / next tasks
