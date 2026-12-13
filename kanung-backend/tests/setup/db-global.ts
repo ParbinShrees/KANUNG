@@ -8,11 +8,9 @@ declare module "vitest" {
 }
 
 export default async function setup(project: TestProject) {
-  const { replSet, databaseUrl } = await startTestDatabase();
+  const { stop, databaseUrl } = await startTestDatabase();
 
   project.provide("databaseUrl", databaseUrl);
 
-  return async () => {
-    await replSet.stop();
-  };
+  return stop;
 }

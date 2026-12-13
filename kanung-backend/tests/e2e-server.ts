@@ -11,7 +11,7 @@ const JWT_SECRET = "e2e-only-jwt-secret-not-used-anywhere-else";
 
 // Parsed before anything loads Prisma, so only the env Playwright passes is used.
 const seedEnv = parseSeedEnv(process.env);
-const { replSet, databaseUrl } = await startTestDatabase();
+const { stop, databaseUrl } = await startTestDatabase();
 
 // Set before the imports below: they all load the shared Prisma client, which reads DATABASE_URL.
 process.env.DATABASE_URL = databaseUrl;
@@ -29,7 +29,7 @@ const server = createApp({ clientUrl: CLIENT_URL, jwtSecret: JWT_SECRET, pingDat
 async function shutdown(): Promise<void> {
   server.close();
   await prisma.$disconnect();
-  await replSet.stop();
+  await stop();
   process.exit(0);
 }
 

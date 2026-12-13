@@ -94,8 +94,8 @@ export async function listOrders(filter: { status?: OrderStatus; search?: string
   const where: Prisma.OrderWhereInput = { channel: "ONLINE", orderStatus: filter.status };
   if (filter.search) {
     where.OR = [
-      { orderNumber: { contains: filter.search, mode: "insensitive" } },
-      { customerName: { contains: filter.search, mode: "insensitive" } },
+      { orderNumber: { contains: filter.search } },
+      { customerName: { contains: filter.search } },
       { customerPhone: { contains: filter.search } },
     ];
   }

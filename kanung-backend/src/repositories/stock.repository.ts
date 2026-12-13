@@ -82,8 +82,6 @@ export async function findOrdersWithExpiredReservations(now: Date): Promise<stri
 
 // ---- Stock screen (admin) ----
 
-const insensitive = "insensitive" as const;
-
 const variantRow = {
   id: true,
   sku: true,
@@ -111,10 +109,10 @@ export async function searchVariants(search: string) {
     where: {
       product: { status: { not: "ARCHIVED" } },
       OR: [
-        { sku: { contains: search, mode: insensitive } },
+        { sku: { contains: search } },
         { barcode: search },
-        { product: { name: { contains: search, mode: insensitive } } },
-        { product: { productCode: { contains: search, mode: insensitive } } },
+        { product: { name: { contains: search } } },
+        { product: { productCode: { contains: search } } },
       ],
     },
     select: variantRow,

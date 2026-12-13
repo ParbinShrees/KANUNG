@@ -2,8 +2,8 @@ import { defineConfig } from "vitest/config";
 
 // Two groups of tests:
 // - unit: no database, fast (`npm run test:unit`).
-// - db:   files named *.db.test.ts, run against a throwaway in-memory MongoDB replica set
-//         that is started once and deleted afterwards (`npm run test:db`).
+// - db:   files named *.db.test.ts, run against a throwaway MySQL in Docker that is
+//         started once and removed afterwards (`npm run test:db`). Needs Docker running.
 // `npm test` runs both. The owner's own database is never used.
 export default defineConfig({
   test: {
@@ -32,7 +32,8 @@ export default defineConfig({
           setupFiles: ["tests/setup/db-env.ts"],
           // All db test files share one database, so they run one after another.
           fileParallelism: false,
-          // The first run downloads a MongoDB binary (cached afterwards).
+          // The first run pulls the MySQL image (cached afterwards); the container itself
+          // can take a few seconds to accept connections.
           hookTimeout: 300_000,
           testTimeout: 30_000,
         },

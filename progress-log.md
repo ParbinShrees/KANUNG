@@ -42,17 +42,17 @@ Both parts share the same product data, so a stock change in the back office is 
 
 ## Decisions (made by the owner, 2026-12-12)
 
-- **Tech stack:** React (frontend) and Node.js (backend). Database is MongoDB for now; later it moves to MySQL on the customer's web hosting.
+- **Tech stack:** React (frontend) and Node.js (backend). Database is **MySQL** (moved from MongoDB, 2026-12-13, Task 13).
 - **Checkout payment methods (online):** Cash on Delivery (COD) and Bank Transfer. A bank-transfer order is not complete until a cashier verifies the payment and approves it.
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
-- **Hosting:** website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting (move before go-live). MongoDB is for local development until then.
+- **Hosting:** website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
 - **Photos:** stored on the hosting's disk, behind a small storage layer.
 - **In-store payment methods:** all of cash, card, wallet (eSewa/Khalti/QR) and bank transfer, each switchable in settings.
 - **Staff login rules:** 8-hour sessions; passwords 8 to 128 characters; admin can reset a password; staff change their own; STAFF does stock in/out only, MANAGER and ADMIN do adjustments; ADMIN and MANAGER can use the POS; CASHIER and ADMIN verify payments.
 - **Boss documents** in `.boss/` are committed to GitHub.
-- **Prisma 6.19** stays until the MySQL move (Prisma 7 has no MongoDB support); its 4 dev-only audit warnings are accepted until then.
+- **Prisma 6.19**: the MySQL move removes the reason it was pinned (Prisma 7 has no MongoDB support), but upgrading it is a separate, deferred change (see Later); its 4 dev-only audit warnings stay accepted until then.
 
 
 ## Open questions
@@ -91,7 +91,7 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Appearance: more than one theme, occasion themes with start/end dates, several banner images, editing the home page text and sections, favicon.
 - Reports: split by payment method, a date-range picker, CSV export, a daily cash-drawer summary per cashier.
 - Layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
-- MySQL move (Task 13), before go-live.
+- MySQL on the real hosting account (confirming it runs Node, pointing the deployed app at it), before go-live; upgrading past Prisma 6.19.
 
 ## Log
 
@@ -154,6 +154,10 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Skipped (noted under Later): split by payment method, date-range picker, CSV export, a daily cash-drawer summary per cashier.
   - Checked: 245 tests pass (2 new); lint and `tsc` clean; clicked through once on a throwaway copy (desktop and phone) with a seeded sale and a delivered order; no `/unslop` changes needed, it already matches the admin screens.
 - **MySQL move, short plan written**: `.boss/mysql-move/plan.md` (written inline, not through the Boss pipeline, per the working rules). Schema and code changes needed, what is deferred (hosting cutover, a dev-data copy script, a Prisma upgrade), and the risks. Next: the move itself.
+- **MySQL move done (Task 13's schema part)**, per the plan: `schema.prisma` now targets MySQL (`cuid()` ids, `prisma/migrations/` committed instead of `db push`); `prisma/indexes.ts` removed (its Mongo backfills and the barcode workaround no longer apply — `barcode` is now a plain `@unique`); `transaction.ts` dropped its Mongo-only malformed-id shortcut. The local MySQL and the test suite's throwaway one both run in Docker (`mysql:8`); `SETUP_GUIDE.md`, `README.md`, `.env.example` and CI updated to match.
+  - Owner: Docker Desktop is now needed (for the test suite, `npm run e2e`, and the local database itself — see the updated `SETUP_GUIDE.md` step 2). I started a local MySQL container (`kanung-mysql`, port 3306, password `password` to match `.env.example`) and seeded it; **your `.env`'s `DATABASE_URL` still points at MongoDB and needs updating to `mysql://root:password@localhost:3306/kanung`** before `npm run dev` works without my override. I did not open or edit `.env`. Your old MongoDB data was not touched or copied (no real customer data existed yet, so nothing was lost); the seed script recreates the same sample data on MySQL.
+  - Skipped (noted under Later): pointing the real hosting account at MySQL (no hosting access), a dev-data copy script (not needed, nothing to carry over), upgrading past Prisma 6.19.
+  - Checked: 243 tests pass against real MySQL in Docker (2 fewer than before — the two Mongo-backfill tests no longer apply); lint, `tsc` and the production build are clean; the browser smoke test passes; clicked through the shop, login, products and reports on the real dev app now running on MySQL.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

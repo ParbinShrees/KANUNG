@@ -13,7 +13,6 @@ import {
   setPassword,
   updateUser,
 } from "../src/repositories/user.repository.js";
-import { ensureIndexes } from "../prisma/indexes.js";
 import { resetDatabase } from "./helpers/db.js";
 
 beforeEach(() => resetDatabase(prisma));
@@ -31,38 +30,6 @@ function newUser(data: { role?: "ADMIN" | "MANAGER" | "CASHIER" | "STAFF"; activ
     ...(data.active !== undefined && { active: data.active }),
   });
 }
-
-describe("active backfill", () => {
-  it("a user stored before `active` existed reads as active after ensureIndexes", async () => {
-    const now = { $date: new Date().toISOString() };
-    await prisma.$runCommandRaw({
-      insert: "users",
-      documents: [{ name: "Old", email: "old@kanung.test", passwordHash: "x", role: "ADMIN", createdAt: now, updatedAt: now }],
-    });
-
-    await ensureIndexes(prisma);
-
-    const user = await findUserForLogin("old@kanung.test");
-    expect(user?.active).toBe(true);
-    expect(await lockActiveAdmins(prisma)).toBe(1);
-  });
-
-  it("a user stored before sessionVersion and mustChangePassword existed reads as 0 and false", async () => {
-    const now = { $date: new Date().toISOString() };
-    await prisma.$runCommandRaw({
-      insert: "users",
-      documents: [
-        { name: "Old", email: "old@kanung.test", passwordHash: "x", role: "ADMIN", active: true, createdAt: now, updatedAt: now },
-      ],
-    });
-
-    await ensureIndexes(prisma);
-
-    const login = await findUserForLogin("old@kanung.test");
-    expect(login?.mustChangePassword).toBe(false);
-    expect((await findSessionUser(login!.id))?.sessionVersion).toBe(0);
-  });
-});
 
 describe("session version and password", () => {
   it("publicUserSelect has mustChangePassword and never sessionVersion or passwordHash", async () => {

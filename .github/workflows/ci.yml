@@ -1,7 +1,7 @@
 name: CI
 
 # Checks every push and pull request: type check, lint, all tests (the database
-# tests start their own in-memory MongoDB, so no database service is needed) and build.
+# tests start their own throwaway MySQL in Docker, which GitHub's runners already have) and build.
 on:
   push:
   pull_request:
@@ -25,14 +25,15 @@ jobs:
           node-version: 24
           cache: npm
 
-      # The database tests download a MongoDB binary on first use; keep it between runs.
-      - name: Cache MongoDB binary
+      # The database tests pull a MySQL image on first use; keep it between runs.
+      - name: Cache MySQL image
         uses: actions/cache@v6
         with:
-          path: |
-            ~/.cache/mongodb-binaries
-            node_modules/.cache/mongodb-memory-server
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: ~/mysql-image.tar
+          key: mysql8-image-${{ runner.os }}
+
+      - name: Load or pull the MySQL image
+        run: test -f ~/mysql-image.tar && docker load -i ~/mysql-image.tar || (docker pull mysql:8 && docker save mysql:8 -o ~/mysql-image.tar)
 
       - run: npm ci
       - run: npm run typecheck
@@ -40,7 +41,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Browser smoke test (npm run e2e): its own API on an in-memory database plus Vite.
+  # Browser smoke test (npm run e2e): its own API on a throwaway database plus Vite.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -52,13 +53,14 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Cache MongoDB binary
+      - name: Cache MySQL image
         uses: actions/cache@v6
         with:
-          path: |
-            ~/.cache/mongodb-binaries
-            node_modules/.cache/mongodb-memory-server
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: ~/mysql-image.tar
+          key: mysql8-image-${{ runner.os }}
+
+      - name: Load or pull the MySQL image
+        run: test -f ~/mysql-image.tar && docker load -i ~/mysql-image.tar || (docker pull mysql:8 && docker save mysql:8 -o ~/mysql-image.tar)
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6

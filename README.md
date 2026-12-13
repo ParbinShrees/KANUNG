@@ -11,7 +11,7 @@ See [progress-log.md](progress-log.md) for the plan, decisions, and status. See 
 
 ```
 KANUNG/
-├── kanung-backend/      # Node.js + Express API (TypeScript), Prisma, MongoDB
+├── kanung-backend/      # Node.js + Express API (TypeScript), Prisma, MySQL
 │   ├── prisma/          # database schema
 │   ├── src/
 │   │   ├── routes/          # URL paths
@@ -36,8 +36,8 @@ KANUNG/
 ## Requirements
 
 - Node.js 20 or newer (LTS recommended)
-- MongoDB Community Server, running locally
-- MongoDB Compass (optional, to view the data)
+- Docker Desktop, running: the local MySQL (`kanung` database) runs in a container, and so does the throwaway MySQL used by the test suite and `npm run e2e`
+- MySQL Workbench (optional, to view the data)
 
 ## Running
 
@@ -45,7 +45,7 @@ From the repository root:
 
 ```bash
 npm install            # installs both apps
-npm run db:push        # creates collections and indexes (needs the replica set, see SETUP_GUIDE)
+npm run db:push        # applies the database migrations (see SETUP_GUIDE)
 npm run seed           # sample data and the admin account from kanung-backend/.env
 npm run dev            # starts the API (port 4000) and the React app (port 5173)
 ```
@@ -65,7 +65,7 @@ Then open:
 | `npm run test` | Runs the unit tests of both apps |
 | `npm run lint` | Runs ESLint on both apps |
 | `npm run typecheck` | Type-checks both apps |
-| `npm run db:push` | Creates the database collections and indexes from the Prisma schema |
+| `npm run db:push` | Applies the Prisma migrations to the database |
 | `npm run seed` | Deletes all data and fills the database with sample data and the admin account |
 
 ## Configuration
@@ -77,4 +77,4 @@ Each app has a `.env.example`. Copy it to `.env` in the same folder and fill in 
 
 ## Database
 
-The database is MongoDB for now. Database access is kept in `kanung-backend/src/repositories/` and the schema is written with Prisma, so the later move to MySQL on the customer's hosting is mostly a schema and migration change.
+MySQL (Task 13's move is done; MongoDB was used before that). Database access is kept in `kanung-backend/src/repositories/`, and the schema is written with Prisma.

@@ -4,8 +4,6 @@ import { prisma } from "../config/database.js";
 // Read-only queries for the public storefront. Only ACTIVE products are ever returned,
 // and only what a customer may see (no cost price, no stock movements).
 
-const insensitive = "insensitive" as const;
-
 export function listShopCategories() {
   return prisma.category.findMany({ select: { id: true, name: true, slug: true, parentId: true }, orderBy: { name: "asc" } });
 }
@@ -24,9 +22,9 @@ export async function listShopProducts({ category, search, limit }: { category?:
     ...(categoryIds && { categoryId: { in: categoryIds } }),
     ...(search && {
       OR: [
-        { name: { contains: search, mode: insensitive } },
-        { brand: { contains: search, mode: insensitive } },
-        { description: { contains: search, mode: insensitive } },
+        { name: { contains: search } },
+        { brand: { contains: search } },
+        { description: { contains: search } },
       ],
     }),
   };

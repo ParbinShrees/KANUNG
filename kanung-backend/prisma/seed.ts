@@ -4,7 +4,6 @@ import { config as loadEnv } from "dotenv";
 import { pathToFileURL } from "node:url";
 import { ZodError, z } from "zod";
 import { clearDatabase } from "./clear.js";
-import { ensureIndexes } from "./indexes.js";
 import { defaultTheme, seedCategories, seedProducts } from "./seed-data.js";
 import { parseSeedEnv, type SeedEnv } from "./seed-env.js";
 
@@ -13,7 +12,6 @@ import { parseSeedEnv, type SeedEnv } from "./seed-env.js";
 // settings. Run with `npm run seed`; the database tests call seedDatabase directly.
 
 export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<{ adminEmail: string }> {
-  await ensureIndexes(prisma);
   await clearDatabase(prisma);
 
   const admin = await prisma.user.create({

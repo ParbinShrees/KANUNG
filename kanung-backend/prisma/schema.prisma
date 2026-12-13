@@ -1,28 +1,24 @@
-// KANUNG database schema.
+// KANUNG database schema. MySQL (Task 13's move is done); MongoDB was used until then.
 //
-// Rules that keep the later move to MySQL simple:
-// - Models reference each other by id (relational shape), no embedded documents.
-// - No scalar lists or MongoDB-only types: lists and nested data use Json.
-// - Money is an Int in paisa (1 rupee = 100 paisa). MongoDB has no Decimal in
-//   Prisma, and floats round money wrongly.
-// - Collection names are mapped to lower-case plurals (products, variants, ...).
+// - Money is an Int in paisa (1 rupee = 100 paisa): floats round money wrongly.
+// - Table names are mapped to lower-case plurals (products, variants, ...).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
 // ---------- Catalogue ----------
 
 model Category {
-  id        String     @id @default(auto()) @map("_id") @db.ObjectId
+  id        String     @id @default(cuid())
   name      String
   slug      String     @unique
-  parentId  String?    @db.ObjectId
+  parentId  String?
   parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   children  Category[] @relation("CategoryTree")
   products  Product[]
@@ -46,13 +42,13 @@ enum Gender {
 }
 
 model Product {
-  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  id          String         @id @default(cuid())
   // The code, never the name, identifies a product (two products can share a name).
   productCode String         @unique
   name        String
   slug        String         @unique
   brand       String?
-  categoryId  String         @db.ObjectId
+  categoryId  String
   category    Category       @relation(fields: [categoryId], references: [id])
   description String?
   gender      Gender?
@@ -70,8 +66,8 @@ model Product {
 }
 
 model ProductImage {
-  id        String  @id @default(auto()) @map("_id") @db.ObjectId
-  productId String  @db.ObjectId
+  id        String  @id @default(cuid())
+  productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   url       String
   alt       String?
@@ -82,16 +78,14 @@ model ProductImage {
 }
 
 model Variant {
-  id                String             @id @default(auto()) @map("_id") @db.ObjectId
-  productId         String             @db.ObjectId
+  id                String             @id @default(cuid())
+  productId         String
   product           Product            @relation(fields: [productId], references: [id])
   size              String
   color             String
   sku               String             @unique
-  // Unique when present. MongoDB would treat every missing barcode as a duplicate
-  // under @unique, so a partial unique index in prisma/indexes.ts enforces it.
-  // shortcut: MongoDB-only index; on MySQL (Task 13) switch to @unique, which allows many NULLs.
-  barcode           String?
+  // Unique when present; MySQL allows many NULLs under a unique column.
+  barcode           String?            @unique
   price             Int? // paisa; overrides Product.basePrice when set
   costPrice         Int // paisa
   // Physical stock in the shop. Only changed together with a StockMovement, so the
@@ -132,8 +126,8 @@ enum StockMovementReason {
 }
 
 model StockMovement {
-  id         String              @id @default(auto()) @map("_id") @db.ObjectId
-  variantId  String              @db.ObjectId
+  id         String              @id @default(cuid())
+  variantId  String
   variant    Variant             @relation(fields: [variantId], references: [id])
   type       StockMovementType
   reason     StockMovementReason
@@ -142,9 +136,9 @@ model StockMovement {
   quantity   Int
   note       String?
   // Empty for automatic actions, such as releasing stock of an unpaid order.
-  userId     String?             @db.ObjectId
+  userId     String?
   user       User?               @relation(fields: [userId], references: [id])
-  refOrderId String?             @db.ObjectId
+  refOrderId String?
   order      Order?              @relation(fields: [refOrderId], references: [id])
   createdAt  DateTime            @default(now())
 
@@ -162,10 +156,10 @@ enum ReservationStatus {
 // Stock held for one line of an online order between placing and paying. It does not
 // change physical stock, so it writes no StockMovement; consuming it does (SALE).
 model StockReservation {
-  id        String            @id @default(auto()) @map("_id") @db.ObjectId
-  variantId String            @db.ObjectId
+  id        String            @id @default(cuid())
+  variantId String
   variant   Variant           @relation(fields: [variantId], references: [id])
-  orderId   String            @db.ObjectId
+  orderId   String
   order     Order             @relation(fields: [orderId], references: [id])
   quantity  Int
   status    ReservationStatus @default(ACTIVE)
@@ -212,7 +206,7 @@ enum OrderStatus {
 }
 
 model Order {
-  id              String             @id @default(auto()) @map("_id") @db.ObjectId
+  id              String             @id @default(cuid())
   orderNumber     String             @unique
   channel         OrderChannel
   // Optional for in-store sales; required for online orders (checked in the order service).
@@ -228,7 +222,7 @@ model Order {
   subtotal        Int // paisa
   discount        Int                @default(0) // paisa
   total           Int // paisa
-  cashierId       String?            @db.ObjectId
+  cashierId       String?
   cashier         User?              @relation("OrderCashier", fields: [cashierId], references: [id])
   items           OrderItem[]
   paymentProofs   PaymentProof[]
@@ -245,10 +239,10 @@ model Order {
 
 // Snapshot of what was sold, so later product edits never change past orders.
 model OrderItem {
-  id          String  @id @default(auto()) @map("_id") @db.ObjectId
-  orderId     String  @db.ObjectId
+  id          String  @id @default(cuid())
+  orderId     String
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variantId   String  @db.ObjectId
+  variantId   String
   variant     Variant @relation(fields: [variantId], references: [id])
   productName String
   productCode String
@@ -264,14 +258,14 @@ model OrderItem {
 }
 
 model PaymentProof {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  orderId         String    @db.ObjectId
+  id              String    @id @default(cuid())
+  orderId         String
   order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   imageUrl        String
   bankReference   String?
   amount          Int // paisa
   uploadedAt      DateTime  @default(now())
-  verifiedById    String?   @db.ObjectId
+  verifiedById    String?
   verifiedBy      User?     @relation("ProofVerifier", fields: [verifiedById], references: [id])
   verifiedAt      DateTime?
   rejectionReason String?
@@ -290,7 +284,7 @@ enum Role {
 }
 
 model User {
-  id                 String          @id @default(auto()) @map("_id") @db.ObjectId
+  id                 String          @id @default(cuid())
   name               String
   email              String          @unique
   passwordHash       String
@@ -313,7 +307,7 @@ model User {
 // ---------- Appearance and settings (edited in Task 10) ----------
 
 model Theme {
-  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  id               String    @id @default(cuid())
   name             String    @unique
   // The theme the site returns to when no other theme is active or scheduled.
   isDefault        Boolean   @default(false)
@@ -341,7 +335,7 @@ model Theme {
 
 // A single settings record, found by key "default".
 model SiteSettings {
-  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  id                String   @id @default(cuid())
   key               String   @unique @default("default")
   storeName         String
   contactPhone      String?

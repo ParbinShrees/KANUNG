@@ -1,6 +1,6 @@
 import { Prisma, type Role } from "@prisma/client";
 import { prisma } from "../config/database.js";
-import { hasCode, nullIfMalformedId, type Db } from "./transaction.js";
+import { hasCode, type Db } from "./transaction.js";
 
 // All database access for staff users. Only findUserForLogin ever reads passwordHash.
 
@@ -27,12 +27,12 @@ export function findUserForLogin(email: string) {
 
 
 export function findUserById(db: Db, id: string): Promise<PublicUser | null> {
-  return db.user.findUnique({ where: { id }, select: publicUserSelect }).catch(nullIfMalformedId);
+  return db.user.findUnique({ where: { id }, select: publicUserSelect });
 }
 
 /** The user behind a session, read on every protected request. Adds sessionVersion. */
 export function findSessionUser(id: string) {
-  return prisma.user.findUnique({ where: { id }, select: sessionUserSelect }).catch(nullIfMalformedId);
+  return prisma.user.findUnique({ where: { id }, select: sessionUserSelect });
 }
 
 /**

@@ -1,20 +1,15 @@
 import type { Prisma, ProductStatus } from "@prisma/client";
 import { prisma } from "../config/database.js";
-import { nullIfMalformedId, type Db } from "./transaction.js";
+import type { Db } from "./transaction.js";
 
 // All database access for products, their photos and variants. Rules live in product.service.ts.
-
-const insensitive = "insensitive" as const;
 
 export function listCategories() {
   return prisma.category.findMany({ select: { id: true, name: true, slug: true, parentId: true }, orderBy: { name: "asc" } });
 }
 
 export function categoryExists(id: string) {
-  return prisma.category
-    .count({ where: { id } })
-    .then((count) => count === 1)
-    .catch((error: unknown) => nullIfMalformedId(error) ?? false);
+  return prisma.category.count({ where: { id } }).then((count) => count === 1);
 }
 
 /** Admin list: search by name, product code or SKU. Archived products only when asked for. */
@@ -23,9 +18,9 @@ export async function searchProducts({ search, includeArchived }: { search?: str
     ...(!includeArchived && { status: { not: "ARCHIVED" } }),
     ...(search && {
       OR: [
-        { name: { contains: search, mode: insensitive } },
-        { productCode: { contains: search, mode: insensitive } },
-        { variants: { some: { sku: { contains: search, mode: insensitive } } } },
+        { name: { contains: search } },
+        { productCode: { contains: search } },
+        { variants: { some: { sku: { contains: search } } } },
       ],
     }),
   };
@@ -74,13 +69,13 @@ export function findProductById(id: string) {
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
     },
-  }).catch(nullIfMalformedId);
+  });
 }
 
 /** Products with exactly this name (any letter case), for the "name already exists" warning. */
 export function findProductsNamed(name: string, excludeId?: string) {
   return prisma.product.findMany({
-    where: { name: { equals: name, mode: insensitive }, ...(excludeId && { id: { not: excludeId } }) },
+    where: { name: { equals: name }, ...(excludeId && { id: { not: excludeId } }) },
     select: {
       id: true,
       productCode: true,
