@@ -34,11 +34,11 @@ Build a website for a customer who owns a clothing store. The site has two parts
 
 Both parts share the same product data, so a stock change in the back office is reflected immediately on the storefront.
 
-## Status (2026-12-12)
+## Status (2026-12-13)
 
-**Done (back end and basics):** project set up (`kanung-backend/`, `kanung-frontend/`), MongoDB with sample data, data model, stock logic (never below zero, reservations), staff login with roles, Staff page, password change/reset, CI on GitHub.
+**Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
-**Not done yet, and the priority now:** almost no screens. There is no product management, no storefront, no POS, no checkout. The next slices below fix that.
+**Not done yet:** occasion themes with dates and the layout editor (owner wanted these), the owner's own look at the whole thing, real hosting (MySQL and Node on the hosting plan), and the go-live checklist.
 
 ## Decisions (made by the owner, 2026-12-12)
 
@@ -57,26 +57,22 @@ Both parts share the same product data, so a stock change in the back office is 
 
 ## Open questions
 
-- POS payment methods: "from settings" needs a settings screen that does not exist yet. Default: the till shows all four (Cash, Card, Wallet / QR, Bank transfer) until then.
-- Unconfirmed orders: an online order (COD or bank transfer) not confirmed or paid within the reservation time (48 hours by default) is now cancelled automatically and its stock goes back on sale. Orders whose transfer proof waits for the cashier are kept. Default: same 48 hours for both; say if COD should wait longer.
-- Bank details: now edited under Appearance → Bank details (step 8). Until they are filled in, bank-transfer customers see "Call us for the bank details".
-- Theme fonts: the font choices are ones every device already has (Georgia, Palatino, system sans, Trebuchet, Arial Narrow), so pages load fast. Default: keep these; say if you want a specific web font.
-- Rejected transfer: "Reject" cancels the order (stock back on sale) and the customer sees "call us if you have paid". Default: no re-upload; say if customers should be able to send a new proof instead.
+Answer any of these in one line; each has a default that is already in use.
 
-## Next steps (UI-first, 2026-12-12)
+- Unconfirmed orders are cancelled automatically after 48 hours (bank transfers waiting for the cashier are kept). Should Cash on Delivery orders wait longer? Default: same 48 hours.
+- Rejected bank transfer: the order is cancelled and the customer is told to call. Should they be able to send a new proof instead? Default: no.
+- Bank details are edited under Appearance. Fill them in before taking bank transfers.
+- Fonts are ones every device already has. Want a specific web font? Default: keep these.
 
-Build these in order. Each one should end with a screen the owner can open and use. Keep each to one short session.
+## Next steps (2026-12-13)
 
-1. **Finish and stop the login work now.** Commit `.boss/login-followups/qa-report.md` as it is and do no more QA, review or fixes on login. It is good enough.
-2. **Admin products (`/admin/products`).** A list of products with search (name, code, SKU), and one simple form to add or edit a product: name, category, brand, description, price, sizes and colours (builds the variant grid), opening stock per variant, and one or more photos saved to local disk (`UPLOAD_DIR`). Product code and SKUs are generated automatically. A warning when the name already exists. Archive instead of delete. Add "Products" to the admin menu.
-3. **Storefront (`/`, `/products`, `/products/:slug`).** Home page with a hero and product grid, a listing page with category filter and search, and a product detail page with photos, size and colour pickers, price and "Only N left" / "Out of stock" from `availableQuantity`. Use the seeded products plus anything added in step 2. Set the shop's look here with `/unslop` (colours, fonts) as CSS variables so the theme editor can change them later.
-4. **Stock screen (`/admin/stock`).** Pick a product variant and record stock in (purchase, delivery, return) or out (damage), plus a simple movement history and a low-stock list on the admin dashboard (`/admin`).
-5. **POS (`/admin/pos`).** Search or scan by SKU/barcode, add items, change quantity, choose a payment method (from settings), complete the sale (stock goes out at once), and show a printable receipt.
-6. **Cart and checkout, Cash on Delivery first.** Cart in the browser, checkout form (name, phone, address), order created with stock reserved, confirmation page with the order number. Admin orders list and detail (`/admin/orders`) with status changes (confirm, ship, deliver, cancel).
-7. **Bank transfer.** Show bank details after checkout, customer uploads proof, cashier verification queue with Approve / Reject (`/admin/payments`). The reservation-expiry timer goes in here (simple version).
-8. **Theme editor (`/admin/appearance`), basic.** Colours, fonts, logo, banner image and announcement text, saved in the database and applied live. Occasion themes with start/end dates come after.
+Same lean rules. The owner has seen steps 1 to 8 of the first plan, plus reports and the MySQL move. Next, in order:
 
-After step 8, review with the owner before reports, layout editor, occasion themes and the MySQL move.
+1. **Protect the owner's data from the seed (small, do first).** `npm run seed` wipes the whole database, and last session it removed an order the owner had placed. Make the seed refuse to run if any orders or stock movements beyond the seed's own exist, unless run with `--force` (or `SEED_FORCE=1`), and print what it would delete. Update `SETUP_GUIDE.md` in one line. Keep the test setup working (it wipes only `kanung_test`).
+2. **Occasion themes (`/admin/appearance`, extend it).** The owner asked for themes per day, occasion or season (Dashain, Tihar, Christmas, summer sale...). Let the admin save several named themes (copy of the current look), choose which is active, and optionally set a start and end date so the site switches itself and returns to the default afterwards. Show which theme is live on the dashboard. Keep it to colours, fonts, banner and announcement, which already exist.
+3. **Simple home page editor.** Let the admin edit the home page's headline, subtext, and which sections show and in what order (hero, categories, new arrivals, banner), saved in the database. No drag-and-drop needed; up/down buttons are fine.
+4. **Owner review of everything, then a short fix list.** Stop here. Ask the owner to click through the whole shop and back office on their PC and list what they want changed. Do not start new features before that list.
+5. **Then go-live work, in one session per item:** pick the hosting setup (Node app, MySQL database, HTTPS, where uploaded photos and payment proofs live), write a `DEPLOY.md` with exact steps, and cover the items under "Go-live" below. The owner's hosting login details are needed for this; do not ask for passwords in the log or chat.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
@@ -91,7 +87,8 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - Appearance: more than one theme, occasion themes with start/end dates, several banner images, editing the home page text and sections, favicon.
 - Reports: split by payment method, a date-range picker, CSV export, a daily cash-drawer summary per cashier.
 - Layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
-- MySQL on the real hosting account (confirming it runs Node, pointing the deployed app at it), before go-live; upgrading past Prisma 6.19.
+- Upgrading past Prisma 6.19 (Prisma 7 now becomes possible with MySQL).
+- Layout editor with drag-and-drop and many section types.
 
 ## Log
 
@@ -160,6 +157,10 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Checked: 243 tests pass against real MySQL in Docker (2 fewer than before — the two Mongo-backfill tests no longer apply); lint, `tsc` and the production build are clean; the browser smoke test passes; clicked through the shop, login, products and reports on the real dev app now running on MySQL.
 - **Owner moved `.env` to MySQL themselves** (recreated `kanung-mysql`, set `DATABASE_URL`). Ran `db:push` (no pending migrations — already applied) and `npm run seed` against it, started `npm run dev`, then clicked through the main paths once: shop → product detail → add to cart → COD checkout (order placed, appears in Admin orders), admin login (with the forced password change), Products list, Stock, a POS cash sale (receipt, stock reduced), and Orders. Everything worked; no code changes were needed.
   - To test login I reseeded twice more with throwaway admin credentials (`seed` always wipes and rebuilds, same as before); the last reseed used no override, so the database matches your `.env` again, but this did clear all orders made in between, including a COD order placed under the name "Nab" from Pokhara that I did not create — if that was your own test, it's gone and would need to be redone.
+- **Project planner review (2026-12-13):** CI is green on the last commit (run #56). All planned screens and the MySQL move are in. One concern: a reseed deleted an order the owner had placed, so the new first step is a seed safeguard. New next steps: seed safeguard, occasion themes, simple home page editor, owner review, then hosting and go-live.
+- **Next step 1 done: seed safeguard.** `npm run seed` now refuses if the database already has any order, or any stock movement that isn't one of the seed's own opening-stock entries, and says how many it would delete. Run with `--force` (or `SEED_FORCE=1`) to seed anyway. The test database still wipes freely; only the `npm run seed` command checks first.
+  - Found while testing it: a real stock movement often has no note at all, and SQL treats "not equal" as neither true nor false against a blank note, so the first version of the check silently missed it. Fixed and covered by a test.
+  - Checked: 244 tests pass (1 new); lint clean.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

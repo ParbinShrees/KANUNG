@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../src/config/database.js";
-import { seedDatabase } from "../prisma/seed.js";
+import { refusesToOverwrite, seedDatabase } from "../prisma/seed.js";
 import { parseSeedEnv } from "../prisma/seed-env.js";
 import { resetDatabase } from "./helpers/db.js";
 
@@ -34,6 +34,20 @@ describe("seed", () => {
       const total = variant.movements.reduce((sum, movement) => sum + movement.quantity, 0);
       expect(total, variant.sku).toBe(variant.stockQuantity);
     }
+  });
+
+  it("does not refuse a freshly seeded database, but does once it has a real order or stock change", async () => {
+    await seedDatabase(prisma, seedEnv);
+    expect(await refusesToOverwrite(prisma)).toBeNull();
+
+    const category = await prisma.category.create({ data: { name: "Test", slug: "test" } });
+    const product = await prisma.product.create({
+      data: { productCode: "KAN-900001", name: "Test Item", slug: "test-item", categoryId: category.id, basePrice: 1000 },
+    });
+    const variant = await prisma.variant.create({ data: { productId: product.id, sku: "KAN-900001-M", size: "M", color: "Black", costPrice: 500 } });
+    await prisma.stockMovement.create({ data: { variantId: variant.id, type: "IN", reason: "PURCHASE", quantity: 5 } });
+
+    expect(await refusesToOverwrite(prisma)).toMatch(/Refusing to seed/);
   });
 });
 

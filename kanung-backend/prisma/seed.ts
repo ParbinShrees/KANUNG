@@ -11,6 +11,10 @@ import { parseSeedEnv, type SeedEnv } from "./seed-env.js";
 // products with variants and opening stock, one admin, a default theme and the store
 // settings. Run with `npm run seed`; the database tests call seedDatabase directly.
 
+// Every opening-stock movement the seed makes carries this note, so refusesToOverwrite can
+// tell them apart from stock a real admin recorded.
+const SEED_OPENING_NOTE = "Opening stock (seed)";
+
 export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<{ adminEmail: string }> {
   await clearDatabase(prisma);
 
@@ -56,7 +60,7 @@ export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<
             // Opening stock goes through a movement, like every stock change.
             movements:
               stock > 0
-                ? { create: { type: "IN", reason: "OPENING", quantity: stock, userId: admin.id, note: "Opening stock (seed)" } }
+                ? { create: { type: "IN", reason: "OPENING", quantity: stock, userId: admin.id, note: SEED_OPENING_NOTE } }
                 : undefined,
           })),
         },
@@ -78,12 +82,35 @@ export async function seedDatabase(prisma: PrismaClient, env: SeedEnv): Promise<
   return { adminEmail: admin.email };
 }
 
+// Exported so a test can check it directly, without going through the CLI.
+export async function refusesToOverwrite(prisma: PrismaClient): Promise<string | null> {
+  const [orders, otherMovements] = await Promise.all([
+    prisma.order.count(),
+    // `note` is optional, and SQL's NULL rules mean `NOT: { note: X }` alone silently skips
+    // a null note instead of counting it, so a real movement without a note is named directly.
+    prisma.stockMovement.count({ where: { OR: [{ note: null }, { NOT: { note: SEED_OPENING_NOTE } }] } }),
+  ]);
+  if (orders === 0 && otherMovements === 0) return null;
+  return (
+    `Refusing to seed: this database already has ${orders} order(s) and ${otherMovements} stock change(s) ` +
+    `beyond the seed's own. Seeding deletes everything first, so this would be lost. ` +
+    `Run with --force, or SEED_FORCE=1, if you are sure.`
+  );
+}
+
 async function main(): Promise<void> {
   // .env is read only when run as a command, so importing this file never picks up the real database.
   loadEnv({ quiet: true });
   const env = parseSeedEnv(process.env);
   const prisma = new PrismaClient();
   try {
+    const force = process.argv.includes("--force") || process.env.SEED_FORCE === "1";
+    const refusal = force ? null : await refusesToOverwrite(prisma);
+    if (refusal) {
+      console.error(refusal);
+      process.exitCode = 1;
+      return;
+    }
     const { adminEmail } = await seedDatabase(prisma, env);
     const [categories, products, variants, movements, users, themes] = await Promise.all([
       prisma.category.count(),

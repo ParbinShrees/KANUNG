@@ -103,7 +103,7 @@ Prices are stored in paisa (Rs 999 is stored as `99900`). Each variant has three
 
 Change stock only through the app, never by editing these numbers in Workbench, or they stop matching the movements.
 
-To reset the database to the sample data, run `npm run seed` again. Be careful: it deletes all current data first. It refuses to run when `NODE_ENV=production`.
+To reset the database to the sample data, run `npm run seed` again. Be careful: it deletes all current data first. It refuses to run when `NODE_ENV=production`, and also refuses once the database has any real order or stock change (add `--force`, or set `SEED_FORCE=1`, only if you are sure).
 
 ## Troubleshooting
 
