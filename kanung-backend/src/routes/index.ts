@@ -9,6 +9,7 @@ import { posRouter } from "./pos.routes.js";
 import { staffRouter } from "./staff.routes.js";
 import { orderRouter } from "./order.routes.js";
 import { appearanceRouter } from "./appearance.routes.js";
+import { reportRouter } from "./report.routes.js";
 
 // Feature routers are added here as they are built (products, orders, stock, ...).
 export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: string } & AuthConfig): Router {
@@ -22,6 +23,7 @@ export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: 
   router.use(posRouter(auth));
   router.use(orderRouter({ ...auth, uploadDir: deps.uploadDir }));
   router.use(appearanceRouter(auth));
+  router.use(reportRouter(auth));
   router.use(productRouter({ ...auth, uploadDir: deps.uploadDir }));
   return router;
 }

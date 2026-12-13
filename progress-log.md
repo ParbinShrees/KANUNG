@@ -89,7 +89,8 @@ After step 8, review with the owner before reports, layout editor, occasion them
 - POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Appearance: more than one theme, occasion themes with start/end dates, several banner images, editing the home page text and sections, favicon.
-- Reports and CSV export, layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
+- Reports: split by payment method, a date-range picker, CSV export, a daily cash-drawer summary per cashier.
+- Layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
 - MySQL move (Task 13), before go-live.
 
 ## Log
@@ -145,6 +146,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: fill in **Bank details** here before taking bank transfers.
   - Checked: 243 tests pass (2 new), browser smoke test passes; changed colours, font, banner, announcement and bank details once on a throwaway copy and saw them on the shop (desktop and phone); `/unslop` removed the colour change on reload.
 - **Steps 1–8 are done. Next: review with the owner** (see "Next steps"), before reports, layout editor, occasion themes and the MySQL move.
+
+### 2026-12-13
+- Owner reviewed steps 1–8: nothing to fix. Next: reports and low-stock on the dashboard, a short `/boss` plan for the MySQL move, then the move itself.
+- **Step 9 done: Reports at http://localhost:5173/admin/reports** (menu "Reports", for admins and managers). Low stock was already on the dashboard (step 4); nothing more needed there.
+  - Sales today/this week/this month, online vs in-store (counted once money is confirmed: in-store at once, COD on delivery, bank transfer once verified). Top-selling products this month by quantity, with revenue. Stock value at cost, low-stock and out-of-stock counts (from the same stock screen), and bank transfers awaiting verification, each linking to its screen.
+  - Skipped (noted under Later): split by payment method, date-range picker, CSV export, a daily cash-drawer summary per cashier.
+  - Checked: 245 tests pass (2 new); lint and `tsc` clean; clicked through once on a throwaway copy (desktop and phone) with a seeded sale and a delivered order; no `/unslop` changes needed, it already matches the admin screens.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
