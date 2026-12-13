@@ -20,8 +20,24 @@ export default function AdminPage() {
         </p>
       )}
       <h1 className="text-2xl font-semibold">Back office</h1>
+      <LiveTheme />
       {canSeeStock ? <LowStock /> : <p className="mt-2 text-stone-600">Use the menu above to get started.</p>}
     </main>
+  );
+}
+
+function LiveTheme() {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    apiFetch<{ themeName: string }>("/api/shop/theme")
+      .then((body) => setName(body.themeName))
+      .catch(() => setName(null));
+  }, []);
+  if (!name) return null;
+  return (
+    <p className="mt-1 text-sm text-stone-600">
+      Current look: <span className="text-stone-900">{name}</span>
+    </p>
   );
 }
 

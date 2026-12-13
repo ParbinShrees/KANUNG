@@ -84,9 +84,9 @@ Same lean rules. The owner has seen steps 1 to 8 of the first plan, plus reports
 - Orders: cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
 - POS: payment-method switches in settings, discounts, returns, reprinting an old receipt, a sales list.
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
-- Appearance: more than one theme, occasion themes with start/end dates, several banner images, editing the home page text and sections, favicon.
+- Appearance: deleting a saved theme, several banner images, favicon, several schedules for the same theme.
 - Reports: split by payment method, a date-range picker, CSV export, a daily cash-drawer summary per cashier.
-- Layout editor, scheduled occasion themes, bulk product import, barcode label printing, returns and exchanges at the counter.
+- Layout editor, bulk product import, barcode label printing, returns and exchanges at the counter.
 - Upgrading past Prisma 6.19 (Prisma 7 now becomes possible with MySQL).
 - Layout editor with drag-and-drop and many section types.
 
@@ -161,6 +161,9 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 - **Next step 1 done: seed safeguard.** `npm run seed` now refuses if the database already has any order, or any stock movement that isn't one of the seed's own opening-stock entries, and says how many it would delete. Run with `--force` (or `SEED_FORCE=1`) to seed anyway. The test database still wipes freely; only the `npm run seed` command checks first.
   - Found while testing it: a real stock movement often has no note at all, and SQL treats "not equal" as neither true nor false against a blank note, so the first version of the check silently missed it. Fixed and covered by a test.
   - Checked: 244 tests pass (1 new); lint clean.
+- **Next step 2 done: occasion themes, under Appearance.** Named "tabs" at the top switch which theme you are editing: pick "Default", an existing occasion theme, or type a name and "+ Add theme" to copy the one you're on. Each non-default theme has "When should this show": Off, On now, or Scheduled (start and end date, inclusive). A schedule always wins over "On now"; only one theme is live at a time; the dashboard shows "Current look: <name>".
+  - Skipped (noted under Later): deleting a saved theme, several banner images, favicon, several schedules for the same theme.
+  - Checked: 247 tests pass (3 new); lint and `tsc` clean; clicked through once on a throwaway admin account on the real dev app (create, colour change, activate, schedule, shop and dashboard both updated correctly), then removed the test themes and account, leaving your real Default theme live again.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
