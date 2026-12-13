@@ -153,6 +153,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Sales today/this week/this month, online vs in-store (counted once money is confirmed: in-store at once, COD on delivery, bank transfer once verified). Top-selling products this month by quantity, with revenue. Stock value at cost, low-stock and out-of-stock counts (from the same stock screen), and bank transfers awaiting verification, each linking to its screen.
   - Skipped (noted under Later): split by payment method, date-range picker, CSV export, a daily cash-drawer summary per cashier.
   - Checked: 245 tests pass (2 new); lint and `tsc` clean; clicked through once on a throwaway copy (desktop and phone) with a seeded sale and a delivered order; no `/unslop` changes needed, it already matches the admin screens.
+- **MySQL move, short plan written**: `.boss/mysql-move/plan.md` (written inline, not through the Boss pipeline, per the working rules). Schema and code changes needed, what is deferred (hosting cutover, a dev-data copy script, a Prisma upgrade), and the risks. Next: the move itself.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
