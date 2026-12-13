@@ -38,7 +38,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 **Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
-**Not done yet:** occasion themes with dates and the layout editor (owner wanted these), the owner's own look at the whole thing, real hosting (MySQL and Node on the hosting plan), and the go-live checklist.
+**Not done yet:** the layout editor (drag-and-drop, many section types), the owner's own look at the whole thing, real hosting (MySQL and Node on the hosting plan), and the go-live checklist.
 
 ## Decisions (made by the owner, 2026-12-12)
 
@@ -66,13 +66,10 @@ Answer any of these in one line; each has a default that is already in use.
 
 ## Next steps (2026-12-13)
 
-Same lean rules. The owner has seen steps 1 to 8 of the first plan, plus reports and the MySQL move. Next, in order:
+Same lean rules. Steps 1–3 below (seed safeguard, occasion themes, simple home page editor) are done; see the Log. Next, in order:
 
-1. **Protect the owner's data from the seed (small, do first).** `npm run seed` wipes the whole database, and last session it removed an order the owner had placed. Make the seed refuse to run if any orders or stock movements beyond the seed's own exist, unless run with `--force` (or `SEED_FORCE=1`), and print what it would delete. Update `SETUP_GUIDE.md` in one line. Keep the test setup working (it wipes only `kanung_test`).
-2. **Occasion themes (`/admin/appearance`, extend it).** The owner asked for themes per day, occasion or season (Dashain, Tihar, Christmas, summer sale...). Let the admin save several named themes (copy of the current look), choose which is active, and optionally set a start and end date so the site switches itself and returns to the default afterwards. Show which theme is live on the dashboard. Keep it to colours, fonts, banner and announcement, which already exist.
-3. **Simple home page editor.** Let the admin edit the home page's headline, subtext, and which sections show and in what order (hero, categories, new arrivals, banner), saved in the database. No drag-and-drop needed; up/down buttons are fine.
-4. **Owner review of everything, then a short fix list.** Stop here. Ask the owner to click through the whole shop and back office on their PC and list what they want changed. Do not start new features before that list.
-5. **Then go-live work, in one session per item:** pick the hosting setup (Node app, MySQL database, HTTPS, where uploaded photos and payment proofs live), write a `DEPLOY.md` with exact steps, and cover the items under "Go-live" below. The owner's hosting login details are needed for this; do not ask for passwords in the log or chat.
+1. **Owner review of everything, then a short fix list.** Stop here. Ask the owner to click through the whole shop and back office on their PC and list what they want changed. Do not start new features before that list.
+2. **Then go-live work, in one session per item:** pick the hosting setup (Node app, MySQL database, HTTPS, where uploaded photos and payment proofs live), write a `DEPLOY.md` with exact steps, and cover the items under "Go-live" below. The owner's hosting login details are needed for this; do not ask for passwords in the log or chat.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
@@ -164,6 +161,9 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 - **Next step 2 done: occasion themes, under Appearance.** Named "tabs" at the top switch which theme you are editing: pick "Default", an existing occasion theme, or type a name and "+ Add theme" to copy the one you're on. Each non-default theme has "When should this show": Off, On now, or Scheduled (start and end date, inclusive). A schedule always wins over "On now"; only one theme is live at a time; the dashboard shows "Current look: <name>".
   - Skipped (noted under Later): deleting a saved theme, several banner images, favicon, several schedules for the same theme.
   - Checked: 247 tests pass (3 new); lint and `tsc` clean; clicked through once on a throwaway admin account on the real dev app (create, colour change, activate, schedule, shop and dashboard both updated correctly), then removed the test themes and account, leaving your real Default theme live again.
+- **Next step 3 done: a simple home page editor, under Appearance.** Each theme has a "Home page" list of its three sections (Hero, Shop by category, New in) with a checkbox to show or hide one and up/down buttons to reorder them; the Hero row also has Headline and Subtext fields. The home page now reads this instead of always showing all three in a fixed order.
+  - Checked: 249 tests pass (2 new); lint, `tsc` and the production build are clean; clicked through on a throwaway admin account (hid a section, reordered the rest, changed the headline, saved, confirmed the shop updated to match). This time there was no separate test theme to use, so the edits landed on your real Default theme; I restored its original headline, subtext, section order and visibility right after, and confirmed its colours, fonts, banner and announcement were untouched throughout.
+- **Steps 1–3 of this plan are done. Ready for your review.** Please click through the shop and back office and list anything you want changed; no new feature work will start before that list (see "Next steps").
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

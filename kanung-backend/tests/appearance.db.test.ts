@@ -28,6 +28,11 @@ const theme = {
   bannerUrl: "/uploads/2f6c1b9e-banner.jpg",
   announcementText: "Dashain sale: 10% off kurtas",
   activation: { mode: "off" as const },
+  layout: [
+    { type: "hero" as const, show: true, title: "Everyday clothes, from T-shirts to kurta sets", subtitle: "See every size and colour we have in the shop right now." },
+    { type: "categories" as const, show: true },
+    { type: "newArrivals" as const, show: true },
+  ],
 };
 
 describe("Appearance: store and the default theme", () => {
@@ -37,7 +42,7 @@ describe("Appearance: store and the default theme", () => {
     expect((await request(app).put(`/api/settings/themes/${id}`).set("Cookie", admin).send(theme)).status).toBe(200);
 
     const shop = await request(app).get("/api/shop/theme");
-    expect(shop.body).toMatchObject({ colors: theme.colors, fonts: theme.fonts, bannerUrl: theme.bannerUrl, announcementText: theme.announcementText, storeName: "KANUNG", themeName: "Default" });
+    expect(shop.body).toMatchObject({ colors: theme.colors, fonts: theme.fonts, bannerUrl: theme.bannerUrl, announcementText: theme.announcementText, storeName: "KANUNG", themeName: "Default", layout: theme.layout });
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { key: "default" } });
     expect(settings.bankAccountNumber).toBe("0101017500123");
   });
@@ -110,6 +115,34 @@ describe("Appearance: occasion themes", () => {
       .put(`/api/settings/themes/${id}`)
       .set("Cookie", admin)
       .send({ ...theme, name: "Tihar", activation: { mode: "scheduled", startsAt: "2026-12-20", endsAt: "2026-12-10" } });
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe("Appearance: home page layout", () => {
+  it("hides a section and reorders the rest, and the shop reflects it", async () => {
+    const { id } = (await request(app).get("/api/settings/appearance").set("Cookie", admin)).body.themes[0];
+    const layout = [
+      { type: "categories" as const, show: true },
+      { type: "newArrivals" as const, show: false },
+      { type: "hero" as const, show: true, title: "New look", subtitle: "New subtext" },
+    ];
+    const saved = await request(app)
+      .put(`/api/settings/themes/${id}`)
+      .set("Cookie", admin)
+      .send({ ...theme, layout });
+    expect(saved.status).toBe(200);
+
+    const shop = await request(app).get("/api/shop/theme");
+    expect(shop.body.layout).toEqual(layout);
+  });
+
+  it("refuses a layout missing one of the three sections", async () => {
+    const { id } = (await request(app).get("/api/settings/appearance").set("Cookie", admin)).body.themes[0];
+    const bad = await request(app)
+      .put(`/api/settings/themes/${id}`)
+      .set("Cookie", admin)
+      .send({ ...theme, layout: [{ type: "categories", show: true }, { type: "newArrivals", show: true }] });
     expect(bad.status).toBe(400);
   });
 });

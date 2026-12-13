@@ -1,9 +1,10 @@
+import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { imageSrc } from "../lib/products.ts";
 import { shopButton, useShopData } from "../lib/shop.ts";
-import { useShopTheme } from "../lib/theme.ts";
+import { DEFAULT_LAYOUT, useShopTheme, type LayoutSection } from "../lib/theme.ts";
 
 const CATEGORIES = [
   ["Women", "women"],
@@ -16,32 +17,11 @@ export default function StorefrontPage() {
   const { data, error } = useShopData<{ items: ShopProduct[] }>("/api/shop/products?limit=8");
   const products = data?.items ?? [];
   const heroColors = [...new Set(products.flatMap((p) => p.colors))];
+  const layout = theme?.layout ?? DEFAULT_LAYOUT;
 
-  return (
-    <main>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 md:grid-cols-2 md:py-20">
-        <div>
-          <h1 className="font-display text-4xl leading-tight text-shop-ink sm:text-5xl">Everyday clothes, from T-shirts to kurta sets</h1>
-          <p className="mt-4 max-w-md text-lg text-shop-muted">See every size and colour we have in the shop right now, before you come in.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/products" className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover`}>
-              Shop all
-            </Link>
-            <Link to="/products?category=women" className={`${shopButton} text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`}>
-              Women
-            </Link>
-          </div>
-        </div>
-        <div className="aspect-[5/4] overflow-hidden rounded-2xl">
-          {theme?.bannerUrl ? (
-            <img src={imageSrc(theme.bannerUrl)} alt="" className="size-full object-cover" />
-          ) : (
-            <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
-          )}
-        </div>
-      </section>
-
-      <section aria-labelledby="categories-heading" className="mx-auto max-w-6xl px-6 py-8">
+  const otherSections: Partial<Record<LayoutSection["type"], ReactElement>> = {
+    categories: (
+      <section key="categories" aria-labelledby="categories-heading" className="mx-auto max-w-6xl px-6 py-8">
         <h2 id="categories-heading" className="font-display text-2xl">
           Shop by category
         </h2>
@@ -58,8 +38,9 @@ export default function StorefrontPage() {
           ))}
         </ul>
       </section>
-
-      <section aria-labelledby="new-heading" className="mx-auto max-w-6xl px-6 py-12">
+    ),
+    newArrivals: (
+      <section key="newArrivals" aria-labelledby="new-heading" className="mx-auto max-w-6xl px-6 py-12">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="new-heading" className="font-display text-2xl">
             New in
@@ -86,6 +67,40 @@ export default function StorefrontPage() {
           </ul>
         )}
       </section>
+    ),
+  };
+
+  return (
+    <main>
+      {layout.map((section) => {
+        if (!section.show) return null;
+        if (section.type === "hero") {
+          return (
+            <section key="hero" className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 md:grid-cols-2 md:py-20">
+              <div>
+                <h1 className="font-display text-4xl leading-tight text-shop-ink sm:text-5xl">{section.title}</h1>
+                <p className="mt-4 max-w-md text-lg text-shop-muted">{section.subtitle}</p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link to="/products" className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover`}>
+                    Shop all
+                  </Link>
+                  <Link to="/products?category=women" className={`${shopButton} text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`}>
+                    Women
+                  </Link>
+                </div>
+              </div>
+              <div className="aspect-[5/4] overflow-hidden rounded-2xl">
+                {theme?.bannerUrl ? (
+                  <img src={imageSrc(theme.bannerUrl)} alt="" className="size-full object-cover" />
+                ) : (
+                  <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
+                )}
+              </div>
+            </section>
+          );
+        }
+        return otherSections[section.type] ?? null;
+      })}
     </main>
   );
 }

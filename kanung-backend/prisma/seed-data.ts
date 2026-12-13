@@ -191,9 +191,8 @@ export const defaultTheme = {
     body: "system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
   layout: [
-    { type: "hero", title: "KANUNG", subtitle: "Clothing for every day", ctaLabel: "Shop now", ctaLink: "/products" },
-    { type: "categoryGrid", title: "Shop by category", categorySlugs: ["men", "women", "kids"] },
-    { type: "featuredProducts", title: "Featured", productCodes: ["KAN-000002", "KAN-000004", "KAN-000005"] },
-    { type: "newArrivals", title: "New arrivals", limit: 8 },
+    { type: "hero", show: true, title: "Everyday clothes, from T-shirts to kurta sets", subtitle: "See every size and colour we have in the shop right now, before you come in." },
+    { type: "categories", show: true },
+    { type: "newArrivals", show: true },
   ],
 };

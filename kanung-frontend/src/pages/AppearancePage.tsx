@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { imageSrc } from "../lib/products.ts";
-import { FONT_CHOICES, themeStyle, type ThemeColors, type ThemeFonts } from "../lib/theme.ts";
+import { FONT_CHOICES, themeStyle, type LayoutSection, type ThemeColors, type ThemeFonts } from "../lib/theme.ts";
 import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
 
 interface FullTheme {
@@ -18,6 +18,7 @@ interface FullTheme {
   logoUrl: string | null;
   bannerUrl: string | null;
   announcementText: string | null;
+  layout: LayoutSection[];
 }
 interface Store {
   storeName: string;
@@ -55,6 +56,15 @@ const BANK_FIELDS: [keyof Store, string][] = [
   ["bankAccountName", "Account name"],
   ["bankAccountNumber", "Account number"],
 ];
+const SECTION_LABEL: Record<LayoutSection["type"], string> = { hero: "Hero", categories: "Shop by category", newArrivals: "New in" };
+
+function moveSection(layout: LayoutSection[], index: number, by: 1 | -1): LayoutSection[] {
+  const target = index + by;
+  if (target < 0 || target >= layout.length) return layout;
+  const next = [...layout];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -157,7 +167,16 @@ export default function AppearancePage() {
       const [{ themes: updated }] = await Promise.all([
         apiFetch<{ themes: FullTheme[] }>(`/api/settings/themes/${draft.id}`, {
           method: "PUT",
-          body: JSON.stringify({ name: draft.name, colors: draft.colors, fonts: draft.fonts, logoUrl: draft.logoUrl, bannerUrl: draft.bannerUrl, announcementText: draft.announcementText, activation }),
+          body: JSON.stringify({
+            name: draft.name,
+            colors: draft.colors,
+            fonts: draft.fonts,
+            logoUrl: draft.logoUrl,
+            bannerUrl: draft.bannerUrl,
+            announcementText: draft.announcementText,
+            activation,
+            layout: draft.layout,
+          }),
         }),
         apiFetch("/api/settings/appearance", { method: "PUT", body: JSON.stringify(store) }),
       ]);
@@ -309,6 +328,72 @@ export default function AppearancePage() {
               <p className="text-sm text-stone-600">A line across the top of every shop page. Leave empty to hide it.</p>
               <input id="announcement" maxLength={200} value={draft.announcementText ?? ""} onChange={(e) => setTheme({ announcementText: e.target.value })} className={inputClass} />
             </div>
+          </Section>
+
+          <Section title="Home page" hint="Which sections show on the home page, and in what order.">
+            <ul className="space-y-3">
+              {draft.layout.map((section, index) => (
+                <li key={section.type} className="rounded-lg border border-stone-200 p-3">
+                  <div className="flex items-center gap-3">
+                    <label className="flex flex-1 items-center gap-2 text-sm font-medium text-stone-800">
+                      <input
+                        type="checkbox"
+                        checked={section.show}
+                        onChange={(e) => setTheme({ layout: draft.layout.map((s, i) => (i === index ? { ...s, show: e.target.checked } : s)) })}
+                        className="accent-stone-900"
+                      />
+                      {SECTION_LABEL[section.type]}
+                    </label>
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      onClick={() => setTheme({ layout: moveSection(draft.layout, index, -1) })}
+                      aria-label={`Move ${SECTION_LABEL[section.type]} up`}
+                      className={`rounded px-2 py-1 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-30 ${focusRing}`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === draft.layout.length - 1}
+                      onClick={() => setTheme({ layout: moveSection(draft.layout, index, 1) })}
+                      aria-label={`Move ${SECTION_LABEL[section.type]} down`}
+                      className={`rounded px-2 py-1 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-30 ${focusRing}`}
+                    >
+                      ↓
+                    </button>
+                  </div>
+                  {section.type === "hero" && (
+                    <div className="mt-3 space-y-3">
+                      <div>
+                        <label htmlFor="hero-title" className="block text-sm font-medium text-stone-800">
+                          Headline
+                        </label>
+                        <input
+                          id="hero-title"
+                          maxLength={200}
+                          value={section.title}
+                          onChange={(e) => setTheme({ layout: draft.layout.map((s) => (s.type === "hero" ? { ...s, title: e.target.value } : s)) })}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="hero-subtitle" className="block text-sm font-medium text-stone-800">
+                          Subtext
+                        </label>
+                        <input
+                          id="hero-subtitle"
+                          maxLength={400}
+                          value={section.subtitle}
+                          onChange={(e) => setTheme({ layout: draft.layout.map((s) => (s.type === "hero" ? { ...s, subtitle: e.target.value } : s)) })}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           </Section>
 
           <Section title="Store details">

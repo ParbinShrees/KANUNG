@@ -14,6 +14,34 @@ export interface ThemeFonts {
   body: string;
 }
 
+export type LayoutSection =
+  | { type: "hero"; show: boolean; title: string; subtitle: string }
+  | { type: "categories"; show: boolean }
+  | { type: "newArrivals"; show: boolean };
+
+const DEFAULT_LAYOUT: LayoutSection[] = [
+  { type: "hero", show: true, title: "Everyday clothes, from T-shirts to kurta sets", subtitle: "See every size and colour we have in the shop right now, before you come in." },
+  { type: "categories", show: true },
+  { type: "newArrivals", show: true },
+];
+const LAYOUT_TYPES = ["hero", "categories", "newArrivals"] as const;
+
+// Falls back to the default order whenever the stored JSON isn't exactly these three
+// sections once each (covers a blank theme and the old, differently-shaped fixture).
+function normalizeLayout(raw: unknown): LayoutSection[] {
+  if (!Array.isArray(raw) || raw.length !== 3) return DEFAULT_LAYOUT;
+  const byType = new Map((raw as { type?: string }[]).map((s) => [s?.type, s]));
+  if (!LAYOUT_TYPES.every((t) => byType.has(t))) return DEFAULT_LAYOUT;
+  return (raw as { type: string; show?: unknown; title?: unknown; subtitle?: unknown }[]).map((section) => {
+    const fallback = DEFAULT_LAYOUT.find((d) => d.type === section.type)!;
+    const show = typeof section.show === "boolean" ? section.show : fallback.show;
+    if (section.type !== "hero" || fallback.type !== "hero") return { type: section.type, show } as LayoutSection;
+    const title = typeof section.title === "string" && section.title.trim() ? section.title : fallback.title;
+    const subtitle = typeof section.subtitle === "string" ? section.subtitle : fallback.subtitle;
+    return { type: "hero", show, title, subtitle };
+  });
+}
+
 const FALLBACK = {
   colors: { primary: "#1F2A44", accent: "#A4472A", background: "#FAF8F4", text: "#1C1C1C" },
   fonts: { heading: "Georgia, 'Times New Roman', serif", body: "system-ui, -apple-system, 'Segoe UI', sans-serif" },
@@ -42,6 +70,7 @@ function shape(theme: Theme | null) {
     logoUrl: theme?.logoUrl ?? null,
     bannerUrl: banner,
     announcementText: theme?.announcementText ?? null,
+    layout: normalizeLayout(theme?.layout ?? null),
   };
 }
 
@@ -72,6 +101,7 @@ export interface FullTheme {
   logoUrl: string | null;
   bannerUrl: string | null;
   announcementText: string | null;
+  layout: LayoutSection[];
 }
 
 function toFullTheme(theme: Theme, liveId: string): FullTheme {
@@ -149,6 +179,7 @@ export interface ThemeInput {
   bannerUrl: string | null;
   announcementText: string | null;
   activation: Activation;
+  layout: LayoutSection[];
 }
 
 /**
@@ -177,6 +208,7 @@ export async function saveTheme(id: string, input: ThemeInput): Promise<FullThem
       logoUrl: input.logoUrl,
       bannerImages: input.bannerUrl ? [{ url: input.bannerUrl, alt: "", link: "/products" }] : [],
       announcementText: input.announcementText,
+      layout: input.layout as unknown as Prisma.InputJsonValue,
       ...activation,
     });
   } catch (error) {

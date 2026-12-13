@@ -39,6 +39,17 @@ const activation = z
   ])
   .refine((a) => a.mode !== "scheduled" || a.endsAt >= a.startsAt, { message: "The end date must be on or after the start date.", path: ["endsAt"] });
 
+const layoutBody = z
+  .array(
+    z.discriminatedUnion("type", [
+      z.object({ type: z.literal("hero"), show: z.boolean(), title: z.string().trim().min(1).max(200), subtitle: z.string().trim().max(400) }),
+      z.object({ type: z.literal("categories"), show: z.boolean() }),
+      z.object({ type: z.literal("newArrivals"), show: z.boolean() }),
+    ]),
+  )
+  .length(3)
+  .refine((sections) => new Set(sections.map((s) => s.type)).size === 3, "Each home page section must appear exactly once.");
+
 const themeBody = z.object({
   name: z.string().trim().min(1, "Give the theme a name").max(60),
   colors: z.object({ primary: hex, accent: hex, background: hex, text: hex }),
@@ -47,6 +58,7 @@ const themeBody = z.object({
   bannerUrl: uploadUrl,
   announcementText: optional(200),
   activation,
+  layout: layoutBody,
 });
 
 const createBody = z.object({ name: z.string().trim().min(1, "Give the theme a name").max(60), copyFromId: z.string().optional() });

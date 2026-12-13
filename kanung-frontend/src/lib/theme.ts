@@ -11,6 +11,10 @@ export interface ThemeFonts {
   heading: string;
   body: string;
 }
+export type LayoutSection =
+  | { type: "hero"; show: boolean; title: string; subtitle: string }
+  | { type: "categories"; show: boolean }
+  | { type: "newArrivals"; show: boolean };
 export interface ShopTheme {
   colors: ThemeColors;
   fonts: ThemeFonts;
@@ -18,7 +22,15 @@ export interface ShopTheme {
   bannerUrl: string | null;
   announcementText: string | null;
   storeName: string;
+  layout: LayoutSection[];
 }
+
+// Used before the real theme has loaded, so the homepage has something to render.
+export const DEFAULT_LAYOUT: LayoutSection[] = [
+  { type: "hero", show: true, title: "Everyday clothes, from T-shirts to kurta sets", subtitle: "See every size and colour we have in the shop right now, before you come in." },
+  { type: "categories", show: true },
+  { type: "newArrivals", show: true },
+];
 
 // Fonts every phone and computer already has, so nothing extra is downloaded.
 export const FONT_CHOICES = [
