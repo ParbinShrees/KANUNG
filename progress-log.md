@@ -63,6 +63,8 @@ Answer any of these in one line; each has a default that is already in use.
 - Rejected bank transfer: the order is cancelled and the customer is told to call. Should they be able to send a new proof instead? Default: no.
 - Bank details are edited under Appearance. Fill them in before taking bank transfers.
 - Fonts are ones every device already has. Want a specific web font? Default: keep these.
+- Role-based login already works (four roles, each with its own menu and pages). Did you mean something more, for example customer accounts on the shop, or a separate sign-in page per role? Default: no change.
+- Forgot password and email copies of sale alerts need an email account for the shop to send from (for example a Gmail address with an app password). Which address? Default: none yet; reset links are printed in the server console and alerts stay in the bell.
 
 ## Next steps (2026-12-19)
 
@@ -71,6 +73,9 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 1. **Owner review, then a short fix list (waiting on the owner).** Start Docker Desktop, then `npm run dev`. Open, in this order: the shop at http://localhost:5173 (a product, add to cart, checkout once with Cash on Delivery and once with bank transfer, then the order page), then http://localhost:5173/admin (Products, Stock, POS sale, Orders, Payments, Staff, Appearance with a test theme, Reports). Write what you want changed under "Open questions" or tell Claude. No new feature work before this list, except step 2.
 2. ~~**Small cleanup from the `/unslop` audit**~~ Done 2026-12-19 (see Log).
 3. **Keep payment proofs private** (one short session, after the review): customers' bank screenshots sit in the public `/uploads` folder, so anyone with the link can open one. Move them to a private folder and show them only to signed-in cashiers and admins. This is a fix to the app, not deployment work.
+4. **Sale alerts for the admin** (owner, 2026-12-19). A bell in the back-office header with a count of unread alerts, and a list of them. An alert is made for every sale, paid or not: a new online order (Cash on Delivery or bank transfer, shown as "Not paid yet"), a bank-transfer proof sent, a payment approved or rejected, a COD order marked paid, and a POS sale (paid). Each alert shows the order number, customer, total and paid / not paid, and links to the order. Admins see all alerts; managers see order alerts; cashiers see payment alerts. Email copies come with step 5's email setup (see Open questions).
+5. **Forgot password** (owner, 2026-12-19). A "Forgot password?" link on the staff sign-in page: enter your email, get a one-time reset link that works for 1 hour, then set a new password (same 8–128 rule). Sending email needs an email account for the shop (SMTP settings in `kanung-backend/.env`); until one is set, the link is printed in the server console for testing. The answer never says whether an email belongs to a staff member.
+6. **Reset password and role-based login: already built**, check them in the review. Admins reset any staff password from the Staff page (the person must change it at next sign-in), and everyone changes their own under "Change password". Sign-in is role-based: Admin, Manager, Cashier and Staff each see only their own menu items and pages (table in `kanung-backend/src/services/access.ts`). See Open questions if you meant something more.
 
 **Deployment and hosting are deferred (owner, 2026-12-19: "not deploying now").** Do not ask about hosting or start any go-live work until the owner says so. Those items are under "Later".
 
@@ -79,7 +84,7 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 - **Deployment (deferred by the owner, 2026-12-19).** When the owner asks: which hosting company and plan, and can it run a Node.js app (default if not: a small VPS for the API); the Node app serving the React build; `DEPLOY.md` (env vars, `TRUST_PROXY`, HTTPS cookies, `prisma migrate deploy`, uploads folder outside the app, nightly `mysqldump` backup); deploy; then the handover guide (Task 14). Never put hosting passwords in the log or chat.
 - More login hardening: login limit stored in the database (needed if the hosting runs several processes), the type-check of browser test files, the "admin resets to the same password" edge case.
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
-- Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app, payment proofs moved out of the public uploads folder, the order-expiry timer as a scheduled job if the hosting runs several processes).
+- Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app, the order-expiry timer as a scheduled job if the hosting runs several processes).
 - Products: remove a saved size or colour, per-variant prices, edit codes, drag-and-drop photo order, delete unused photo files.
 - Storefront: filters by size/colour/price, sorting, a colour field per variant (swatches use a fixed list of colour names), skip the sign-in check on public pages.
 - Orders: cancelling after confirm (stock back in), order emails/SMS, paging the orders list, delivery charges.
@@ -172,12 +177,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 ### 2026-12-19
 - **Planning pass, no code changed.** Read the whole repo and this log; CI was green on the last commit and nothing had changed since 2026-12-13. Wrote `.boss/next-steps/plan.md` (short `/boss` plan, inline) and rewrote "Next steps" from it.
   - `/unslop` audit (code and on-screen text, no screenshots): no real slop. Two small findings went into Next step 2: the placeholder dashboard for cashiers, and two unused files.
-  - Found while planning: payment-proof screenshots sit in the public `/uploads` folder (anyone with the link can open one). Added to go-live preparation (Next step 4a).
+  - Found while planning: payment-proof screenshots sit in the public `/uploads` folder (anyone with the link can open one). Added as Next step 3.
   - Owner: Docker Desktop was not running, so the app could not start. Start it before the review.
 - Owner: not deploying now. Moved hosting, `DEPLOY.md`, deploy and handover to "Later"; removed the hosting question. Next steps are now the review, the cashier dashboard cleanup, and keeping payment proofs private.
 - **Next step 2 done: dashboard cleanup.** At http://localhost:5173/admin, cashiers (and admins) now see "Bank transfers": how many are waiting to be checked, with an "Open Payments" link, instead of "Use the menu above to get started". Stock roles still see Low stock. Deleted the unused `ComingSoonPage.tsx`, `ApiStatus.tsx` and the empty route loop in `App.tsx`.
   - Checked: lint, `tsc` and the build are clean; signed in as a throwaway cashier (removed afterwards) at desktop and phone width. Your database had no transfers waiting, so only the "none waiting" line was seen on screen; the count-and-link line was checked in the code only.
   - Owner: Docker Desktop is now running and the app is up at http://localhost:5173, ready for your review (Next step 1).
+- Owner asked for sale alerts to the admin (paid or not), reset password, forgot password and role-based login. Added as Next steps 4–6. Reset password and role-based login already exist (step 6); two questions under "Open questions". Also fixed two stale lines in this log (payment proofs were still listed under go-live).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
