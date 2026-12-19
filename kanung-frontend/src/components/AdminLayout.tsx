@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { MENU } from "../auth/menu.ts";
 import { focusRing, secondaryButton } from "../lib/ui.ts";
+import AlertBell from "./AlertBell.tsx";
 
 // Shell for every /admin page. Rendered inside RequireAuth, so a user is always present.
 export default function AdminLayout() {
@@ -31,6 +32,7 @@ export default function AdminLayout() {
             <p className="text-sm text-stone-800">
               {user.name} <span className="ml-1 text-stone-500">{role}</span>
             </p>
+            {(user.areas.includes("orders") || user.areas.includes("payments")) && <AlertBell />}
             <Link to="/admin/password" className={secondaryButton}>
               Change password
             </Link>

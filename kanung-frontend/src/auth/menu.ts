@@ -31,4 +31,5 @@ export const MENU: { label: string; path: string; area: Area }[] = [
   { label: "Payments", path: "/admin/payments", area: "payments" },
   { label: "Staff", path: "/admin/staff", area: "staff" },
   { label: "Appearance", path: "/admin/appearance", area: "settings" },
+  { label: "Email", path: "/admin/email", area: "settings" },
 ];

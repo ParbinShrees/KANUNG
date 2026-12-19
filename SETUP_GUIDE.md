@@ -57,6 +57,17 @@ Open `kanung-backend\.env` and fill in:
 
 The other values can stay as they are until the features that use them are built. Do not commit `.env` files.
 
+### Email through Gmail (optional)
+
+The shop emails the admin for every sale and payment. It sends through the shop's Gmail account with a free **app password** (not the normal Gmail password). Without it, the app still works and prints each email in the server console instead.
+
+1. Sign in to the shop's Gmail account, open **Google Account > Security**, and turn on **2-Step Verification**.
+2. In **Google Account > Security**, open **App passwords**, create one named `KANUNG`, and copy the 16-letter password.
+3. In `kanung-backend\.env`, set `SMTP_USER` to the Gmail address and `SMTP_PASS` to the app password (no spaces), then restart `npm run dev`.
+4. In the back office, open **Email** (admins only), add the address(es) that should receive sale emails, save, and press **Send a test email**.
+
+Keep the app password only in `.env`: never in chat, screenshots or Git. If it leaks, delete it under App passwords and create a new one.
+
 ## 5. Install and run
 
 From the repository root:

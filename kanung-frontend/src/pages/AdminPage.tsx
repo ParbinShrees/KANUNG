@@ -21,9 +21,29 @@ export default function AdminPage() {
       )}
       <h1 className="text-2xl font-semibold">Back office</h1>
       <LiveTheme />
+      {user?.areas.includes("settings") && <EmailReminder />}
       {user?.areas.includes("payments") && <PendingPayments />}
       {user?.areas.includes("stockMove") && <LowStock />}
     </main>
+  );
+}
+
+// Until an admin sets where sale emails go, they are only printed in the server console.
+function EmailReminder() {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    apiFetch<{ alertEmails: string[] }>("/api/settings/email")
+      .then((body) => setMissing(body.alertEmails.length === 0))
+      .catch(() => setMissing(false));
+  }, []);
+  if (!missing) return null;
+  return (
+    <p className={`mt-6 max-w-xl ${noticeClass("info")}`}>
+      Add an address to receive sale emails.{" "}
+      <Link to="/admin/email" className={`underline ${focusRing}`}>
+        Open Email settings
+      </Link>
+    </p>
   );
 }
 

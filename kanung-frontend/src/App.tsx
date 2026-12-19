@@ -8,6 +8,7 @@ import CheckoutPage from "./pages/CheckoutPage.tsx";
 import OrderPage from "./pages/OrderPage.tsx";
 import PaymentsPage from "./pages/PaymentsPage.tsx";
 import AppearancePage from "./pages/AppearancePage.tsx";
+import EmailSettingsPage from "./pages/EmailSettingsPage.tsx";
 import OrdersPage from "./pages/OrdersPage.tsx";
 import OrderDetailPage from "./pages/OrderDetailPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="orders" element={<RequireArea area="orders"><OrdersPage /></RequireArea>} />
           <Route path="reports" element={<RequireArea area="reports"><ReportsPage /></RequireArea>} />
           <Route path="appearance" element={<RequireArea area="settings"><AppearancePage /></RequireArea>} />
+          <Route path="email" element={<RequireArea area="settings"><EmailSettingsPage /></RequireArea>} />
           <Route path="payments" element={<RequireArea area="payments"><PaymentsPage /></RequireArea>} />
           <Route path="orders/:id" element={<RequireArea area="orders"><OrderDetailPage /></RequireArea>} />
         </Route>

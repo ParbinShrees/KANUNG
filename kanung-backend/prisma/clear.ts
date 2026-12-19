@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 
 // Deletes every record, children before parents. Used by the seed and the database tests.
 export async function clearDatabase(prisma: PrismaClient): Promise<void> {
+  await prisma.alert.deleteMany();
   await prisma.paymentProof.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.stockMovement.deleteMany();

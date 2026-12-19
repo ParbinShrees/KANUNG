@@ -3,6 +3,7 @@ import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
 import { findOrdersWithExpiredReservations } from "../repositories/stock.repository.js";
 import { inTransaction, type Db } from "../repositories/transaction.js";
+import { notifySale } from "./alert.service.js";
 import { commitReservations, holdStock, releaseReservations } from "./stock.service.js";
 
 type Items = { variantId: string; quantity: number }[];
@@ -57,7 +58,7 @@ export interface CheckoutInput {
 /** Places an online order (COD or bank transfer): the order and the stock hold, all or nothing. */
 export async function placeOrder(input: CheckoutInput) {
   const { items, ...customer } = input;
-  return inTransaction(async (db) => {
+  const placed = await inTransaction(async (db) => {
     const { lines, total } = await snapshotLines(db, items, true);
     const order = await db.order.create({
       data: { ...customer, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
@@ -66,6 +67,8 @@ export async function placeOrder(input: CheckoutInput) {
     await holdStock(db, order.id, lines);
     return order;
   });
+  await notifySale("ORDER_PLACED", placed.id);
+  return placed;
 }
 
 const orderDetail = {
@@ -142,7 +145,8 @@ export async function changeOrderStatus(id: string, action: OrderAction, userId:
   if (action === "cancel") await releaseReservations(id);
   const data: Prisma.OrderUpdateManyMutationInput = { orderStatus: to };
   if (action === "deliver" && order.paymentMethod === "COD") data.paymentStatus = "PAID";
-  await prisma.order.updateMany({ where: { id, orderStatus: from }, data });
+  const moved = await prisma.order.updateMany({ where: { id, orderStatus: from }, data });
+  if (moved.count > 0 && data.paymentStatus === "PAID") await notifySale("COD_PAID", id);
   return getOrder(id);
 }
 
@@ -183,6 +187,7 @@ export async function submitPaymentProof(input: { orderNumber: string; phone: st
     if (moved.count === 0) throw new AppError(409, "CONFLICT", "This order is not waiting for a bank transfer.");
     await db.paymentProof.create({ data: { orderId: order.id, imageUrl: input.imageUrl, bankReference: input.reference, amount: order.total } });
   });
+  await notifySale("PROOF_SENT", order.id);
   return getCustomerOrder(input.orderNumber, input.phone);
 }
 
@@ -223,6 +228,7 @@ export async function decidePayment(id: string, decision: "approve" | "reject", 
   });
   if (decision === "approve") await commitReservations({ orderId: id, userId });
   else await releaseReservations(id);
+  await notifySale(decision === "approve" ? "PAYMENT_APPROVED" : "PAYMENT_REJECTED", id);
   return getOrder(id);
 }
 

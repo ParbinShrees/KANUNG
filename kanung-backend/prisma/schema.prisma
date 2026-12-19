@@ -228,6 +228,7 @@ model Order {
   paymentProofs   PaymentProof[]
   stockMovements  StockMovement[]
   reservations    StockReservation[]
+  alerts          Alert[]
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 
@@ -295,6 +296,8 @@ model User {
   sessionVersion     Int             @default(0)
   // Set for new and reset staff: they must choose their own password first.
   mustChangePassword Boolean         @default(false)
+  // Alerts newer than this are unread for this user; opening the alert list moves it to now.
+  alertsSeenAt       DateTime?
   stockMovements     StockMovement[]
   cashierOrders      Order[]         @relation("OrderCashier")
   verifiedProofs     PaymentProof[]  @relation("ProofVerifier")
@@ -350,7 +353,32 @@ model SiteSettings {
   bankAccountNumber String?
   // How long an unpaid online order keeps its stock reserved (Task 3).
   reservationHours  Int      @default(48)
+  // Email settings page: comma-separated addresses that get sale emails; none until the admin sets one.
+  alertEmails       String?  @db.VarChar(500)
+  saleEmailsOn      Boolean  @default(true)
   updatedAt         DateTime @updatedAt
 
   @@map("sitesettings")
+}
+
+// A sale or payment event for the bell in the back office (and a sale email).
+enum AlertKind {
+  ORDER_PLACED
+  PROOF_SENT
+  PAYMENT_APPROVED
+  PAYMENT_REJECTED
+  COD_PAID
+  POS_SALE
+}
+
+model Alert {
+  id        String    @id @default(cuid())
+  kind      AlertKind
+  orderId   String
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([orderId])
+  @@map("alerts")
 }
