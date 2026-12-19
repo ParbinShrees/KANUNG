@@ -38,7 +38,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 **Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
-**Not done yet:** the layout editor (drag-and-drop, many section types), the owner's own look at the whole thing, real hosting (MySQL and Node on the hosting plan), and the go-live checklist.
+**Not done yet:** the owner's own look at the whole thing, and the layout editor (drag-and-drop, many section types). Hosting and go-live are deferred until the owner decides to deploy.
 
 ## Decisions (made by the owner, 2026-12-12)
 
@@ -63,7 +63,6 @@ Answer any of these in one line; each has a default that is already in use.
 - Rejected bank transfer: the order is cancelled and the customer is told to call. Should they be able to send a new proof instead? Default: no.
 - Bank details are edited under Appearance. Fill them in before taking bank transfers.
 - Fonts are ones every device already has. Want a specific web font? Default: keep these.
-- Which hosting company and plan is the shop going on, and can it run a Node.js app (for example cPanel's "Setup Node.js App")? Default if it can't: a small VPS for the Node API.
 
 ## Next steps (2026-12-19)
 
@@ -71,12 +70,13 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 
 1. **Owner review, then a short fix list (waiting on the owner).** Start Docker Desktop, then `npm run dev`. Open, in this order: the shop at http://localhost:5173 (a product, add to cart, checkout once with Cash on Delivery and once with bank transfer, then the order page), then http://localhost:5173/admin (Products, Stock, POS sale, Orders, Payments, Staff, Appearance with a test theme, Reports). Write what you want changed under "Open questions" or tell Claude. No new feature work before this list, except step 2.
 2. **Small cleanup from the `/unslop` audit** (one short session; allowed before the review because it changes nothing the owner reviews): the dashboard shows cashiers "Use the menu above to get started" — show the number of bank transfers waiting, with a link to Payments. Delete the unused `ComingSoonPage.tsx` and `ApiStatus.tsx` and the empty route loop in `App.tsx`.
-3. **Hosting answers from the owner** (see Open questions): which hosting company and plan, and whether it can run a Node.js app.
-4. **Go-live preparation that needs no hosting access**, one session per item, after the review: (a) payment proofs move out of the public `/uploads` folder and are shown only to signed-in cashiers and admins; (b) the Node app serves the React build in production; (c) `DEPLOY.md` with exact steps (env vars, `TRUST_PROXY`, HTTPS cookies, `prisma migrate deploy`, uploads folder outside the app, nightly `mysqldump` backup).
-5. **Deploy to the real hosting**, then the handover guide (Task 14). Needs the owner's hosting login; never put passwords in the log or chat.
+3. **Keep payment proofs private** (one short session, after the review): customers' bank screenshots sit in the public `/uploads` folder, so anyone with the link can open one. Move them to a private folder and show them only to signed-in cashiers and admins. This is a fix to the app, not deployment work.
+
+**Deployment and hosting are deferred (owner, 2026-12-19: "not deploying now").** Do not ask about hosting or start any go-live work until the owner says so. Those items are under "Later".
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
+- **Deployment (deferred by the owner, 2026-12-19).** When the owner asks: which hosting company and plan, and can it run a Node.js app (default if not: a small VPS for the API); the Node app serving the React build; `DEPLOY.md` (env vars, `TRUST_PROXY`, HTTPS cookies, `prisma migrate deploy`, uploads folder outside the app, nightly `mysqldump` backup); deploy; then the handover guide (Task 14). Never put hosting passwords in the log or chat.
 - More login hardening: login limit stored in the database (needed if the hosting runs several processes), the type-check of browser test files, the "admin resets to the same password" edge case.
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app, payment proofs moved out of the public uploads folder, the order-expiry timer as a scheduled job if the hosting runs several processes).
@@ -173,7 +173,8 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 - **Planning pass, no code changed.** Read the whole repo and this log; CI was green on the last commit and nothing had changed since 2026-12-13. Wrote `.boss/next-steps/plan.md` (short `/boss` plan, inline) and rewrote "Next steps" from it.
   - `/unslop` audit (code and on-screen text, no screenshots): no real slop. Two small findings went into Next step 2: the placeholder dashboard for cashiers, and two unused files.
   - Found while planning: payment-proof screenshots sit in the public `/uploads` folder (anyone with the link can open one). Added to go-live preparation (Next step 4a).
-  - Owner: Docker Desktop was not running, so the app could not start. Start it before the review. One new hosting question under "Open questions".
+  - Owner: Docker Desktop was not running, so the app could not start. Start it before the review.
+- Owner: not deploying now. Moved hosting, `DEPLOY.md`, deploy and handover to "Later"; removed the hosting question. Next steps are now the review, the cashier dashboard cleanup, and keeping payment proofs private.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

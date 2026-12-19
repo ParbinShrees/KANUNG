@@ -25,12 +25,9 @@ A screenshot-based `/unslop` pass belongs at the end of the owner's review, once
 
 1. **Owner review (waiting on the owner).** Start Docker Desktop, run `npm run dev`, then click through the shop and the back office and list what to change. A short checklist of what to open is in the progress-log. No new feature work starts before this list, except tasks 2 and 3, which are small and change nothing the owner would review.
 2. **Small cleanup from the audit** (one short session): the cashier dashboard (pending transfers count and link) and deleting the two unused files. The reports service already counts transfers awaiting verification; reuse that query behind the `payments` area (cashiers cannot open Reports), with one API test.
-3. **Owner's answers for hosting** (questions, not code): the hosting company and plan name, and whether it can run a Node.js app (for example cPanel's "Setup Node.js App"). If it cannot, the default is a small VPS for the Node API, using the hosting's MySQL or the VPS's own.
-4. **Go-live preparation that needs no hosting access** (one session per item, after the owner's review):
-   - Payment proofs are served from the public `/uploads` folder, so anyone with the link can open a customer's bank screenshot. Move them to a private folder and serve them only to signed-in cashiers and admins.
-   - Serve the React build from the Node app in production (today only the dev server serves it), so the site is one app on one address.
-   - A `DEPLOY.md` with exact steps: environment variables, `TRUST_PROXY`, HTTPS session cookies, `prisma migrate deploy`, the uploads folder outside the app folder, and a nightly `mysqldump` backup.
-5. **Deploy to the real hosting** (needs the owner's hosting access; never put passwords in the log or chat). Then the handover guide (Task 14).
+3. **Keep payment proofs private** (one short session, after the review): payment proofs are served from the public `/uploads` folder, so anyone with the link can open a customer's bank screenshot. Move them to a private folder and serve them only to signed-in cashiers and admins.
+
+Update 2026-12-19: the owner is not deploying now. Hosting questions, serving the React build from Node, `DEPLOY.md`, backups, the deploy itself and the handover guide moved to "Later" in the progress-log.
 
 ## Deferred
 
