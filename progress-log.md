@@ -69,7 +69,7 @@ Answer any of these in one line; each has a default that is already in use.
 Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`. In order:
 
 1. **Owner review, then a short fix list (waiting on the owner).** Start Docker Desktop, then `npm run dev`. Open, in this order: the shop at http://localhost:5173 (a product, add to cart, checkout once with Cash on Delivery and once with bank transfer, then the order page), then http://localhost:5173/admin (Products, Stock, POS sale, Orders, Payments, Staff, Appearance with a test theme, Reports). Write what you want changed under "Open questions" or tell Claude. No new feature work before this list, except step 2.
-2. **Small cleanup from the `/unslop` audit** (one short session; allowed before the review because it changes nothing the owner reviews): the dashboard shows cashiers "Use the menu above to get started" — show the number of bank transfers waiting, with a link to Payments. Delete the unused `ComingSoonPage.tsx` and `ApiStatus.tsx` and the empty route loop in `App.tsx`.
+2. ~~**Small cleanup from the `/unslop` audit**~~ Done 2026-12-19 (see Log).
 3. **Keep payment proofs private** (one short session, after the review): customers' bank screenshots sit in the public `/uploads` folder, so anyone with the link can open one. Move them to a private folder and show them only to signed-in cashiers and admins. This is a fix to the app, not deployment work.
 
 **Deployment and hosting are deferred (owner, 2026-12-19: "not deploying now").** Do not ask about hosting or start any go-live work until the owner says so. Those items are under "Later".
@@ -175,6 +175,9 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Found while planning: payment-proof screenshots sit in the public `/uploads` folder (anyone with the link can open one). Added to go-live preparation (Next step 4a).
   - Owner: Docker Desktop was not running, so the app could not start. Start it before the review.
 - Owner: not deploying now. Moved hosting, `DEPLOY.md`, deploy and handover to "Later"; removed the hosting question. Next steps are now the review, the cashier dashboard cleanup, and keeping payment proofs private.
+- **Next step 2 done: dashboard cleanup.** At http://localhost:5173/admin, cashiers (and admins) now see "Bank transfers": how many are waiting to be checked, with an "Open Payments" link, instead of "Use the menu above to get started". Stock roles still see Low stock. Deleted the unused `ComingSoonPage.tsx`, `ApiStatus.tsx` and the empty route loop in `App.tsx`.
+  - Checked: lint, `tsc` and the build are clean; signed in as a throwaway cashier (removed afterwards) at desktop and phone width. Your database had no transfers waiting, so only the "none waiting" line was seen on screen; the count-and-link line was checked in the code only.
+  - Owner: Docker Desktop is now running and the app is up at http://localhost:5173, ready for your review (Next step 1).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

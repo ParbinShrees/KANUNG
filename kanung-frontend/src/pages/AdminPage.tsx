@@ -5,12 +5,12 @@ import { apiFetch } from "../lib/api.ts";
 import { focusRing, noticeClass } from "../lib/ui.ts";
 import type { StockVariant } from "./StockPage.tsx";
 
-// Back-office home, open to every signed-in role. Shows low stock to those who handle stock.
+// Back-office home, open to every signed-in role: bank transfers waiting for those who verify
+// payments, low stock for those who handle stock (every role has at least one of the two).
 export default function AdminPage() {
   const { user } = useAuth();
   // Set by pages that send the user here after an action, e.g. a password change.
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
-  const canSeeStock = user?.areas.includes("stockMove") ?? false;
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
@@ -21,8 +21,45 @@ export default function AdminPage() {
       )}
       <h1 className="text-2xl font-semibold">Back office</h1>
       <LiveTheme />
-      {canSeeStock ? <LowStock /> : <p className="mt-2 text-stone-600">Use the menu above to get started.</p>}
+      {user?.areas.includes("payments") && <PendingPayments />}
+      {user?.areas.includes("stockMove") && <LowStock />}
     </main>
+  );
+}
+
+function PendingPayments() {
+  const [count, setCount] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    apiFetch<{ items: unknown[] }>("/api/payments")
+      .then((body) => setCount(body.items.length))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load payments."));
+  }, []);
+
+  return (
+    <section aria-labelledby="payments-heading" className="mt-6">
+      <h2 id="payments-heading" className="text-lg font-medium">
+        Bank transfers
+      </h2>
+      {error ? (
+        <p role="alert" className="mt-2 text-red-700">
+          {error}
+        </p>
+      ) : count === null ? (
+        <p role="status" className="mt-2 text-stone-600">
+          Loading…
+        </p>
+      ) : count === 0 ? (
+        <p className="mt-2 text-stone-600">No transfers waiting to be checked.</p>
+      ) : (
+        <p className="mt-2">
+          <span className="tabular-nums">{count}</span> waiting to be checked.{" "}
+          <Link to="/admin/payments" className={`text-stone-700 underline ${focusRing}`}>
+            Open Payments
+          </Link>
+        </p>
+      )}
+    </section>
   );
 }
 

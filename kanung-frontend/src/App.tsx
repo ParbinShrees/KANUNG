@@ -13,7 +13,6 @@ import OrderDetailPage from "./pages/OrderDetailPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import PosPage from "./pages/PosPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
-import ComingSoonPage from "./pages/ComingSoonPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
 import ProductsPage from "./pages/ProductsPage.tsx";
 import ProductFormPage from "./pages/ProductFormPage.tsx";
@@ -23,10 +22,6 @@ import ChangePasswordPage from "./pages/ChangePasswordPage.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import RequireArea from "./auth/RequireArea.tsx";
 import AdminLayout from "./components/AdminLayout.tsx";
-import type { Area } from "./auth/menu.ts";
-
-// Pages whose task is not built yet: [path, area, title].
-const COMING_SOON: [string, Area, string][] = [];
 
 export default function App() {
   return (
@@ -73,17 +68,6 @@ export default function App() {
           <Route path="appearance" element={<RequireArea area="settings"><AppearancePage /></RequireArea>} />
           <Route path="payments" element={<RequireArea area="payments"><PaymentsPage /></RequireArea>} />
           <Route path="orders/:id" element={<RequireArea area="orders"><OrderDetailPage /></RequireArea>} />
-          {COMING_SOON.map(([path, area, title]) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <RequireArea area={area}>
-                  <ComingSoonPage title={title} />
-                </RequireArea>
-              }
-            />
-          ))}
         </Route>
       </Route>
     </Routes>
