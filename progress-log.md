@@ -34,7 +34,7 @@ Build a website for a customer who owns a clothing store. The site has two parts
 
 Both parts share the same product data, so a stock change in the back office is reflected immediately on the storefront.
 
-## Status (2026-12-13)
+## Status (2026-12-19)
 
 **Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
@@ -63,13 +63,17 @@ Answer any of these in one line; each has a default that is already in use.
 - Rejected bank transfer: the order is cancelled and the customer is told to call. Should they be able to send a new proof instead? Default: no.
 - Bank details are edited under Appearance. Fill them in before taking bank transfers.
 - Fonts are ones every device already has. Want a specific web font? Default: keep these.
+- Which hosting company and plan is the shop going on, and can it run a Node.js app (for example cPanel's "Setup Node.js App")? Default if it can't: a small VPS for the Node API.
 
-## Next steps (2026-12-13)
+## Next steps (2026-12-19)
 
-Same lean rules. Steps 1–3 below (seed safeguard, occasion themes, simple home page editor) are done; see the Log. Next, in order:
+Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`. In order:
 
-1. **Owner review of everything, then a short fix list.** Stop here. Ask the owner to click through the whole shop and back office on their PC and list what they want changed. Do not start new features before that list.
-2. **Then go-live work, in one session per item:** pick the hosting setup (Node app, MySQL database, HTTPS, where uploaded photos and payment proofs live), write a `DEPLOY.md` with exact steps, and cover the items under "Go-live" below. The owner's hosting login details are needed for this; do not ask for passwords in the log or chat.
+1. **Owner review, then a short fix list (waiting on the owner).** Start Docker Desktop, then `npm run dev`. Open, in this order: the shop at http://localhost:5173 (a product, add to cart, checkout once with Cash on Delivery and once with bank transfer, then the order page), then http://localhost:5173/admin (Products, Stock, POS sale, Orders, Payments, Staff, Appearance with a test theme, Reports). Write what you want changed under "Open questions" or tell Claude. No new feature work before this list, except step 2.
+2. **Small cleanup from the `/unslop` audit** (one short session; allowed before the review because it changes nothing the owner reviews): the dashboard shows cashiers "Use the menu above to get started" — show the number of bank transfers waiting, with a link to Payments. Delete the unused `ComingSoonPage.tsx` and `ApiStatus.tsx` and the empty route loop in `App.tsx`.
+3. **Hosting answers from the owner** (see Open questions): which hosting company and plan, and whether it can run a Node.js app.
+4. **Go-live preparation that needs no hosting access**, one session per item, after the review: (a) payment proofs move out of the public `/uploads` folder and are shown only to signed-in cashiers and admins; (b) the Node app serves the React build in production; (c) `DEPLOY.md` with exact steps (env vars, `TRUST_PROXY`, HTTPS cookies, `prisma migrate deploy`, uploads folder outside the app, nightly `mysqldump` backup).
+5. **Deploy to the real hosting**, then the handover guide (Task 14). Needs the owner's hosting login; never put passwords in the log or chat.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
@@ -164,6 +168,12 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 - **Next step 3 done: a simple home page editor, under Appearance.** Each theme has a "Home page" list of its three sections (Hero, Shop by category, New in) with a checkbox to show or hide one and up/down buttons to reorder them; the Hero row also has Headline and Subtext fields. The home page now reads this instead of always showing all three in a fixed order.
   - Checked: 249 tests pass (2 new); lint, `tsc` and the production build are clean; clicked through on a throwaway admin account (hid a section, reordered the rest, changed the headline, saved, confirmed the shop updated to match). This time there was no separate test theme to use, so the edits landed on your real Default theme; I restored its original headline, subtext, section order and visibility right after, and confirmed its colours, fonts, banner and announcement were untouched throughout.
 - **Steps 1–3 of this plan are done. Ready for your review.** Please click through the shop and back office and list anything you want changed; no new feature work will start before that list (see "Next steps").
+
+### 2026-12-19
+- **Planning pass, no code changed.** Read the whole repo and this log; CI was green on the last commit and nothing had changed since 2026-12-13. Wrote `.boss/next-steps/plan.md` (short `/boss` plan, inline) and rewrote "Next steps" from it.
+  - `/unslop` audit (code and on-screen text, no screenshots): no real slop. Two small findings went into Next step 2: the placeholder dashboard for cashiers, and two unused files.
+  - Found while planning: payment-proof screenshots sit in the public `/uploads` folder (anyone with the link can open one). Added to go-live preparation (Next step 4a).
+  - Owner: Docker Desktop was not running, so the app could not start. Start it before the review. One new hosting question under "Open questions".
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
