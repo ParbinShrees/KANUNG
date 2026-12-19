@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { apiFetch } from "../lib/api.ts";
 import { focusRing, noticeClass } from "../lib/ui.ts";
+import { PeriodCard, type Report } from "./ReportsPage.tsx";
 import type { StockVariant } from "./StockPage.tsx";
 
 // Back-office home, open to every signed-in role: bank transfers waiting for those who verify
@@ -22,6 +23,7 @@ export default function AdminPage() {
       <h1 className="text-2xl font-semibold">Back office</h1>
       <LiveTheme />
       {user?.areas.includes("settings") && <EmailReminder />}
+      {user?.areas.includes("reports") && <SalesToday />}
       {user?.areas.includes("payments") && <PendingPayments />}
       {user?.areas.includes("stockMove") && <LowStock />}
     </main>
@@ -44,6 +46,40 @@ function EmailReminder() {
         Open Email settings
       </Link>
     </p>
+  );
+}
+
+function SalesToday() {
+  const [today, setToday] = useState<Report["sales"]["today"] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    apiFetch<Report>("/api/reports")
+      .then((report) => setToday(report.sales.today))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load sales."));
+  }, []);
+
+  return (
+    <section aria-labelledby="today-heading" className="mt-6">
+      <h2 id="today-heading" className="text-lg font-medium">
+        Sales today
+      </h2>
+      {error ? (
+        <p role="alert" className="mt-2 text-red-700">
+          {error}
+        </p>
+      ) : !today ? (
+        <p role="status" className="mt-2 text-stone-600">
+          Loading…
+        </p>
+      ) : (
+        <div className="mt-3 max-w-xs">
+          <PeriodCard label="Paid so far today" totals={today} />
+          <Link to="/admin/reports" className={`mt-2 inline-block text-sm text-stone-700 underline ${focusRing}`}>
+            Week and month in Reports
+          </Link>
+        </div>
+      )}
+    </section>
   );
 }
 

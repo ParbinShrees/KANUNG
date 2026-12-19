@@ -4,11 +4,16 @@ import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { noticeClass } from "../lib/ui.ts";
 
-interface ChannelTotals {
+export interface ChannelTotals {
   online: { total: number; count: number };
   inStore: { total: number; count: number };
+  itemsSold: number;
+  cost: number;
+  profit: number;
+  /** Items sold without a cost price; left out of cost and profit. */
+  costMissing: number;
 }
-interface Report {
+export interface Report {
   sales: { today: ChannelTotals; week: ChannelTotals; month: ChannelTotals };
   topProducts: { productCode: string; productName: string; quantity: number; revenue: number }[];
   stock: { stockValue: number; lowStockCount: number; outOfStockCount: number };
@@ -49,25 +54,9 @@ export default function ReportsPage() {
               Sales
             </h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
-              {PERIODS.map(([key, label]) => {
-                const { online, inStore } = report.sales[key];
-                return (
-                  <div key={key} className="rounded-lg border border-stone-200 p-4">
-                    <p className="text-sm font-medium text-stone-600">{label}</p>
-                    <p className="mt-1 text-xl font-semibold tabular-nums">{formatRupees(online.total + inStore.total)}</p>
-                    <dl className="mt-2 space-y-0.5 text-sm text-stone-600">
-                      <div className="flex justify-between">
-                        <dt>Online ({online.count})</dt>
-                        <dd className="tabular-nums">{formatRupees(online.total)}</dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt>In-store ({inStore.count})</dt>
-                        <dd className="tabular-nums">{formatRupees(inStore.total)}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                );
-              })}
+              {PERIODS.map(([key, label]) => (
+                <PeriodCard key={key} label={label} totals={report.sales[key]} />
+              ))}
             </div>
           </section>
 
@@ -137,5 +126,40 @@ function Stat({ label, value, link }: { label: string; value: string; link?: str
     </Link>
   ) : (
     body
+  );
+}
+
+const row = (label: string, value: string) => (
+  <div className="flex justify-between">
+    <dt>{label}</dt>
+    <dd className="tabular-nums">{value}</dd>
+  </div>
+);
+
+/** One period's sales: total, online vs in-store, then items, cost and profit. */
+export function PeriodCard({ label, totals }: { label: string; totals: ChannelTotals }) {
+  const { online, inStore, itemsSold, cost, profit, costMissing } = totals;
+  return (
+    <div className="rounded-lg border border-stone-200 p-4">
+      <p className="text-sm font-medium text-stone-600">{label}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{formatRupees(online.total + inStore.total)}</p>
+      <dl className="mt-2 space-y-0.5 text-sm text-stone-600">
+        {row(`Online (${online.count})`, formatRupees(online.total))}
+        {row(`In-store (${inStore.count})`, formatRupees(inStore.total))}
+      </dl>
+      <dl className="mt-2 space-y-0.5 border-t border-stone-200 pt-2 text-sm text-stone-600">
+        {row("Items sold", String(itemsSold))}
+        {row("Cost", formatRupees(cost))}
+        <div className="flex justify-between font-medium text-stone-900">
+          <dt>Profit</dt>
+          <dd className="tabular-nums">{formatRupees(profit)}</dd>
+        </div>
+      </dl>
+      {costMissing > 0 && (
+        <p className="mt-2 text-xs text-amber-800">
+          Cost missing for {costMissing} {costMissing === 1 ? "item" : "items"}, not counted in cost or profit
+        </p>
+      )}
+    </div>
   );
 }

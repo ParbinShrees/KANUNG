@@ -5,7 +5,7 @@ import { findLowStock } from "../repositories/stock.repository.js";
 // counts once it is delivered (COD) or its bank transfer is verified.
 const PAID = ["PAID", "VERIFIED"] as const;
 
-function startOfToday(): Date {
+export function startOfToday(): Date {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
@@ -28,14 +28,41 @@ const shapeChannels = (rows: ChannelRow[]) => {
   return { online: pick("ONLINE"), inStore: pick("IN_STORE") };
 };
 
-async function salesSince(since: Date) {
-  const rows = await prisma.order.groupBy({
-    by: ["channel"],
-    where: { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } },
-    _sum: { total: true },
-    _count: true,
+/**
+ * Profit counts only items whose cost was known when sold; `costMissing` says how many items
+ * were left out, so the screen never shows a made-up profit.
+ */
+export async function profitSince(since: Date) {
+  const items = await prisma.orderItem.findMany({
+    where: { order: { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } } },
+    select: { quantity: true, unitPrice: true, unitCost: true },
   });
-  return shapeChannels(rows);
+  let cost = 0;
+  let profit = 0;
+  let itemsSold = 0;
+  let costMissing = 0;
+  for (const { quantity, unitPrice, unitCost } of items) {
+    itemsSold += quantity;
+    if (unitCost === null) costMissing += quantity;
+    else {
+      cost += quantity * unitCost;
+      profit += quantity * (unitPrice - unitCost);
+    }
+  }
+  return { itemsSold, cost, profit, costMissing };
+}
+
+async function salesSince(since: Date) {
+  const [rows, profit] = await Promise.all([
+    prisma.order.groupBy({
+      by: ["channel"],
+      where: { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } },
+      _sum: { total: true },
+      _count: true,
+    }),
+    profitSince(since),
+  ]);
+  return { ...shapeChannels(rows), ...profit };
 }
 
 /** Sales totals for today, this week and this month, online vs in-store. */

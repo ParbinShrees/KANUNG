@@ -252,6 +252,8 @@ model OrderItem {
   color       String
   quantity    Int
   unitPrice   Int // paisa
+  // Cost per item at the time of sale, so later cost changes don't rewrite profit; null when no cost was set.
+  unitCost    Int? // paisa
 
   @@index([orderId])
   @@index([variantId])

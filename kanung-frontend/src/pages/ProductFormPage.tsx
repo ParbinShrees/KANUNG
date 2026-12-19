@@ -317,6 +317,7 @@ export default function ProductFormPage() {
             <input id="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("costPrice")} />
             {fieldError("costPrice")}
           </div>
+          <ProfitLine price={price} cost={cost} />
         </section>
 
         <section aria-labelledby="photos-heading">
@@ -460,5 +461,24 @@ export default function ProductFormPage() {
         </div>
       </form>
     </main>
+  );
+}
+
+/** Live profit per item from the typed price and cost; % is of the sale price. */
+function ProfitLine({ price, cost }: { price: string; cost: string }) {
+  const pricePaisa = toPaisa(price);
+  const costPaisa = cost.trim() ? toPaisa(cost) : null;
+  let text = "Add a cost price to see the profit per item";
+  let tone = "text-stone-500";
+  if (pricePaisa && costPaisa !== null) {
+    const profit = pricePaisa - costPaisa;
+    const percent = Math.round((profit / pricePaisa) * 100);
+    text = profit >= 0 ? `Profit ${formatRupees(profit)} per item (${percent}%)` : `Loss ${formatRupees(-profit)} per item: the cost is above the price`;
+    tone = profit >= 0 ? "text-stone-800" : "text-red-700";
+  }
+  return (
+    <p aria-live="polite" className={`text-sm tabular-nums sm:col-span-2 ${tone}`}>
+      {text}
+    </p>
   );
 }

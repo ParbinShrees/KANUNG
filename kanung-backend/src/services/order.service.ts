@@ -29,7 +29,7 @@ export async function snapshotLines(db: Db, items: Items, onlineOnly: boolean) {
   for (const { variantId, quantity } of items) quantities.set(variantId, (quantities.get(variantId) ?? 0) + quantity);
   const variants = await db.variant.findMany({
     where: { id: { in: [...quantities.keys()] }, product: { status: onlineOnly ? "ACTIVE" : { not: "ARCHIVED" } } },
-    select: { id: true, sku: true, size: true, color: true, price: true, product: { select: { name: true, productCode: true, basePrice: true } } },
+    select: { id: true, sku: true, size: true, color: true, price: true, costPrice: true, product: { select: { name: true, productCode: true, basePrice: true } } },
   });
   if (variants.length !== quantities.size) throw new AppError(400, "VALIDATION_ERROR", "An item in this order is no longer for sale.");
   const lines = variants.map((v) => ({
@@ -41,6 +41,7 @@ export async function snapshotLines(db: Db, items: Items, onlineOnly: boolean) {
     color: v.color,
     quantity: quantities.get(v.id)!,
     unitPrice: v.price ?? v.product.basePrice,
+    unitCost: v.costPrice > 0 ? v.costPrice : null,
   }));
   return { lines, total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0) };
 }
