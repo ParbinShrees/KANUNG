@@ -13,11 +13,11 @@ import { reportRouter } from "./report.routes.js";
 import { alertRouter } from "./alert.routes.js";
 
 // Feature routers are added here as they are built (products, orders, stock, ...).
-export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: string; proofDir: string } & AuthConfig): Router {
+export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: string; proofDir: string; clientUrl: string } & AuthConfig): Router {
   const router = Router();
   router.use(healthRouter(deps.pingDatabase));
   const auth = { jwtSecret: deps.jwtSecret, secureCookie: deps.secureCookie };
-  router.use(authRouter(auth));
+  router.use(authRouter({ ...auth, clientUrl: deps.clientUrl }));
   router.use(shopRouter());
   router.use(staffRouter(auth));
   router.use(stockRouter(auth));

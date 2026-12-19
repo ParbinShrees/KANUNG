@@ -20,9 +20,9 @@ const sessionUserSelect = { ...publicUserSelect, sessionVersion: true } satisfie
 
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
-/** The one query that selects passwordHash, for checking a password at login. */
-export function findUserForLogin(email: string) {
-  return prisma.user.findUnique({ where: { email }, select: { ...sessionUserSelect, passwordHash: true } });
+/** The one query that selects passwordHash, for checking a password at login or a reset link. */
+export function findUserForLogin(email: string, by: "email" | "id" = "email") {
+  return prisma.user.findUnique({ where: by === "id" ? { id: email } : { email }, select: { ...sessionUserSelect, passwordHash: true } });
 }
 
 

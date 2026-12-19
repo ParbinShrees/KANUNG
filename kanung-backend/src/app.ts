@@ -26,7 +26,7 @@ export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = f
   app.use(express.json());
 
   app.use("/uploads", express.static(uploadDir, { maxAge: "7d" }));
-  app.use("/api", apiRouter({ pingDatabase, jwtSecret, secureCookie, uploadDir, proofDir }));
+  app.use("/api", apiRouter({ clientUrl, pingDatabase, jwtSecret, secureCookie, uploadDir, proofDir }));
 
   app.use(notFound);
   app.use(errorHandler);

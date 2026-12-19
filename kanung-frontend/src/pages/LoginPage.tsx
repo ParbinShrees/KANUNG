@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Navigate, useLocation, type Location } from "react-router-dom";
+import { Link, Navigate, useLocation, type Location } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
 import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
@@ -138,6 +138,11 @@ export default function LoginPage() {
           {submitting ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <p className="mt-6">
+        <Link to="/admin/forgot-password" className="text-sm text-stone-700 underline underline-offset-2 hover:text-stone-900">
+          Forgot password?
+        </Link>
+      </p>
       </div>
     </main>
   );

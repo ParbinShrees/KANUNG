@@ -13,6 +13,7 @@ import OrdersPage from "./pages/OrdersPage.tsx";
 import OrderDetailPage from "./pages/OrderDetailPage.tsx";
 import AdminPage from "./pages/AdminPage.tsx";
 import PosPage from "./pages/PosPage.tsx";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPages.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
 import ProductsPage from "./pages/ProductsPage.tsx";
@@ -36,6 +37,8 @@ export default function App() {
         <Route path="/order/:orderNumber" element={<OrderPage />} />
       </Route>
       <Route path="/admin/login" element={<LoginPage />} />
+      <Route path="/admin/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/admin/reset-password" element={<ResetPasswordPage />} />
       <Route path="/admin" element={<RequireAuth />}>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminPage />} />

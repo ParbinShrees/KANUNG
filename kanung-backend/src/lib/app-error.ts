@@ -19,6 +19,7 @@ export type ErrorCode =
   | "LAST_ADMIN"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "RESET_LINK_INVALID"
   | "INTERNAL_ERROR"
   | "SERVICE_UNAVAILABLE";
 

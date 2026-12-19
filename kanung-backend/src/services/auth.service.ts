@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { errors, jwtVerify, SignJWT } from "jose";
 import { AppError } from "../lib/app-error.js";
+import { sendMail } from "../lib/mailer.js";
 import { endSessions, findSessionUser, findUserForLogin, setPassword, type PublicUser } from "../repositories/user.repository.js";
 import { areasFor, type Area } from "./access.js";
 import type { LoginLimiter } from "./login-limiter.js";
@@ -110,6 +112,47 @@ export async function changePassword(
   });
   if (!updated) throw unauthenticated();
   return { user: toSessionUser(updated.user), token: await signSession(user.id, updated.sessionVersion, jwtSecret) };
+}
+
+const RESET_AUDIENCE = "password-reset";
+// Ties a reset link to the current password, so it stops working once any new password is saved.
+const passwordStamp = (passwordHash: string) => createHash("sha256").update(passwordHash).digest("base64url").slice(0, 16);
+
+/**
+ * Emails a one-time reset link valid for 1 hour, when `email` is an active staff account.
+ * Says nothing either way: the caller answers the same for every email.
+ */
+export async function requestPasswordReset(email: string, { jwtSecret, clientUrl }: { jwtSecret: string; clientUrl: string }): Promise<void> {
+  const found = await findUserForLogin(email);
+  if (!found?.active) return;
+  const token = await new SignJWT({ ph: passwordStamp(found.passwordHash) })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(found.id)
+    .setAudience(RESET_AUDIENCE)
+    .setExpirationTime("1h")
+    .sign(secretKey(jwtSecret));
+  const link = `${clientUrl}/admin/reset-password?token=${token}`;
+  sendMail({
+    to: [found.email],
+    subject: "KANUNG: reset your password",
+    text: `Hello ${found.name},\n\nTo choose a new password for the KANUNG back office, open this link within 1 hour:\n${link}\n\nIf you did not ask for this, ignore this email; your password stays the same.\n`,
+  }).catch((error: unknown) => console.error("Reset email could not be sent:", error));
+}
+
+/** Sets a new password from a reset link and ends every session of that user. */
+export async function resetPassword({ token, newPassword }: { token: string; newPassword: string }, jwtSecret: string): Promise<void> {
+  const invalid = new AppError(400, "RESET_LINK_INVALID", "This reset link has expired or was already used. Ask for a new one.");
+  const payload = await jwtVerify(token, secretKey(jwtSecret), { algorithms: ["HS256"], audience: RESET_AUDIENCE, requiredClaims: ["sub", "exp", "ph"] })
+    .then((result) => result.payload)
+    .catch(() => null);
+  if (!payload) throw invalid;
+  const found = await findUserForLogin(payload.sub!, "id");
+  if (!found?.active || payload.ph !== passwordStamp(found.passwordHash)) throw invalid;
+  const updated = await setPassword(found.id, await bcrypt.hash(newPassword, 12), {
+    mustChangePassword: false,
+    expectedSessionVersion: found.sessionVersion,
+  });
+  if (!updated) throw invalid;
 }
 
 /** `email` must already be normalised (trimmed, lower case). */
