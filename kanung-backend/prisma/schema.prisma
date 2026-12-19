@@ -358,6 +358,11 @@ model SiteSettings {
   // Email settings page: comma-separated addresses that get sale emails; none until the admin sets one.
   alertEmails       String?  @db.VarChar(500)
   saleEmailsOn      Boolean  @default(true)
+  dailySummaryOn    Boolean  @default(true)
+  // "HH:MM" in Nepal time; the daily summary goes out at the first check after it.
+  dailySummaryTime  String   @default("20:00") @db.VarChar(5)
+  // Nepal date ("YYYY-MM-DD") of the last summary, so a restart never sends it twice.
+  dailySummarySent  String?  @db.VarChar(10)
   updatedAt         DateTime @updatedAt
 
   @@map("sitesettings")

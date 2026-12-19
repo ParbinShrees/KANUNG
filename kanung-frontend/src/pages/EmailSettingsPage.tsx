@@ -5,6 +5,9 @@ import { inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/
 interface EmailSettings {
   alertEmails: string[];
   saleEmailsOn: boolean;
+  dailySummaryOn: boolean;
+  /** "HH:MM", Nepal time. */
+  dailySummaryTime: string;
   smtpConfigured: boolean;
 }
 
@@ -15,6 +18,8 @@ export default function EmailSettingsPage() {
   const [settings, setSettings] = useState<EmailSettings | null>(null);
   const [addresses, setAddresses] = useState("");
   const [saleEmailsOn, setSaleEmailsOn] = useState(true);
+  const [dailySummaryOn, setDailySummaryOn] = useState(true);
+  const [dailySummaryTime, setDailySummaryTime] = useState("20:00");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
@@ -23,6 +28,8 @@ export default function EmailSettingsPage() {
     setSettings(next);
     setAddresses(next.alertEmails.join("\n"));
     setSaleEmailsOn(next.saleEmailsOn);
+    setDailySummaryOn(next.dailySummaryOn);
+    setDailySummaryTime(next.dailySummaryTime);
   }
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export default function EmailSettingsPage() {
     setBusy("save");
     setNotice(null);
     try {
-      apply(await apiFetch<EmailSettings>("/api/settings/email", { method: "PUT", body: JSON.stringify({ alertEmails: toList(addresses), saleEmailsOn }) }));
+      apply(await apiFetch<EmailSettings>("/api/settings/email", { method: "PUT", body: JSON.stringify({ alertEmails: toList(addresses), saleEmailsOn, dailySummaryOn, dailySummaryTime }) }));
       setNotice({ tone: "success", text: "Saved." });
     } catch (err) {
       const details = err instanceof ApiError && Array.isArray(err.details) ? (err.details as { reason: string }[]).map((d) => d.reason).join(" ") : "";
@@ -76,7 +83,7 @@ export default function EmailSettingsPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
       <h1 className="text-2xl font-semibold">Email</h1>
-      <p className="mt-1 max-w-xl text-stone-600">Where the shop sends an email for every sale and payment. Emails are sent from the shop's Gmail account.</p>
+      <p className="mt-1 max-w-xl text-stone-600">Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account.</p>
 
       <p className={`mt-6 max-w-xl ${noticeClass(settings.smtpConfigured ? "success" : "info")}`}>
         {settings.smtpConfigured
@@ -97,6 +104,28 @@ export default function EmailSettingsPage() {
           <input type="checkbox" checked={saleEmailsOn} onChange={(e) => setSaleEmailsOn(e.target.checked)} className="accent-stone-900" />
           Email me for every sale and payment
         </label>
+
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-stone-800">Daily summary</legend>
+          <label className="flex items-center gap-2 text-sm text-stone-800">
+            <input type="checkbox" checked={dailySummaryOn} onChange={(e) => setDailySummaryOn(e.target.checked)} className="accent-stone-900" />
+            Email me a summary every day: sales, cost, profit, top products and transfers waiting
+          </label>
+          <div className="w-40">
+            <label htmlFor="summary-time" className="block text-sm text-stone-800">
+              Send it at (Nepal time)
+            </label>
+            <input
+              id="summary-time"
+              type="time"
+              required
+              value={dailySummaryTime}
+              disabled={!dailySummaryOn}
+              onChange={(e) => setDailySummaryTime(e.target.value)}
+              className={`${inputClass} tabular-nums disabled:opacity-50`}
+            />
+          </div>
+        </fieldset>
 
         <div aria-live="polite">{notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}</div>
 

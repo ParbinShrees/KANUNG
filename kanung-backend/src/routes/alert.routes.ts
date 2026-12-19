@@ -8,6 +8,8 @@ import { getEmailSettings, listAlerts, markAlertsSeen, saveEmailSettings, sendTe
 const emailBody = z.object({
   alertEmails: z.array(z.email("Enter a valid email address").max(200)).max(5, "Up to 5 addresses"),
   saleEmailsOn: z.boolean(),
+  dailySummaryOn: z.boolean(),
+  dailySummaryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 20:00"),
 });
 
 // The back-office bell (every signed-in role; each sees its own kinds) and the Email settings page (admins).

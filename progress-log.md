@@ -75,7 +75,7 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 4. ~~**Sale alerts for the admin, in the back office and by email**~~ Done 2026-12-19 (see Log).
 5. ~~**Forgot password for staff**~~ Done 2026-12-19 (see Log).
 6. ~~**Cost, sale price and profit**~~ Done 2026-12-19 (see Log).
-7. **Daily summary email** (owner, 2026-12-19). Every evening at 8 PM Nepal time (owner, 2026-12-19; the admin can change the time in the back office, see "Email setup") the admin gets one email: today's sales total, online vs in-store, items sold, cost, profit, the top products, and bank transfers still waiting. Same email setup as step 4.
+7. ~~**Daily summary email**~~ Done 2026-12-19 (see Log).
 8. **Customer accounts on the shop** (owner, 2026-12-19, answering the role-based login question). Customers can sign up and sign in on the shop (separate from staff sign-in), see their past orders and status, keep a saved address that fills checkout, and use "Forgot password". Buying without an account stays possible.
 9. **A better-looking UI overall** (owner, 2026-12-19: "now it's just so simple"). Build one set of shared components (buttons, inputs, cards, tables, badges, tabs, dialogs, toasts, empty states) and use them on every shop and back-office screen, then a screenshot-based `/unslop` pass on each screen. Same features, same pages.
 10. **Automatic product showcase** (owner, 2026-12-19; inspired by https://github.com/alagappan567/shoe-showcase — that repo has only prompts, notes and screenshots, its code is private; take ideas, not its look or assets). Works for any clothes, shoes or T-shirts with no extra work by the admin:
@@ -208,6 +208,10 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
 - **Next step 6 done: cost and profit.** The product form shows "Profit Rs X per item (Y%)" as you type the price and cost, or a loss in red. Each sold item now keeps its cost at the time of sale (new `unitCost` column, already added to your database), so later cost changes don't rewrite old profit. Reports show items sold, cost and profit for today, this week and this month. The dashboard has "Sales today" for admins and managers. Items sold without a cost are left out and named ("Cost missing for 2 items") instead of counted as pure profit.
   - Sales before today have no saved cost, so they show as "cost missing" in this week's and this month's profit.
   - Checked: 255 tests pass (the reports test now also checks cost, profit, a later cost change and a sale with no cost); lint, `tsc` and build clean. Clicked through on a throwaway copy: a POS sale of 3 × Rs 999 at cost Rs 520 showed cost Rs 1,560 and profit Rs 1,437 on the dashboard and in Reports. `/unslop` found nothing to change.
+- **Next step 7 done: daily summary email.** The Email page has a "Daily summary" switch and a time (Nepal time, default 8 PM). Once a day, after that time, the addresses on the Email page get today's total, online vs in-store, items sold, cost, profit, top products and transfers waiting. The server checks every minute and saves the date it sent, so a restart never sends it twice. If the app is off at 8 PM, it goes out when the app next runs that day.
+  - Owner: same Gmail setup as step 4; until then the summary is printed in the server console.
+  - Also fixed: test databases left behind by stopped QA servers slowed Docker until a new one missed its 60-second start limit. I removed the leftovers and raised the limit to 120 seconds.
+  - Checked: 258 tests pass (3 new: Nepal time, once a day after the set time even with two checks at once, switched off); lint, `tsc` and build clean. On a throwaway copy, saved a time on the Email page (desktop and phone) and ran the check twice: the summary was printed once. `/unslop` narrowed the time field.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

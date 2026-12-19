@@ -74,12 +74,13 @@ describe("Sale alerts", () => {
 
 describe("Email settings", () => {
   it("an admin saves receiving addresses and the sale-email switch; bad addresses and other roles are refused", async () => {
-    expect((await request(app).get("/api/settings/email").set("Cookie", admin)).body).toMatchObject({ alertEmails: [], saleEmailsOn: true });
+    expect((await request(app).get("/api/settings/email").set("Cookie", admin)).body).toMatchObject({ alertEmails: [], saleEmailsOn: true, dailySummaryOn: true, dailySummaryTime: "20:00" });
 
-    const saved = await request(app).put("/api/settings/email").set("Cookie", admin).send({ alertEmails: ["owner@example.com", "shop@example.com"], saleEmailsOn: false });
-    expect(saved.body).toMatchObject({ alertEmails: ["owner@example.com", "shop@example.com"], saleEmailsOn: false });
+    const saved = await request(app).put("/api/settings/email").set("Cookie", admin).send({ alertEmails: ["owner@example.com", "shop@example.com"], saleEmailsOn: false, dailySummaryOn: true, dailySummaryTime: "21:30" });
+    expect(saved.body).toMatchObject({ alertEmails: ["owner@example.com", "shop@example.com"], saleEmailsOn: false, dailySummaryTime: "21:30" });
 
-    expect((await request(app).put("/api/settings/email").set("Cookie", admin).send({ alertEmails: ["not an email"], saleEmailsOn: true })).status).toBe(400);
+    expect((await request(app).put("/api/settings/email").set("Cookie", admin).send({ alertEmails: ["not an email"], saleEmailsOn: true, dailySummaryOn: true, dailySummaryTime: "20:00" })).status).toBe(400);
+    expect((await request(app).put("/api/settings/email").set("Cookie", admin).send({ alertEmails: [], saleEmailsOn: true, dailySummaryOn: true, dailySummaryTime: "25:00" })).status).toBe(400);
     expect((await request(app).get("/api/settings/email").set("Cookie", manager)).status).toBe(403);
 
     // No Gmail login in the test environment, so the test email is printed, not sent.

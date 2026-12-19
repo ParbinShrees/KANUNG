@@ -57,7 +57,7 @@ function saleEmail(alert: AlertRow, clientUrl: string) {
   };
 }
 
-const splitAddresses = (value: string | null | undefined) => (value ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+export const splitAddresses = (value: string | null | undefined) => (value ?? "").split(",").map((a) => a.trim()).filter(Boolean);
 
 /**
  * Records a sale or payment event for the back-office bell and emails it to the addresses on the
@@ -95,17 +95,23 @@ export async function markAlertsSeen(userId: string) {
 // ---- Email settings page (admins) ----
 
 export async function getEmailSettings() {
-  const settings = await prisma.siteSettings.findUnique({ where: { key: "default" }, select: { alertEmails: true, saleEmailsOn: true } });
+  const settings = await prisma.siteSettings.findUnique({
+    where: { key: "default" },
+    select: { alertEmails: true, saleEmailsOn: true, dailySummaryOn: true, dailySummaryTime: true },
+  });
   return {
     alertEmails: splitAddresses(settings?.alertEmails),
     saleEmailsOn: settings?.saleEmailsOn ?? true,
+    dailySummaryOn: settings?.dailySummaryOn ?? true,
+    dailySummaryTime: settings?.dailySummaryTime ?? "20:00",
     // Whether the Gmail login is in .env (never the login itself).
     smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
   };
 }
 
-export async function saveEmailSettings(input: { alertEmails: string[]; saleEmailsOn: boolean }) {
-  const data = { alertEmails: input.alertEmails.join(", ") || null, saleEmailsOn: input.saleEmailsOn };
+export async function saveEmailSettings(input: { alertEmails: string[]; saleEmailsOn: boolean; dailySummaryOn: boolean; dailySummaryTime: string }) {
+  const { alertEmails, ...rest } = input;
+  const data = { alertEmails: alertEmails.join(", ") || null, ...rest };
   await prisma.siteSettings.upsert({ where: { key: "default" }, update: data, create: { key: "default", storeName: "KANUNG", ...data } });
   return getEmailSettings();
 }

@@ -29,7 +29,7 @@ export async function startTestDatabase(): Promise<{ databaseUrl: string; stop: 
 
     // MySQL takes a few seconds to accept connections after the container starts; retry
     // the first schema push instead of guessing a fixed delay.
-    const deadline = Date.now() + 60_000;
+    const deadline = Date.now() + 120_000; // a busy Docker can take over a minute
     for (;;) {
       try {
         const { stdout: output } = await run("npx prisma db push --skip-generate", { cwd: backendDir, env: { ...process.env, DATABASE_URL: databaseUrl } });

@@ -52,7 +52,7 @@ export async function profitSince(since: Date) {
   return { itemsSold, cost, profit, costMissing };
 }
 
-async function salesSince(since: Date) {
+export async function salesSince(since: Date) {
   const [rows, profit] = await Promise.all([
     prisma.order.groupBy({
       by: ["channel"],
@@ -72,9 +72,9 @@ export async function salesSummary() {
 }
 
 /** Best-selling products this month, by quantity sold (paid sales only). */
-export async function topProducts(limit = 5) {
+export async function topProducts(limit = 5, since = startOfMonth()) {
   const items = await prisma.orderItem.findMany({
-    where: { order: { paymentStatus: { in: [...PAID] }, createdAt: { gte: startOfMonth() } } },
+    where: { order: { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } } },
     select: { productCode: true, productName: true, quantity: true, unitPrice: true },
   });
   const byProduct = new Map<string, { productCode: string; productName: string; quantity: number; revenue: number }>();
