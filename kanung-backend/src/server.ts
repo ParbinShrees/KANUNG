@@ -11,6 +11,7 @@ const app = createApp({
   secureCookie: env.NODE_ENV === "production",
   trustProxy: env.TRUST_PROXY,
   uploadDir: env.UPLOAD_DIR,
+  proofDir: env.PROOF_DIR,
 });
 
 const server = app.listen(env.PORT, () => {

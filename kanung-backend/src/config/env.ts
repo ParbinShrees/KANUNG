@@ -13,6 +13,8 @@ const envSchema = z
     CLIENT_URL: z.url().default("http://localhost:5173"),
     // Folder for uploaded product photos (relative to kanung-backend/ unless absolute).
     UPLOAD_DIR: z.string().min(1).default("uploads"),
+    // Folder for bank-transfer proofs; kept private (never inside UPLOAD_DIR).
+    PROOF_DIR: z.string().min(1).default("payment-proofs"),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters (see .env.example)"),
     // Express "trust proxy": false, or the number of proxy hops in front of the API. Never `true`:
     // it trusts the client-set left-most X-Forwarded-For and defeats the login limit (m-4).

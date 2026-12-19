@@ -1,5 +1,7 @@
-import express, { Router, type Request, type Response } from "express";
+import path from "node:path";
+import express, { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
+import { AppError } from "../lib/app-error.js";
 import { requireAuth, requireRole, type AuthConfig } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { ACCESS } from "../services/access.js";
@@ -42,8 +44,10 @@ const customerOrder = {
 
 const STATUSES = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED", "CANCELLED", "RETURNED"] as const;
 const idParams = z.object({ id: z.string().min(1) });
+// Cashiers check proofs on Payments; admins and managers see them on the order page.
+const PROOF_ROLES = [...new Set([...ACCESS.payments, ...ACCESS.orders])];
 
-export function orderRouter(config: AuthConfig & { uploadDir: string }): Router {
+export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
   const router = Router();
   // Public: the storefront checkout.
   router.post("/shop/orders", validate({ body: checkoutBody }), async (req: Request, res: Response) => {
@@ -62,9 +66,21 @@ export function orderRouter(config: AuthConfig & { uploadDir: string }): Router 
       const { orderNumber } = res.locals.params as { orderNumber: string };
       const { phone, reference } = res.locals.query as { phone: string; reference: string };
       await getCustomerOrder(orderNumber, phone); // check the order before writing a file
-      // shortcut: proofs sit in the public uploads folder under random names; move them to a private folder before go-live.
-      const imageUrl = await saveImage(config.uploadDir, req);
+      // Proofs show bank details, so they go to a folder that is not served publicly.
+      const imageUrl = await saveImage(config.proofDir, req, "/api/proofs");
       res.status(201).json(await submitPaymentProof({ orderNumber, phone, reference, imageUrl }));
+    },
+  );
+  router.get(
+    "/proofs/:file",
+    requireAuth(config),
+    requireRole(...PROOF_ROLES),
+    validate({ params: z.object({ file: z.string().regex(/^[\w-]+\.(jpg|png|webp)$/) }) }),
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.set("Cache-Control", "private, no-store");
+      res.sendFile((res.locals.params as { file: string }).file, { root: path.resolve(config.proofDir) }, (err) => {
+        if (err) next(new AppError(404, "NOT_FOUND", "Proof not found."));
+      });
     },
   );
 

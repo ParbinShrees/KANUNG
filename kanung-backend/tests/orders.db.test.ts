@@ -9,8 +9,9 @@ import { prisma } from "../src/config/database.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
-const uploadDir = await mkdtemp(path.join(tmpdir(), "kanung-proofs-"));
-const app = createApp({ clientUrl: "http://localhost:5173", pingDatabase: async () => {}, jwtSecret: TEST_JWT_SECRET, uploadDir });
+const proofDir = await mkdtemp(path.join(tmpdir(), "kanung-proofs-"));
+const uploadDir = await mkdtemp(path.join(tmpdir(), "kanung-uploads-"));
+const app = createApp({ clientUrl: "http://localhost:5173", pingDatabase: async () => {}, jwtSecret: TEST_JWT_SECRET, uploadDir, proofDir });
 let manager: string;
 let shirt: string;
 
@@ -34,6 +35,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await rm(uploadDir, { recursive: true, force: true });
+  await rm(proofDir, { recursive: true, force: true });
   await prisma.$disconnect();
 });
 
@@ -103,6 +105,19 @@ describe("Bank transfer orders", () => {
 
     const queue = await request(app).get("/api/payments").set("Cookie", cashier);
     expect(queue.body.items[0].paymentProofs[0]).toMatchObject({ bankReference: "TXN-123", amount: 99_900 });
+
+    // The screenshot is private: staff who check payments or orders can open it, nobody else.
+    const imageUrl: string = queue.body.items[0].paymentProofs[0].imageUrl;
+    expect(imageUrl).toMatch(/^\/api\/proofs\/[\w-]+\.png$/);
+    expect((await request(app).get(imageUrl)).status).toBe(401);
+    expect((await request(app).get(imageUrl.replace("/api/proofs", "/uploads"))).status).toBe(404);
+    const opened = await request(app).get(imageUrl).set("Cookie", cashier);
+    expect(opened.status).toBe(200);
+    expect(opened.headers["content-type"]).toBe("image/png");
+    expect((await request(app).get(imageUrl).set("Cookie", manager)).status).toBe(200);
+    const staff = await loginAs(app, await createStaffUser({ role: "STAFF" }));
+    expect((await request(app).get(imageUrl).set("Cookie", staff)).status).toBe(403);
+    expect((await request(app).get("/api/proofs/..%2F..%2Fpackage.json").set("Cookie", cashier)).status).toBe(400);
 
     expect((await decide(placed.body.id, "approve")).body).toMatchObject({ paymentStatus: "VERIFIED", orderStatus: "CONFIRMED" });
     expect(await variant()).toMatchObject({ stockQuantity: 2, reservedQuantity: 0, availableQuantity: 2 });
