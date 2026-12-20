@@ -22,6 +22,12 @@ export function cloudinaryConfig(value = process.env.CLOUDINARY_URL): Cloudinary
 
 const FOLDER = { photo: "kanung/photos", proof: "kanung/proofs" } as const;
 
+/**
+ * A photo address this server handed out: a file in /uploads, or a public photo on Cloudinary (free hosting).
+ * Used where an admin saves an image address, so the shop never loads images from anywhere else.
+ */
+export const STORED_IMAGE_URL = /^(\/uploads\/[\w-]+|https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/(v\d+\/)?kanung\/photos\/[\w-]+)\.(jpg|png|webp)$/;
+
 const sha1 = (text: string) => createHash("sha1").update(text).digest();
 
 /** Cloudinary's request signature: the parameters sorted by name, joined with &, then the API secret. */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendThroughRelay } from "../src/lib/mailer.js";
-import { cloudinaryConfig, proofUrl, signParams, storeFile } from "../src/lib/storage.js";
+import { STORED_IMAGE_URL, cloudinaryConfig, proofUrl, signParams, storeFile } from "../src/lib/storage.js";
 
 // The no-card free setup (DEPLOY-FREE.md): photos and proofs on Cloudinary, email through an Apps Script relay.
 
@@ -50,6 +50,16 @@ describe("Cloudinary storage", () => {
     expect(proofUrl("abc-123.png")).toBeNull();
     vi.stubEnv("CLOUDINARY_URL", "cloudinary://123:secret@my-shop");
     expect(proofUrl("abc-123.png")).toMatch(/^https:\/\/res\.cloudinary\.com\/my-shop\/image\/authenticated\/s--[\w-]{8}--\/kanung\/proofs\/abc-123\.png$/);
+  });
+});
+
+describe("saved image addresses (logo, banner)", () => {
+  it("accepts this server's uploads, locally or on Cloudinary, and nothing else", () => {
+    expect(STORED_IMAGE_URL.test("/uploads/3f2c-e1.png")).toBe(true);
+    expect(STORED_IMAGE_URL.test("https://res.cloudinary.com/kv8vgxr8/image/upload/v1797787191/kanung/photos/7005c849-a224.png")).toBe(true);
+    expect(STORED_IMAGE_URL.test("https://res.cloudinary.com/kv8vgxr8/image/upload/kanung/photos/p.webp")).toBe(true);
+    expect(STORED_IMAGE_URL.test("https://res.cloudinary.com/kv8vgxr8/image/authenticated/kanung/proofs/p.png")).toBe(false);
+    expect(STORED_IMAGE_URL.test("https://example.com/logo.png")).toBe(false);
   });
 });
 

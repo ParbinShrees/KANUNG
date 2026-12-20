@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole, type AuthConfig } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { STORED_IMAGE_URL } from "../lib/storage.js";
 import { ACCESS } from "../services/access.js";
 import { createTheme, getAppearance, getShopTheme, saveStore, saveTheme, type StoreInput, type ThemeInput } from "../services/appearance.service.js";
 
@@ -13,10 +14,10 @@ const optional = (max: number) =>
     .max(max)
     .nullish()
     .transform((value) => value || null);
-// Only photos uploaded through /api/uploads, so the shop never loads images from elsewhere.
+// Only photos uploaded through /api/uploads (kept locally or on Cloudinary), so the shop never loads images from elsewhere.
 const uploadUrl = z
   .string()
-  .regex(/^\/uploads\/[\w-]+\.(jpg|png|webp)$/, "Upload the image again")
+  .regex(STORED_IMAGE_URL, "Upload the image again")
   .nullish()
   .transform((value) => value ?? null);
 const font = z.string().trim().min(1).max(200).regex(/^[\w\s,'"-]+$/, "Pick a font from the list");
