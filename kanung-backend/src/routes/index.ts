@@ -1,5 +1,6 @@
 import { Router } from "express";
 import type { AuthConfig } from "../middleware/auth.js";
+import { accountRouter } from "./account.routes.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { productRouter } from "./product.routes.js";
@@ -18,6 +19,7 @@ export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: 
   router.use(healthRouter(deps.pingDatabase));
   const auth = { jwtSecret: deps.jwtSecret, secureCookie: deps.secureCookie };
   router.use(authRouter({ ...auth, clientUrl: deps.clientUrl }));
+  router.use(accountRouter({ ...auth, clientUrl: deps.clientUrl }));
   router.use(shopRouter());
   router.use(staffRouter(auth));
   router.use(stockRouter(auth));

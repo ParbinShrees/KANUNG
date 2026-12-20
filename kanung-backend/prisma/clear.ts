@@ -8,6 +8,7 @@ export async function clearDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.stockMovement.deleteMany();
   await prisma.stockReservation.deleteMany();
   await prisma.order.deleteMany();
+  await prisma.customer.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.variant.deleteMany();
   await prisma.product.deleteMany();

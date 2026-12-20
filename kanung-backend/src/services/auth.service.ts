@@ -60,7 +60,8 @@ export async function verifySession(token: string, secret: string): Promise<{ us
     }
     throw unauthenticated();
   }
-  if (!Number.isInteger(payload.sv)) throw unauthenticated();
+  // Staff tokens have no audience; customer and reset tokens do and must never open a staff session.
+  if (!Number.isInteger(payload.sv) || payload.aud !== undefined) throw unauthenticated();
   return { userId: payload.sub!, sessionVersion: payload.sv as number };
 }
 

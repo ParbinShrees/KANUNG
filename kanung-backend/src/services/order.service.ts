@@ -57,12 +57,12 @@ export interface CheckoutInput {
 }
 
 /** Places an online order (COD or bank transfer): the order and the stock hold, all or nothing. */
-export async function placeOrder(input: CheckoutInput) {
+export async function placeOrder(input: CheckoutInput, customerId?: string) {
   const { items, ...customer } = input;
   const placed = await inTransaction(async (db) => {
     const { lines, total } = await snapshotLines(db, items, true);
     const order = await db.order.create({
-      data: { ...customer, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
+      data: { ...customer, customerId, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
       select: { id: true, orderNumber: true, total: true, paymentMethod: true },
     });
     await holdStock(db, order.id, lines);

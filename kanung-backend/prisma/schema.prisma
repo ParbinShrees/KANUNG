@@ -223,6 +223,9 @@ model Order {
   discount        Int                @default(0) // paisa
   total           Int // paisa
   cashierId       String?
+  // Set when a signed-in shop customer placed the order; empty for guest and in-store orders.
+  customerId      String?
+  customer        Customer?          @relation(fields: [customerId], references: [id])
   cashier         User?              @relation("OrderCashier", fields: [cashierId], references: [id])
   items           OrderItem[]
   paymentProofs   PaymentProof[]
@@ -235,6 +238,7 @@ model Order {
   @@index([channel, createdAt])
   @@index([paymentStatus])
   @@index([customerPhone])
+  @@index([customerId])
   @@map("orders")
 }
 
@@ -388,4 +392,23 @@ model Alert {
   @@index([createdAt])
   @@index([orderId])
   @@map("alerts")
+}
+
+// A shop customer with an account. Kept apart from staff (User): a customer can never get a back-office role.
+model Customer {
+  id             String   @id @default(cuid())
+  name           String   @db.VarChar(100)
+  email          String   @unique @db.VarChar(254)
+  phone          String   @db.VarChar(30)
+  passwordHash   String
+  // Saved delivery address that fills checkout.
+  address        String?  @db.VarChar(300)
+  city           String?  @db.VarChar(100)
+  // In the session token as `sv`; increased to end every open session (password reset, sign out).
+  sessionVersion Int      @default(0)
+  orders         Order[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("customers")
 }

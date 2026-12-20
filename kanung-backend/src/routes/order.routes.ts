@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AppError } from "../lib/app-error.js";
 import { requireAuth, requireRole, type AuthConfig } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { currentCustomer } from "./account.routes.js";
 import { ACCESS } from "../services/access.js";
 import { saveImage } from "../lib/upload.js";
 import {
@@ -51,7 +52,9 @@ export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
   const router = Router();
   // Public: the storefront checkout.
   router.post("/shop/orders", validate({ body: checkoutBody }), async (req: Request, res: Response) => {
-    res.status(201).json(await placeOrder(req.body as CheckoutInput));
+    // The account comes only from the customer's own cookie, never from the request body.
+    const customer = await currentCustomer(req, config.jwtSecret);
+    res.status(201).json(await placeOrder(req.body as CheckoutInput, customer?.id));
   });
   router.get("/shop/orders/:orderNumber", validate(customerOrder), async (_req: Request, res: Response) => {
     const { orderNumber } = res.locals.params as { orderNumber: string };
