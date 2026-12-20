@@ -224,6 +224,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Fixed: the test suite read the new Gmail login from `.env` and really sent its test email to two fake `example.com` addresses (twice). Tests can no longer send email. Owner: you may see a few "delivery failed" bounces in that Gmail; delete them.
   - Checked: 260 tests pass (2 new: receipt content in Nepal time, and escaping); lint and `tsc` clean. Viewed the online-order receipt, in-store receipt and today's summary at desktop and phone width. `/unslop` kept the badge on one line and spaced the summary tiles.
 - Owner asked for Nepali and English in the nav bar. Added as Next step 12 (language switch on shop and back office, fixed text from two word lists, admin-typed text unchanged), to be built after the UI upgrade (step 9).
+- **Step 8 short plan written:** `.boss/customer-accounts/plan.md`. Customers get their own account table and cookie, separate from staff. Pages: sign up, sign in, My account (orders and saved address), forgot password. Checkout fills from the saved address, and guest checkout stays. Skipped for later: linking old guest orders, email verification.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
