@@ -62,7 +62,7 @@ function SalesToday() {
     apiFetch<Report>("/api/reports")
       .then((report) => setToday(report.sales.today))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load sales.")));
-  }, []);
+  }, [t]);
 
   return (
     <Card labelledBy="today-heading">
@@ -97,7 +97,7 @@ function PendingPayments() {
     apiFetch<{ items: unknown[] }>("/api/payments")
       .then((body) => setCount(body.items.length))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load payments.")));
-  }, []);
+  }, [t]);
 
   return (
     <Card labelledBy="payments-heading">
@@ -150,7 +150,7 @@ function LowStock() {
     apiFetch<{ items: StockVariant[] }>("/api/stock/low")
       .then((body) => setItems(body.items))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load low stock.")));
-  }, []);
+  }, [t]);
 
   return (
     <section aria-labelledby="low-heading" className="mt-8">

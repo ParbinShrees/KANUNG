@@ -5,6 +5,7 @@ import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
 import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.ts";
 import { Button, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
+import { useT, type T } from "../i18n/index.tsx";
 
 type Status = keyof typeof STATUS_LABEL;
 
@@ -44,9 +45,10 @@ interface Similar {
 
 const splitList = (value: string) => [...new Set(value.split(",").map((s) => s.trim()).filter(Boolean))];
 const key = (size: string, color: string) => `${size.toLowerCase()}|${color.toLowerCase()}`;
-const errorText = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
+const errorText = (err: unknown, t: T) => (err instanceof Error ? err.message : t("Something went wrong. Please try again."));
 
 export default function ProductFormPage() {
+  const { t } = useT();
   const { id } = useParams();
   const isNew = !id;
   const navigate = useNavigate();
@@ -71,14 +73,14 @@ export default function ProductFormPage() {
 
   const [similar, setSimilar] = useState<Similar[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(justAdded ? { text: "Product added.", error: false } : null);
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(justAdded ? { text: t("Product added."), error: false } : null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     apiFetch<{ items: Category[] }>("/api/categories")
       .then((body) => setCategories(body.items))
-      .catch((err: unknown) => setLoadError(errorText(err)));
-  }, []);
+      .catch((err: unknown) => setLoadError(errorText(err, t)));
+  }, [t]);
 
   useEffect(() => {
     if (isNew) return;
@@ -96,8 +98,8 @@ export default function ProductFormPage() {
         setColors([...new Set(p.variants.map((v) => v.color))].join(", "));
         setImages(p.images.map((img) => img.url));
       })
-      .catch((err: unknown) => setLoadError(errorText(err)));
-  }, [id, isNew]);
+      .catch((err: unknown) => setLoadError(errorText(err, t)));
+  }, [id, isNew, t]);
 
   // The grid: every size × colour, plus any existing variant (those always stay).
   const grid = useMemo(() => {
@@ -136,7 +138,7 @@ export default function ProductFormPage() {
         setImages((list) => [...list, url]);
       }
     } catch (err) {
-      setMessage({ text: errorText(err), error: true });
+      setMessage({ text: errorText(err, t), error: true });
     } finally {
       setUploading(false);
     }
@@ -154,14 +156,14 @@ export default function ProductFormPage() {
     const found: Record<string, string> = {};
     const pricePaisa = toPaisa(price);
     const costPaisa = cost.trim() ? toPaisa(cost) : 0;
-    if (!name.trim()) found.name = "Enter a name";
-    if (!categoryId) found.categoryId = "Choose a category";
+    if (!name.trim()) found.name = t("Enter a name");
+    if (!categoryId) found.categoryId = t("Choose a category");
     if (!pricePaisa) found.price = "Enter a price above 0";
-    if (costPaisa === null) found.costPrice = "Enter a number, or leave empty";
-    if (grid.length === 0) found.variants = "Enter at least one size and one colour";
+    if (costPaisa === null) found.costPrice = t("Enter a number, or leave empty");
+    if (grid.length === 0) found.variants = t("Enter at least one size and one colour");
     setErrors(found);
     setMessage(null);
-    if (Object.keys(found).length > 0) return setMessage({ text: "Please fix the highlighted fields.", error: true });
+    if (Object.keys(found).length > 0) return setMessage({ text: t("Please fix the highlighted fields."), error: true });
 
     const body = {
       name,
@@ -188,14 +190,14 @@ export default function ProductFormPage() {
       setProduct(saved);
       setStatus(saved.status);
       setOpening({});
-      setMessage({ text: nextStatus === "ARCHIVED" ? "Product archived. It is hidden from the website." : "Changes saved.", error: false });
+      setMessage({ text: nextStatus === "ARCHIVED" ? t("Product archived. It is hidden from the website.") : t("Changes saved."), error: false });
     } catch (err) {
       if (err instanceof ApiError && Array.isArray(err.details)) {
         const fieldErrors: Record<string, string> = {};
         for (const d of err.details as { field: string; reason: string }[]) fieldErrors[d.field.split(".")[0]] ??= d.reason;
         setErrors(fieldErrors);
       }
-      setMessage({ text: errorText(err), error: true });
+      setMessage({ text: errorText(err, t), error: true });
     } finally {
       setSaving(false);
     }
@@ -219,7 +221,7 @@ export default function ProductFormPage() {
     return (
       <main className="mx-auto max-w-6xl px-6 py-8">
         <p role="status" className="text-shop-muted">
-          Loading product…
+          {t("Loading product…")}
         </p>
       </main>
     );
@@ -236,28 +238,29 @@ export default function ProductFormPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/products" className={`text-sm text-shop-muted hover:underline ${focusRing}`}>
-        Products
+        {t("Products")}
       </Link>
       <div className="mt-2">
-        <PageHeader title={isNew ? "Add product" : product?.name} actions={product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>} />
+        <PageHeader title={isNew ? t("Add product") : product?.name} actions={product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>} />
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-4xl space-y-8">
         <section aria-labelledby="details-heading" className="grid gap-4 sm:grid-cols-2">
           <h2 id="details-heading" className="sr-only">
-            Details
+            {t("Details")}
           </h2>
           <div className="sm:col-span-2">
             <label htmlFor="name" className="block text-sm font-medium text-shop-ink">
-              Name
+              {t("Name")}
             </label>
             <input id="name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void checkName()} className={inputClass} {...invalid("name")} />
             {fieldError("name")}
             {similar.length > 0 && (
               <div className={`mt-2 ${noticeClass("info")}`}>
                 <p>
-                  {similar.length === 1 ? "A product" : `${similar.length} products`} with this name already {similar.length === 1 ? "exists" : "exist"}. Is
-                  this a new product, or a new size or colour of an existing one?
+                  {similar.length === 1
+                    ? t("A product with this name already exists. Is this a new product, or a new size or colour of an existing one?")
+                    : t("{count} products with this name already exist. Is this a new product, or a new size or colour of an existing one?", { count: similar.length })}
                 </p>
                 <ul className="mt-2 space-y-1">
                   {similar.map((s) => (
@@ -276,10 +279,10 @@ export default function ProductFormPage() {
           </div>
           <div>
             <label htmlFor="category" className="block text-sm font-medium text-shop-ink">
-              Category
+              {t("Category")}
             </label>
             <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} {...invalid("categoryId")}>
-              <option value="">Choose…</option>
+              <option value="">{t("Choose…")}</option>
               {categories
                 .map((c) => ({ id: c.id, label: [categories.find((p) => p.id === c.parentId)?.name, c.name].filter(Boolean).join(" › ") }))
                 .sort((a, b) => a.label.localeCompare(b.label))
@@ -293,26 +296,26 @@ export default function ProductFormPage() {
           </div>
           <div>
             <label htmlFor="brand" className="block text-sm font-medium text-shop-ink">
-              Brand <span className="font-normal text-shop-muted">(optional)</span>
+              {t("Brand")} <span className="font-normal text-shop-muted">{t("(optional)")}</span>
             </label>
             <input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} className={inputClass} />
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="description" className="block text-sm font-medium text-shop-ink">
-              Description <span className="font-normal text-shop-muted">(optional)</span>
+              {t("Description")} <span className="font-normal text-shop-muted">{t("(optional)")}</span>
             </label>
             <textarea id="description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
           </div>
           <div>
             <label htmlFor="price" className="block text-sm font-medium text-shop-ink">
-              Price (Rs)
+              {t("Price (Rs)")}
             </label>
             <input id="price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("price")} />
             {fieldError("price")}
           </div>
           <div>
             <label htmlFor="cost" className="block text-sm font-medium text-shop-ink">
-              Cost price (Rs) <span className="font-normal text-shop-muted">(optional, not shown to customers)</span>
+              {t("Cost price (Rs)")} <span className="font-normal text-shop-muted">{t("(optional, not shown to customers)")}</span>
             </label>
             <input id="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("costPrice")} />
             {fieldError("costPrice")}
@@ -322,9 +325,9 @@ export default function ProductFormPage() {
 
         <section aria-labelledby="photos-heading">
           <h2 id="photos-heading" className="text-lg font-medium">
-            Photos
+            {t("Photos")}
           </h2>
-          <p className="mt-1 text-sm text-shop-muted">The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.</p>
+          <p className="mt-1 text-sm text-shop-muted">{t("The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.")}</p>
           {images.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-3">
               {images.map((url, i) => (
@@ -332,10 +335,10 @@ export default function ProductFormPage() {
                   <img src={imageSrc(url)} alt={`Photo ${i + 1}`} className="aspect-square w-28 rounded-lg border border-shop-line object-cover" />
                   <div className="mt-1 flex justify-between text-xs">
                     <button type="button" disabled={i === 0} onClick={() => moveImage(i, 0)} className={`text-shop-muted underline disabled:no-underline disabled:text-shop-muted ${focusRing}`}>
-                      {i === 0 ? "Main" : "Make main"}
+                      {i === 0 ? t("Main") : t("Make main")}
                     </button>
                     <button type="button" onClick={() => setImages((list) => list.filter((u) => u !== url))} className={`text-red-700 underline ${focusRing}`}>
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </li>
@@ -343,7 +346,7 @@ export default function ProductFormPage() {
             </ul>
           )}
           <label className={`mt-3 inline-block cursor-pointer ${secondaryButton}`}>
-            {uploading ? "Uploading…" : "Add photos"}
+            {uploading ? t("Uploading…") : t("Add photos")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -360,33 +363,33 @@ export default function ProductFormPage() {
 
         <section aria-labelledby="variants-heading">
           <h2 id="variants-heading" className="text-lg font-medium">
-            Sizes and colours
+            {t("Sizes and colours")}
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="sizes" className="block text-sm font-medium text-shop-ink">
-                Sizes
+                {t("Sizes")}
               </label>
               <input id="sizes" placeholder="S, M, L, XL" value={sizes} onChange={(e) => setSizes(e.target.value)} className={inputClass} {...invalid("variants")} />
             </div>
             <div>
               <label htmlFor="colors" className="block text-sm font-medium text-shop-ink">
-                Colours
+                {t("Colours")}
               </label>
               <input id="colors" placeholder="Black, White" value={colors} onChange={(e) => setColors(e.target.value)} className={inputClass} {...invalid("variants")} />
             </div>
           </div>
-          <p className="mt-1 text-xs text-shop-muted">Separate with commas. {!isNew && "Saved sizes and colours stay, because they have stock history."}</p>
+          <p className="mt-1 text-xs text-shop-muted">{t("Separate with commas.")} {!isNew && t("Saved sizes and colours stay, because they have stock history.")}</p>
           {fieldError("variants")}
 
           {grid.length > 0 && (
             <Table className="mt-4 max-w-xl">
                 <thead className="border-b border-shop-line text-shop-muted">
                   <tr>
-                    <th scope="col" className="py-2 pr-4 font-medium">Size</th>
-                    <th scope="col" className="py-2 pr-4 font-medium">Colour</th>
-                    <th scope="col" className="py-2 pr-4 font-medium">SKU</th>
-                    <th scope="col" className="py-2 text-right font-medium">{isNew ? "Opening stock" : "Stock"}</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">{t("Size")}</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">{t("Colour")}</th>
+                    <th scope="col" className="py-2 pr-4 font-medium">{t("SKU")}</th>
+                    <th scope="col" className="py-2 text-right font-medium">{isNew ? t("Opening stock") : t("Stock")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -396,14 +399,14 @@ export default function ProductFormPage() {
                       <tr key={k} className="border-b border-shop-line">
                         <td className="py-2 pr-4">{size}</td>
                         <td className="py-2 pr-4">{color}</td>
-                        <td className="py-2 pr-4 font-mono text-xs text-shop-muted">{existing?.sku ?? "New"}</td>
+                        <td className="py-2 pr-4 font-mono text-xs text-shop-muted">{existing?.sku ?? t("New")}</td>
                         <td className="py-2 text-right tabular-nums">
                           {existing ? (
                             existing.stockQuantity
                           ) : (
                             <>
                               <label htmlFor={`open-${k}`} className="sr-only">
-                                Opening stock for {size} {color}
+                                {t("Opening stock for {item}", { item: `${size} ${color}` })}
                               </label>
                               <input
                                 id={`open-${k}`}
@@ -428,15 +431,15 @@ export default function ProductFormPage() {
 
         <section aria-labelledby="status-heading" className="max-w-xs">
           <h2 id="status-heading" className="sr-only">
-            Visibility
+            {t("Visibility")}
           </h2>
           <label htmlFor="status" className="block text-sm font-medium text-shop-ink">
-            Visibility
+            {t("Visibility")}
           </label>
           <select id="status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className={inputClass}>
-            <option value="ACTIVE">On the website</option>
-            <option value="DRAFT">Draft (hidden)</option>
-            <option value="ARCHIVED">Archived (hidden, kept for records)</option>
+            <option value="ACTIVE">{t("On the website")}</option>
+            <option value="DRAFT">{t("Draft (hidden)")}</option>
+            <option value="ARCHIVED">{t("Archived (hidden, kept for records)")}</option>
           </select>
         </section>
 
@@ -444,15 +447,15 @@ export default function ProductFormPage() {
 
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={saving || uploading}>
-            {saving ? "Saving…" : isNew ? "Add product" : "Save changes"}
+            {saving ? t("Saving…") : isNew ? t("Add product") : t("Save changes")}
           </Button>
           {!isNew && product?.status !== "ARCHIVED" && (
             <Button
               type="button"
               disabled={saving}
-              onClick={() => window.confirm("Archive this product? It is hidden from the website but kept for orders and stock history.") && void save("ARCHIVED")} variant="secondary" size="sm"
+              onClick={() => window.confirm(t("Archive this product? It is hidden from the website but kept for orders and stock history.")) && void save("ARCHIVED")} variant="secondary" size="sm"
             >
-              Archive
+              {t("Archive")}
             </Button>
           )}
         </div>
@@ -463,14 +466,15 @@ export default function ProductFormPage() {
 
 /** Live profit per item from the typed price and cost; % is of the sale price. */
 function ProfitLine({ price, cost }: { price: string; cost: string }) {
+  const { t } = useT();
   const pricePaisa = toPaisa(price);
   const costPaisa = cost.trim() ? toPaisa(cost) : null;
-  let text = "Add a cost price to see the profit per item";
+  let text = t("Add a cost price to see the profit per item");
   let tone = "text-shop-muted";
   if (pricePaisa && costPaisa !== null) {
     const profit = pricePaisa - costPaisa;
     const percent = Math.round((profit / pricePaisa) * 100);
-    text = profit >= 0 ? `Profit ${formatRupees(profit)} per item (${percent}%)` : `Loss ${formatRupees(-profit)} per item: the cost is above the price`;
+    text = profit >= 0 ? t("Profit {amount} per item ({percent}%)", { amount: formatRupees(profit), percent }) : t("Loss {amount} per item: the cost is above the price", { amount: formatRupees(-profit) });
     tone = profit >= 0 ? "text-shop-ink" : "text-red-700";
   }
   return (

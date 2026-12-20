@@ -39,7 +39,7 @@ export default function ProductsPage() {
         .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load products.")));
     }, 250);
     return () => clearTimeout(timer);
-  }, [search, archived]);
+  }, [search, archived, t]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">

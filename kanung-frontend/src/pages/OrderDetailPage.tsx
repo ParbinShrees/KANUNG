@@ -46,7 +46,7 @@ export default function OrderDetailPage() {
     apiFetch<Order>(`/api/orders/${id}`)
       .then(setOrder)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load this order.")));
-  }, [id]);
+  }, [id, t]);
 
   async function run(action: Action, done: string) {
     if (action === "cancel" && !window.confirm(t("Cancel this order? Its held stock goes back on sale."))) return;

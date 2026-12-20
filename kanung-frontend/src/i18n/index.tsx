@@ -13,15 +13,6 @@ const KEY = "kanung-lang";
 
 const fill = (text: string, vars?: Vars) => (vars ? text.replace(/\{(\w+)\}/g, (all, name: string) => (name in vars ? String(vars[name]) : all)) : text);
 
-function translate(lang: Lang, text: string, vars?: Vars) {
-  return fill(lang === "ne" ? (ne[text] ?? text) : text, vars);
-}
-
-const LanguageContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void; t: T }>({
-  lang: "en",
-  setLang: () => undefined,
-  t: (text, vars) => fill(text, vars),
-});
 
 function readLang(): Lang {
   try {
@@ -31,12 +22,21 @@ function readLang(): Lang {
   }
 }
 
+// One current language for the whole page. `t` reads it, so `t` never changes identity: effects can list it
+// as a dependency without re-running (and reloading a form) when the language switches. Screens still
+// redraw on a switch because the context value below changes with `lang`.
+let current: Lang = readLang();
+const t: T = (text, vars) => fill(current === "ne" ? (ne[text] ?? text) : text, vars);
+
+const LanguageContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void; t: T }>({ lang: current, setLang: () => undefined, t });
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(readLang);
+  const [lang, setLangState] = useState<Lang>(current);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
   const setLang = useCallback((next: Lang) => {
+    current = next;
     setLangState(next);
     try {
       localStorage.setItem(KEY, next);
@@ -44,7 +44,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       // Private mode: the choice lasts until the page is closed.
     }
   }, []);
-  const value = useMemo(() => ({ lang, setLang, t: ((text, vars) => translate(lang, text, vars)) as T }), [lang, setLang]);
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 

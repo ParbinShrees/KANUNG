@@ -37,7 +37,7 @@ export default function ReportsPage() {
     apiFetch<Report>("/api/reports")
       .then(setReport)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load reports.")));
-  }, []);
+  }, [t]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">

@@ -5,6 +5,7 @@ import { imageSrc } from "../lib/products.ts";
 import { FONT_CHOICES, themeStyle, type LayoutSection, type ThemeColors, type ThemeFonts } from "../lib/theme.ts";
 import { focusRing, inputClass, secondaryButton } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
+import { useT, type T } from "../i18n/index.tsx";
 
 interface FullTheme {
   id: string;
@@ -34,11 +35,11 @@ type Activation = { mode: "off" } | { mode: "on" } | { mode: "scheduled"; starts
 
 const today = () => new Date().toISOString().slice(0, 10);
 const modeOf = (t: FullTheme): Mode => (t.startsAt ? "scheduled" : t.isActive ? "on" : "off");
-const statusLabel = (t: FullTheme): string => {
-  if (t.isDefault) return "Shown when nothing else is active";
-  if (t.live) return t.startsAt ? `Live now (through ${t.endsAt})` : "Live now";
-  if (t.startsAt) return `Scheduled ${t.startsAt} to ${t.endsAt}`;
-  return "Off";
+const statusLabel = (th: FullTheme, t: T): string => {
+  if (th.isDefault) return t("Shown when nothing else is active");
+  if (th.live) return th.startsAt ? t("Live now (through {end})", { end: th.endsAt ?? "" }) : t("Live now");
+  if (th.startsAt) return t("Scheduled {start} to {end}", { start: th.startsAt, end: th.endsAt ?? "" });
+  return t("Off");
 };
 
 const COLOR_FIELDS: [keyof ThemeColors, string, string][] = [
@@ -68,16 +69,18 @@ function moveSection(layout: LayoutSection[], index: number, by: 1 | -1): Layout
 }
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const { t } = useT();
   return (
     <fieldset className="border-t border-shop-line pt-6">
-      <legend className="float-left w-full text-lg font-medium">{title}</legend>
-      {hint && <p className="clear-left pt-1 text-sm text-shop-muted">{hint}</p>}
+      <legend className="float-left w-full text-lg font-medium">{t(title)}</legend>
+      {hint && <p className="clear-left pt-1 text-sm text-shop-muted">{t(hint)}</p>}
       <div className="clear-left space-y-4 pt-4">{children}</div>
     </fieldset>
   );
 }
 
 export default function AppearancePage() {
+  const { t } = useT();
   const [themes, setThemes] = useState<FullTheme[] | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export default function AppearancePage() {
   const [uploading, setUploading] = useState<"logoUrl" | "bannerUrl" | null>(null);
 
   function selectTheme(list: FullTheme[], id: string) {
-    const theme = list.find((t) => t.id === id);
+    const theme = list.find((th) => th.id === id);
     if (!theme) return;
     setSelectedId(id);
     setDraft(theme);
@@ -105,16 +108,16 @@ export default function AppearancePage() {
       .then(({ themes, store }) => {
         setThemes(themes);
         setStore(store);
-        selectTheme(themes, themes.find((t) => t.live)?.id ?? themes[0]?.id ?? "");
+        selectTheme(themes, themes.find((th) => th.live)?.id ?? themes[0]?.id ?? "");
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load the appearance settings."));
-  }, []);
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load the appearance settings.")));
+  }, [t]);
 
   if (!themes || !store || !draft) {
     return (
       <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
         <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-shop-muted"}>
-          {error ?? "Loading…"}
+          {error ?? t("Loading…")}
         </p>
       </main>
     );
@@ -135,10 +138,10 @@ export default function AppearancePage() {
       });
       setThemes(updated);
       setNewName("");
-      const created = updated.find((t) => t.name === name);
+      const created = updated.find((th) => th.name === name);
       if (created) selectTheme(updated, created.id);
     } catch (err) {
-      setNotice({ tone: "error", text: err instanceof Error ? err.message : "Could not create the theme." });
+      setNotice({ tone: "error", text: err instanceof Error ? err.message : t("Could not create the theme.") });
     } finally {
       setCreating(false);
     }
@@ -152,7 +155,7 @@ export default function AppearancePage() {
       const { url } = await apiFetch<{ url: string }>("/api/uploads", { method: "POST", body: file, headers: { "Content-Type": file.type } });
       setTheme({ [key]: url });
     } catch (err) {
-      setNotice({ tone: "error", text: err instanceof Error ? err.message : "The photo could not be uploaded." });
+      setNotice({ tone: "error", text: err instanceof Error ? err.message : t("The photo could not be uploaded.") });
     } finally {
       setUploading(null);
     }
@@ -183,10 +186,10 @@ export default function AppearancePage() {
       ]);
       setThemes(updated);
       selectTheme(updated, draft.id);
-      setNotice({ tone: "success", text: "Saved. The shop shows the new look on its next page load." });
+      setNotice({ tone: "success", text: t("Saved. The shop shows the new look on its next page load.") });
     } catch (err) {
       const details = err instanceof ApiError && Array.isArray(err.details) ? (err.details as { reason: string }[]).map((d) => d.reason).join(" ") : "";
-      setNotice({ tone: "error", text: details || (err instanceof Error ? err.message : "Could not save.") });
+      setNotice({ tone: "error", text: details || (err instanceof Error ? err.message : t("Could not save.")) });
     } finally {
       setSaving(false);
     }
@@ -194,17 +197,17 @@ export default function AppearancePage() {
 
   const imageField = (key: "logoUrl" | "bannerUrl", label: string, hint: string) => (
     <div>
-      <p className="text-sm font-medium text-shop-ink">{label}</p>
-      <p className="text-sm text-shop-muted">{hint}</p>
+      <p className="text-sm font-medium text-shop-ink">{t(label)}</p>
+      <p className="text-sm text-shop-muted">{t(hint)}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {draft[key] && <img src={imageSrc(draft[key])} alt="" className={`rounded-md bg-shop-panel object-cover ${key === "logoUrl" ? "h-10 w-auto" : "h-16 w-24"}`} />}
         <label className={`${secondaryButton} cursor-pointer`}>
-          {uploading === key ? "Uploading…" : draft[key] ? "Replace" : "Upload"}
+          {uploading === key ? t("Uploading…") : draft[key] ? t("Replace") : t("Upload")}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void upload(key, e.target.files?.[0])} />
         </label>
         {draft[key] && (
           <button type="button" onClick={() => setTheme({ [key]: null })} className={`rounded text-sm text-red-700 underline ${focusRing}`}>
-            Remove
+            {t("Remove")}
           </button>
         )}
       </div>
@@ -213,41 +216,41 @@ export default function AppearancePage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Appearance" description="How the online shop looks, and the store details customers see." />
+      <PageHeader title={t("Appearance")} description={t("How the online shop looks, and the store details customers see.")} />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Themes">
-        {themes.map((t) => (
+      <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label={t("Themes")}>
+        {themes.map((th) => (
           <button
-            key={t.id}
+            key={th.id}
             type="button"
             role="tab"
-            aria-selected={t.id === selectedId}
-            onClick={() => selectTheme(themes, t.id)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${t.id === selectedId ? "border-shop-ink bg-shop-primary text-white" : "border-shop-line text-shop-ink hover:bg-shop-panel"} ${focusRing}`}
+            aria-selected={th.id === selectedId}
+            onClick={() => selectTheme(themes, th.id)}
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${th.id === selectedId ? "border-shop-ink bg-shop-primary text-white" : "border-shop-line text-shop-ink hover:bg-shop-panel"} ${focusRing}`}
           >
-            {t.name}
-            {t.live && <span className={`ml-1.5 ${t.id === selectedId ? "text-emerald-300" : "text-emerald-700"}`}>●</span>}
+            {th.name}
+            {th.live && <span className={`ml-1.5 ${th.id === selectedId ? "text-emerald-300" : "text-emerald-700"}`}>●</span>}
           </button>
         ))}
         <input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="New theme name"
-          aria-label="New theme name"
+          placeholder={t("New theme name")}
+          aria-label={t("New theme name")}
           className="w-40 rounded-full border border-shop-line bg-white px-3 py-1.5 text-sm focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
         />
         <Button type="button" disabled={creating || !newName.trim()} onClick={() => void createTheme()} variant="secondary" size="sm">
-          {creating ? "Adding…" : "+ Add theme"}
+          {creating ? t("Adding…") : t("+ Add theme")}
         </Button>
       </div>
       <p className="mt-2 text-sm text-shop-muted">
-        {draft.name}: <span className={draft.live ? "text-emerald-700" : ""}>{statusLabel(draft)}</span>
+        {draft.name}: <span className={draft.live ? "text-emerald-700" : ""}>{statusLabel(draft, t)}</span>
       </p>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[3fr_2fr]">
         <form onSubmit={save} noValidate className="space-y-8">
           <Section title="Name">
-            <input value={draft.name} onChange={(e) => setTheme({ name: e.target.value })} disabled={draft.isDefault} className={inputClass} aria-label="Theme name" />
+            <input value={draft.name} onChange={(e) => setTheme({ name: e.target.value })} disabled={draft.isDefault} className={inputClass} aria-label={t("Theme name")} />
           </Section>
 
           {!draft.isDefault && (
@@ -256,18 +259,18 @@ export default function AppearancePage() {
                 {(["off", "on", "scheduled"] as const).map((m) => (
                   <label key={m} className="flex items-center gap-2 text-sm text-shop-ink">
                     <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-shop-ink" />
-                    {m === "off" ? "Off" : m === "on" ? "On now" : "Scheduled"}
+                    {m === "off" ? t("Off") : m === "on" ? t("On now") : t("Scheduled")}
                   </label>
                 ))}
               </div>
               {mode === "scheduled" && (
                 <div className="flex flex-wrap gap-4">
                   <label className="block text-sm font-medium text-shop-ink">
-                    Start
+                    {t("Start")}
                     <input type="date" value={scheduleDates.startsAt} onChange={(e) => setScheduleDates({ ...scheduleDates, startsAt: e.target.value })} className={inputClass} />
                   </label>
                   <label className="block text-sm font-medium text-shop-ink">
-                    End
+                    {t("End")}
                     <input type="date" value={scheduleDates.endsAt} onChange={(e) => setScheduleDates({ ...scheduleDates, endsAt: e.target.value })} className={inputClass} />
                   </label>
                 </div>
@@ -280,9 +283,9 @@ export default function AppearancePage() {
               {COLOR_FIELDS.map(([key, label, hint]) => (
                 <div key={key}>
                   <label htmlFor={`color-${key}`} className="block text-sm font-medium text-shop-ink">
-                    {label}
+                    {t(label)}
                   </label>
-                  <p className="text-xs text-shop-muted">{hint}</p>
+                  <p className="text-xs text-shop-muted">{t(hint)}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <input
                       id={`color-${key}`}
@@ -303,13 +306,13 @@ export default function AppearancePage() {
               {(["heading", "body"] as const).map((key) => (
                 <div key={key}>
                   <label htmlFor={`font-${key}`} className="block text-sm font-medium text-shop-ink">
-                    {key === "heading" ? "Headings" : "Body text"}
+                    {key === "heading" ? t("Headings") : t("Body text")}
                   </label>
                   <select id={`font-${key}`} value={draft.fonts[key]} onChange={(e) => setTheme({ fonts: { ...draft.fonts, [key]: e.target.value } })} className={inputClass}>
-                    {!FONT_CHOICES.some(([, stack]) => stack === draft.fonts[key]) && <option value={draft.fonts[key]}>Current font</option>}
+                    {!FONT_CHOICES.some(([, stack]) => stack === draft.fonts[key]) && <option value={draft.fonts[key]}>{t("Current font")}</option>}
                     {FONT_CHOICES.map(([label, stack]) => (
                       <option key={stack} value={stack}>
-                        {label}
+                        {t(label)}
                       </option>
                     ))}
                   </select>
@@ -323,9 +326,9 @@ export default function AppearancePage() {
             {imageField("bannerUrl", "Home page banner", "The large picture on the home page. Without one, the home page shows your products' colours.")}
             <div>
               <label htmlFor="announcement" className="block text-sm font-medium text-shop-ink">
-                Announcement
+                {t("Announcement")}
               </label>
-              <p className="text-sm text-shop-muted">A line across the top of every shop page. Leave empty to hide it.</p>
+              <p className="text-sm text-shop-muted">{t("A line across the top of every shop page. Leave empty to hide it.")}</p>
               <input id="announcement" maxLength={200} value={draft.announcementText ?? ""} onChange={(e) => setTheme({ announcementText: e.target.value })} className={inputClass} />
             </div>
           </Section>
@@ -342,13 +345,13 @@ export default function AppearancePage() {
                         onChange={(e) => setTheme({ layout: draft.layout.map((s, i) => (i === index ? { ...s, show: e.target.checked } : s)) })}
                         className="accent-shop-ink"
                       />
-                      {SECTION_LABEL[section.type]}
+                      {t(SECTION_LABEL[section.type])}
                     </label>
                     <button
                       type="button"
                       disabled={index === 0}
                       onClick={() => setTheme({ layout: moveSection(draft.layout, index, -1) })}
-                      aria-label={`Move ${SECTION_LABEL[section.type]} up`}
+                      aria-label={t("Move {section} up", { section: t(SECTION_LABEL[section.type]) })}
                       className={`rounded px-2 py-1 text-sm text-shop-muted hover:bg-shop-panel disabled:opacity-30 ${focusRing}`}
                     >
                       ↑
@@ -357,7 +360,7 @@ export default function AppearancePage() {
                       type="button"
                       disabled={index === draft.layout.length - 1}
                       onClick={() => setTheme({ layout: moveSection(draft.layout, index, 1) })}
-                      aria-label={`Move ${SECTION_LABEL[section.type]} down`}
+                      aria-label={t("Move {section} down", { section: t(SECTION_LABEL[section.type]) })}
                       className={`rounded px-2 py-1 text-sm text-shop-muted hover:bg-shop-panel disabled:opacity-30 ${focusRing}`}
                     >
                       ↓
@@ -367,7 +370,7 @@ export default function AppearancePage() {
                     <div className="mt-3 space-y-3">
                       <div>
                         <label htmlFor="hero-title" className="block text-sm font-medium text-shop-ink">
-                          Headline
+                          {t("Headline")}
                         </label>
                         <input
                           id="hero-title"
@@ -379,7 +382,7 @@ export default function AppearancePage() {
                       </div>
                       <div>
                         <label htmlFor="hero-subtitle" className="block text-sm font-medium text-shop-ink">
-                          Subtext
+                          {t("Subtext")}
                         </label>
                         <input
                           id="hero-subtitle"
@@ -400,7 +403,7 @@ export default function AppearancePage() {
             {STORE_FIELDS.map(([key, label]) => (
               <div key={key}>
                 <label htmlFor={key} className="block text-sm font-medium text-shop-ink">
-                  {label}
+                  {t(label)}
                 </label>
                 <input id={key} value={store[key] ?? ""} onChange={(e) => setStoreField(key, e.target.value)} className={inputClass} />
               </div>
@@ -411,7 +414,7 @@ export default function AppearancePage() {
             {BANK_FIELDS.map(([key, label]) => (
               <div key={key}>
                 <label htmlFor={key} className="block text-sm font-medium text-shop-ink">
-                  {label}
+                  {t(label)}
                 </label>
                 <input id={key} value={store[key] ?? ""} onChange={(e) => setStoreField(key, e.target.value)} className={inputClass} />
               </div>
@@ -421,23 +424,23 @@ export default function AppearancePage() {
           <div className="sticky bottom-0 -mx-6 border-t border-shop-line bg-shop-bg/95 px-6 py-4">
             <div aria-live="polite">{notice && <Notice tone={notice.tone} className="mb-3">{notice.text}</Notice>}</div>
             <Button type="submit" disabled={saving || uploading !== null}>
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("Saving…") : t("Save")}
             </Button>
           </div>
         </form>
 
-        <aside aria-label="Preview" className="lg:sticky lg:top-6 lg:h-fit">
-          <p className="text-sm font-medium text-shop-ink">Preview</p>
+        <aside aria-label={t("Preview")} className="lg:sticky lg:top-6 lg:h-fit">
+          <p className="text-sm font-medium text-shop-ink">{t("Preview")}</p>
           <div style={themeStyle(draft.colors, draft.fonts)} className="mt-2 overflow-hidden rounded-xl border border-shop-line bg-shop-bg text-shop-ink">
             {draft.announcementText && <p className="bg-shop-primary px-4 py-1.5 text-center text-xs text-white">{draft.announcementText}</p>}
             <div className="flex items-center justify-between border-b border-shop-line px-4 py-3">
-              {draft.logoUrl ? <img src={imageSrc(draft.logoUrl)} alt={store.storeName} className="h-6 w-auto" /> : <span className="font-display text-lg">{store.storeName || "Store name"}</span>}
-              <span className="text-xs text-shop-muted">Shop all · Cart (1)</span>
+              {draft.logoUrl ? <img src={imageSrc(draft.logoUrl)} alt={store.storeName} className="h-6 w-auto" /> : <span className="font-display text-lg">{store.storeName || t("Store name")}</span>}
+              <span className="text-xs text-shop-muted">{t("Shop all")} · {t("Cart")} (1)</span>
             </div>
             <div className="grid grid-cols-2 items-center gap-4 p-4">
               <div>
                 <p className="font-display text-xl leading-tight">Everyday clothes, from T-shirts to kurta sets</p>
-                <span className="mt-3 inline-block rounded-md bg-shop-primary px-3 py-1.5 text-xs text-white">Shop all</span>
+                <span className="mt-3 inline-block rounded-md bg-shop-primary px-3 py-1.5 text-xs text-white">{t("Shop all")}</span>
               </div>
               <div className="aspect-[5/4] overflow-hidden rounded-lg">
                 {draft.bannerUrl ? (
@@ -450,7 +453,7 @@ export default function AppearancePage() {
             <div className="mx-4 mb-4 rounded-lg bg-shop-panel p-3 text-sm">
               <p>Cotton Kurta Set</p>
               <p className="text-xs text-shop-muted">Kanung · Rs 3,499</p>
-              <p className="mt-1 text-xs text-shop-accent">Only 2 left</p>
+              <p className="mt-1 text-xs text-shop-accent">{t("Only {count} left", { count: 2 })}</p>
             </div>
           </div>
         </aside>

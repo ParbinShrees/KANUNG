@@ -28,7 +28,7 @@ export default function PaymentsPage() {
     apiFetch<{ items: Pending[] }>("/api/payments")
       .then((body) => setItems(body.items))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load payments.")));
-  }, []);
+  }, [t]);
 
   async function decide(order: Pending, decision: "approve" | "reject") {
     let reason: string | undefined;

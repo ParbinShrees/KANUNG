@@ -47,7 +47,7 @@ export default function OrdersPage() {
         .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load orders.")));
     }, 250);
     return () => clearTimeout(timer);
-  }, [status, search]);
+  }, [status, search, t]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">

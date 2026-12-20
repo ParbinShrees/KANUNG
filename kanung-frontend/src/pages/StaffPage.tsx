@@ -37,7 +37,7 @@ export default function StaffPage() {
     apiFetch<{ items: Staff[] }>("/api/staff")
       .then((body) => setItems(body.items))
       .catch((err: unknown) => setLoadError(errorMessage(err, t)));
-  }, []);
+  }, [t]);
 
   async function update(member: Staff, change: { role?: Role; active?: boolean }) {
     setSavingId(member.id);
