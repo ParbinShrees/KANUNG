@@ -1,0 +1,35 @@
+# Render blueprint for the free trial (DEPLOY-FREE.md). Secrets are not written here: Render asks for each "sync: false"
+# value when the blueprint is created, and they are kept only in Render's Environment page.
+services:
+  - type: web
+    name: kanung
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # Dev tools (TypeScript, Vite, Prisma CLI) are needed to build, even though NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npm run build
+    # Applies any new database migrations, then starts the app (which also serves the website).
+    startCommand: npm run db:push && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: WEB_DIR
+        value: ../kanung-frontend/dist
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: MAIL_RELAY_URL
+        sync: false
+      - key: MAIL_RELAY_SECRET
+        sync: false

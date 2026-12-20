@@ -5,7 +5,7 @@ A website for a clothing store. It has two parts in one application:
 - **Storefront** (public, `/`): customers browse products and check out with Cash on Delivery or Bank Transfer.
 - **Back office** (staff only, `/admin`): inventory management, orders, bank-transfer verification, reports, and theme editing. In-store sales are at `/admin/pos`.
 
-See [progress-log.md](progress-log.md) for the plan, decisions, and status. See [SETUP_GUIDE.md](SETUP_GUIDE.md) for a fresh laptop setup. See [DEPLOY.md](DEPLOY.md) to put the shop online.
+See [progress-log.md](progress-log.md) for the plan, decisions, and status. See [SETUP_GUIDE.md](SETUP_GUIDE.md) for a fresh laptop setup. See [DEPLOY-FREE.md](DEPLOY-FREE.md) for the free trial online (no card), or [DEPLOY.md](DEPLOY.md) for a server you control.
 
 ## Folder structure
 

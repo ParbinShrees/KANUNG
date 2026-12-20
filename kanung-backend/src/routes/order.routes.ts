@@ -7,6 +7,7 @@ import { validate } from "../middleware/validate.js";
 import { currentCustomer } from "./account.routes.js";
 import { ACCESS } from "../services/access.js";
 import { saveImage } from "../lib/upload.js";
+import { proofUrl } from "../lib/storage.js";
 import {
   changeOrderStatus,
   decidePayment,
@@ -81,6 +82,9 @@ export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
     validate({ params: z.object({ file: z.string().regex(/^[\w-]+\.(jpg|png|webp)$/) }) }),
     (_req: Request, res: Response, next: NextFunction) => {
       res.set("Cache-Control", "private, no-store");
+      // On Cloudinary (free hosting), send staff to a signed address for the private file.
+      const signed = proofUrl((res.locals.params as { file: string }).file);
+      if (signed) return res.redirect(302, signed);
       res.sendFile((res.locals.params as { file: string }).file, { root: path.resolve(config.proofDir) }, (err) => {
         if (err) next(new AppError(404, "NOT_FOUND", "Proof not found."));
       });

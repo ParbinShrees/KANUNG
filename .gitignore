@@ -34,3 +34,4 @@ test-results/
 .DS_Store
 Thumbs.db
 kanung-backend/models/
+backups/

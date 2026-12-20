@@ -1,7 +1,7 @@
 import type { AlertKind, PaymentMethod, Prisma, Role } from "@prisma/client";
 import { prisma } from "../config/database.js";
 import { badge, button, details, esc, layout, nepalTime, rupees, section, table } from "../lib/email-html.js";
-import { sendMail } from "../lib/mailer.js";
+import { mailConfigured, sendMail } from "../lib/mailer.js";
 import { ALERT_KINDS } from "./access.js";
 
 const KIND: Record<AlertKind, { title: string; paid: boolean }> = {
@@ -184,8 +184,8 @@ export async function getEmailSettings() {
     saleEmailsOn: settings?.saleEmailsOn ?? true,
     dailySummaryOn: settings?.dailySummaryOn ?? true,
     dailySummaryTime: settings?.dailySummaryTime ?? "20:00",
-    // Whether the Gmail login is in .env (never the login itself).
-    smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS),
+    // Whether the shop can send email (Gmail login or the Apps Script relay is set up; never the login itself).
+    smtpConfigured: mailConfigured(),
   };
 }
 

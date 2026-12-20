@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { writeFile } from "node:fs/promises";
+import { storeFile } from "../lib/storage.js";
 import path from "node:path";
 import { makeCutout } from "../lib/cutout.js";
 import { saveImage } from "../lib/upload.js";
@@ -45,8 +45,8 @@ export function uploadImageHandler(uploadDir: string) {
       const cutout = await makeCutout(req.body as Buffer);
       if (cutout) {
         const fileName = `${path.basename(url).replace(/\.\w+$/, "")}-cutout.webp`;
-        await writeFile(path.join(uploadDir, fileName), cutout.image);
-        cutoutUrl = `/uploads/${fileName}`;
+        // Same storage as the photo: the upload folder, or Cloudinary on free hosting (lib/storage.ts).
+        cutoutUrl = await storeFile({ kind: "photo", fileName, data: cutout.image, dir: uploadDir }, "/uploads");
         color = cutout.color;
       }
     } catch (err) {
