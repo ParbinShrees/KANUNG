@@ -77,7 +77,7 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 6. ~~**Cost, sale price and profit**~~ Done 2026-12-19 (see Log).
 7. ~~**Daily summary email**~~ Done 2026-12-19 (see Log).
 8. ~~**Customer accounts on the shop**~~ Done 2026-12-20 (see Log).
-9. **A better-looking UI overall** (owner, 2026-12-19: "now it's just so simple"). Build one set of shared components (buttons, inputs, cards, tables, badges, tabs, dialogs, toasts, empty states) and use them on every shop and back-office screen, then a screenshot-based `/unslop` pass on each screen. Same features, same pages.
+9. ~~**A better-looking UI overall**~~ Done 2026-12-20 (see Log).
 10. **Automatic product showcase** (owner, 2026-12-19; inspired by https://github.com/alagappan567/shoe-showcase — that repo has only prompts, notes and screenshots, its code is private; take ideas, not its look or assets). Works for any clothes, shoes or T-shirts with no extra work by the admin:
     - (a) **Automatic, free, for every product:** when the admin uploads a photo, the server removes its background (open-source model, no paid service), picks the photo's main colour, and the shop shows the item on a stage in that colour with a soft shadow and a slight tilt that follows the mouse or phone. Product pages and the home page "New in" use it.
     - (b) **Optional 3D, per product:** a "Make 3D" button sends the cut-out photo to an image-to-3D service (Meshy or Tripo, roughly $0.20–0.60 per model), gets back a 3D model, scales and turns it the same way as every other model, and the product page shows it so customers can spin it. Best for shoes and bags; flat T-shirts look better with (a). Needs a paid account and API key (see Open questions).
@@ -233,6 +233,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: nothing to set up; the Gmail login already sends the reset emails.
   - Checked: 264 tests pass (4 new), browser smoke test passes; lint, `tsc` and build clean. Clicked through on a throwaway copy (desktop and phone): guest checkout prompt, sign up from checkout, prefilled checkout, saved address, order in My account, sign out, forgot password, reset and sign in. `/unslop`: nothing else to change.
 - **Step 9 short plan written:** `.boss/ui-upgrade/plan.md`. One set of shared components (buttons, cards, page headers, form fields, notices, badges, empty states, tables) that works in both the shop (theme colours) and the back office (neutral colours), used on every screen, then a design check of each screen at desktop and phone width. Same pages and words.
+- **Next step 9 done: one look across the shop and the back office.** Shared buttons, cards, page headers, form fields, notices, status badges, empty states and tables in `kanung-frontend/src/components/ui.tsx`, now used on every screen.
+  - The shop keeps following the theme colours from Appearance; the back office uses the same components in quiet greys. Order and product statuses show as coloured badges (New, Delivered, Cancelled, On the website, Draft).
+  - Back-office pages now line up with the menu bar and use one width; tables scroll sideways on phones, and the phone header no longer squeezes the staff name in.
+  - Design check: screenshots of all 26 screens at desktop (1280) and phone (390) width on a throwaway copy. Fixed what it found: back-office headings showed in the shop's serif font, missing spaces in "Have an account? Sign in" and "New here? Create an account" (an editing slip of mine), product stock and status cut off on phones, cramped shop menu on phones.
+  - Not done (per the plan): tabs, dialogs and toasts as new components, dark mode.
+  - Owner: nothing to set up. Every visible word and button name is the same as before.
+  - Checked: lint, `tsc` and build clean; browser smoke test passes (it failed once right after I stopped my screenshot copy, then passed 3 times in a row). Backend untouched.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

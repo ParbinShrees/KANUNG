@@ -208,7 +208,7 @@ export default function ProductFormPage() {
 
   if (loadError) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-8">
         <p role="alert" className="text-red-700">
           {loadError}
         </p>
@@ -217,7 +217,7 @@ export default function ProductFormPage() {
   }
   if (!isNew && !product) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-8">
         <p role="status" className="text-shop-muted">
           Loading product…
         </p>
@@ -234,7 +234,7 @@ export default function ProductFormPage() {
   const invalid = (field: string) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {});
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/products" className={`text-sm text-shop-muted hover:underline ${focusRing}`}>
         Products
       </Link>
@@ -242,7 +242,7 @@ export default function ProductFormPage() {
         <PageHeader title={isNew ? "Add product" : product?.name} actions={product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>} />
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-8">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-4xl space-y-8">
         <section aria-labelledby="details-heading" className="grid gap-4 sm:grid-cols-2">
           <h2 id="details-heading" className="sr-only">
             Details

@@ -74,10 +74,10 @@ export default function CheckoutPage() {
         <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-4">
           {customer === null && (
             <p className="rounded-lg border border-shop-line bg-white px-4 py-3 text-sm text-shop-muted">
-              Have an account?{""}
+              Have an account?{" "}
               <Link to="/account/sign-in" state={{ from: "/checkout" }} className="underline underline-offset-2 hover:text-shop-ink">
                 Sign in
-              </Link>{""}
+              </Link>{" "}
               to fill this in and keep the order in your account. Or just continue as a guest.
             </p>
           )}

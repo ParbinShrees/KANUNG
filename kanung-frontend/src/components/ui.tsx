@@ -30,9 +30,9 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
   );
 }
 
-export function Card({ title, actions, children, className = "" }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className = "", labelledBy }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; labelledBy?: string }) {
   return (
-    <section className={`rounded-xl border border-shop-line bg-white p-5 ${className}`}>
+    <section aria-labelledby={labelledBy} className={`rounded-xl border border-shop-line bg-white p-5 ${className}`}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-base font-medium text-shop-ink">{title}</h2>}

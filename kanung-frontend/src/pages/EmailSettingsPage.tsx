@@ -73,7 +73,7 @@ export default function EmailSettingsPage() {
 
   if (!settings) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+      <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
         <p role={loadError ? "alert" : "status"} className={loadError ? "text-red-700" : "text-shop-muted"}>
           {loadError ?? "Loading…"}
         </p>
@@ -82,7 +82,7 @@ export default function EmailSettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <PageHeader title="Email" description="Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account." />
 
       <Notice tone={settings.smtpConfigured ? "success" : "info"} className="mt-6 max-w-xl">

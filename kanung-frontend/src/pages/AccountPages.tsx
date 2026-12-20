@@ -108,7 +108,7 @@ export function CustomerSignInPage() {
           </Link>
         </p>
         <p>
-          New here?{""}
+          New here?{" "}
           <Link to="/account/sign-up" state={location.state} className={textLink}>
             Create an account
           </Link>
@@ -158,7 +158,7 @@ export function CustomerSignUpPage() {
         </button>
       </form>
       <p className="mt-6 text-sm text-shop-muted">
-        Already have an account?{""}
+        Already have an account?{" "}
         <Link to="/account/sign-in" state={location.state} className={textLink}>
           Sign in
         </Link>

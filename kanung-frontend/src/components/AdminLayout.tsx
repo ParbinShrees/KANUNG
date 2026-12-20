@@ -24,12 +24,12 @@ export default function AdminLayout() {
   return (
     <div className="admin-theme min-h-screen bg-shop-bg text-shop-ink">
       <header className="border-b border-shop-line bg-white print:hidden">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <NavLink to="/admin" end className={`rounded text-base font-semibold ${focusRing}`}>
             KANUNG
           </NavLink>
           <div className="flex items-center gap-4">
-            <p className="text-sm text-shop-ink">
+            <p className="hidden text-sm text-shop-ink sm:block">
               {user.name} <span className="ml-1 text-shop-muted">{role}</span>
             </p>
             {(user.areas.includes("orders") || user.areas.includes("payments")) && <AlertBell />}
@@ -46,7 +46,7 @@ export default function AdminLayout() {
             </button>
           </div>
         </div>
-        <nav aria-label="Back office" className="mx-auto max-w-5xl px-6 pb-3">
+        <nav aria-label="Back office" className="mx-auto max-w-6xl px-6 pb-3">
           <ul className="flex flex-wrap gap-1">
             {MENU.filter((item) => user.areas.includes(item.area)).map((item) => (
               <li key={item.path}>

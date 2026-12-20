@@ -25,5 +25,5 @@
   --color-shop-primary: #1c1917;
   --color-shop-primary-hover: #44403c;
   --color-shop-accent: #1c1917;
-  --font-display: inherit;
+  --font-display: var(--font-sans);
 }

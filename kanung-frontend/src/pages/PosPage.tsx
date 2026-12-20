@@ -120,7 +120,7 @@ export default function PosPage() {
   if (sale) return <Receipt sale={sale} onNew={newSale} />;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <PageHeader title="Point of sale" />
       <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="items-heading">

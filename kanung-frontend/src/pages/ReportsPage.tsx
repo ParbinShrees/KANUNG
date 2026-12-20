@@ -38,7 +38,7 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <PageHeader title="Reports" description="Paid sales, profit, best sellers and stock, counted in Nepal time." />
       {error ? (
         <Notice tone="error" className="mt-4 max-w-md">

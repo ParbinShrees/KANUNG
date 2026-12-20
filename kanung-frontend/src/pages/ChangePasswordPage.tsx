@@ -82,7 +82,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <PageHeader title="Change password" />
       {user?.mustChangePassword && (
         <Notice tone="info" className="mt-4 max-w-md">

@@ -65,7 +65,7 @@ function ShopShell() {
           <Link to="/" className={`font-display text-2xl tracking-wide text-shop-ink ${link}`}>
             {theme?.logoUrl ? <img src={imageSrc(theme.logoUrl)} alt={storeName} className="h-10 w-auto" /> : storeName}
           </Link>
-          <nav aria-label="Shop" className="flex flex-wrap gap-x-5 text-sm">
+          <nav aria-label="Shop" className="flex flex-wrap gap-x-3 text-sm sm:gap-x-5">
             {NAV.map(([label, to]) => (
               <NavLink key={to} to={to} end className={link}>
                 {label}

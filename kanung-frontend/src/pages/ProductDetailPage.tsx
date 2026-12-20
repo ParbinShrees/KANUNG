@@ -212,7 +212,7 @@ export default function ProductDetailPage() {
                 <p aria-live="polite" className="text-sm">
                   {added && (
                     <>
-                      Added {added}.{""}
+                      Added {added}.{" "}
                       <Link to="/cart" className="text-shop-primary underline underline-offset-4">
                         View cart
                       </Link>

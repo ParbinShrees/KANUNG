@@ -15,7 +15,7 @@ export default function AdminPage() {
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       {notice && (
         <Notice tone="success" className="mb-6 max-w-md">
           {notice}
@@ -61,7 +61,7 @@ function SalesToday() {
   }, []);
 
   return (
-    <Card>
+    <Card labelledBy="today-heading">
       <h2 id="today-heading" className="text-base font-medium">
         Sales today
       </h2>
@@ -95,7 +95,7 @@ function PendingPayments() {
   }, []);
 
   return (
-    <Card>
+    <Card labelledBy="payments-heading">
       <h2 id="payments-heading" className="text-base font-medium">
         Bank transfers
       </h2>

@@ -70,7 +70,7 @@ export default function ProductsPage() {
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">Product</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Code</th>
+                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">Code</th>
                 <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">Category</th>
                 <th scope="col" className="py-3 pr-4 text-right font-medium">Price</th>
                 <th scope="col" className="py-3 pr-4 text-right font-medium">In stock</th>
@@ -93,7 +93,7 @@ export default function ProductsPage() {
                       </span>
                     </Link>
                   </th>
-                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted">{p.productCode}</td>
+                  <td className="hidden whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted sm:table-cell">{p.productCode}</td>
                   <td className="hidden py-2 pr-4 text-shop-muted sm:table-cell">{p.category}</td>
                   <td className="whitespace-nowrap py-2 pr-4 text-right tabular-nums">{formatRupees(p.basePrice)}</td>
                   <td className={`whitespace-nowrap py-2 pr-4 text-right tabular-nums ${p.stock === 0 ? "text-red-700" : ""}`}>

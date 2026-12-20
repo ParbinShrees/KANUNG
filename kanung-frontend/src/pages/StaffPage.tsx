@@ -65,7 +65,7 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <PageHeader title="Staff" description="Who can sign in to the back office, and what each person can do." />
 
       <section aria-labelledby="staff-list-heading" className="mt-8">
@@ -108,11 +108,11 @@ export default function StaffPage() {
                   return (
                     <Fragment key={member.id}>
                       <tr className="border-b border-shop-line align-middle">
-                        <th scope="row" className="py-3 pr-4 font-normal">
+                        <th scope="row" className="whitespace-nowrap py-3 pr-4 font-normal">
                           {member.name}
                           {isSelf && <span className="text-shop-muted"> (you)</span>}
                         </th>
-                        <td className="py-3 pr-4">{member.email}</td>
+                        <td className="whitespace-nowrap py-3 pr-4">{member.email}</td>
                         <td className="py-3 pr-4">
                           <label htmlFor={`role-${member.id}`} className="sr-only">
                             Role for {member.name}
@@ -310,11 +310,11 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
   }
 
   return (
-    <Card className="mt-10 max-w-md">
+    <Card labelledBy="add-staff-heading" className="mt-10 max-w-md">
       <h2 id="add-staff-heading" className="text-lg font-medium">
         Add staff
       </h2>
-      <form onSubmit={handleSubmit} noValidate aria-labelledby="add-staff-heading" className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         {field("name", "Name", "text", "off")}
         {field("email", "Email", "email", "off")}
         {field("password", "Password", "password", "new-password", "8 to 128 characters")}
