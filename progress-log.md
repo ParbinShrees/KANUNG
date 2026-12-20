@@ -232,6 +232,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Also fixed: the throwaway test server read the Gmail login from `.env` (Prisma loads it by itself) and really sent 2 reset emails to fake `example.com` addresses; it now blanks the login first. Password rule messages now read "Use at least 8 characters" instead of the default technical text.
   - Owner: nothing to set up; the Gmail login already sends the reset emails.
   - Checked: 264 tests pass (4 new), browser smoke test passes; lint, `tsc` and build clean. Clicked through on a throwaway copy (desktop and phone): guest checkout prompt, sign up from checkout, prefilled checkout, saved address, order in My account, sign out, forgot password, reset and sign in. `/unslop`: nothing else to change.
+- **Step 9 short plan written:** `.boss/ui-upgrade/plan.md`. One set of shared components (buttons, cards, page headers, form fields, notices, badges, empty states, tables) that works in both the shop (theme colours) and the back office (neutral colours), used on every screen, then a design check of each screen at desktop and phone width. Same pages and words.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
