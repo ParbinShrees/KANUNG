@@ -10,6 +10,16 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   RETURNED: "Returned",
 };
 
+export const ORDER_STATUS_TONE: Record<OrderStatus, "neutral" | "good" | "wait" | "bad"> = {
+  PENDING: "wait",
+  CONFIRMED: "neutral",
+  SHIPPED: "neutral",
+  DELIVERED: "good",
+  COMPLETED: "good",
+  CANCELLED: "bad",
+  RETURNED: "bad",
+};
+
 export const PAYMENT_LABEL: Record<string, string> = {
   COD: "Cash on delivery",
   BANK_TRANSFER: "Bank transfer",

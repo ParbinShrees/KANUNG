@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { imageSrc } from "../lib/products.ts";
-import { focusRing, inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Button, Card, EmptyState, Field, Input, Notice, PageHeader, Select, Table } from "../components/ui.tsx";
 
 export interface StockVariant {
   id: string;
@@ -79,20 +80,19 @@ export default function StockPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Stock</h1>
+      <PageHeader title="Stock" description="Record deliveries, returns and damage, and see every change." />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_1fr]">
         <section aria-labelledby="find-heading">
           <h2 id="find-heading" className="text-lg font-medium">
             Find an item
           </h2>
-          <label htmlFor="stock-search" className="mt-3 block text-sm font-medium text-shop-ink">
-            Product name, code or SKU
-          </label>
-          <input id="stock-search" type="search" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} />
+          <Field label="Product name, code or SKU" className="mt-3">
+            <Input id="stock-search" type="search" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} />
+          </Field>
           {results && results.length === 0 && <p className="mt-3 text-sm text-shop-muted">No items match.</p>}
           {results && results.length > 0 && (
-            <ul className="mt-3 divide-y divide-shop-line rounded-lg border border-shop-line bg-white">
+            <ul className="mt-3 divide-y divide-shop-line overflow-hidden rounded-xl border border-shop-line bg-white">
               {results.map((v) => (
                 <li key={v.id}>
                   <button
@@ -130,7 +130,9 @@ export default function StockPage() {
               }}
             />
           ) : (
-            <p className="mt-3 text-sm text-shop-muted">Search for an item and pick it from the list.</p>
+            <div className="mt-3">
+              <EmptyState title="No item picked">Search for an item and pick it from the list.</EmptyState>
+            </div>
           )}
         </section>
       </div>
@@ -144,10 +146,11 @@ export default function StockPage() {
             Loading…
           </p>
         ) : movements.length === 0 ? (
-          <p className="mt-3 text-sm text-shop-muted">No stock changes yet.</p>
+          <div className="mt-3">
+            <EmptyState title="No stock changes yet." />
+          </div>
         ) : (
-          <div className="relative mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Table className="mt-3">
               <thead className="border-b border-shop-line text-shop-muted">
                 <tr>
                   <th scope="col" className="py-2 pr-4 font-medium">When</th>
@@ -176,8 +179,7 @@ export default function StockPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </Table>
         )}
       </section>
     </main>
@@ -231,7 +233,8 @@ function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (c
   );
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-4 rounded-lg border border-shop-line bg-white p-5">
+    <Card className="mt-3">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <p className="font-medium">
           {variant.productName} · {variant.size} · {variant.color}
@@ -246,35 +249,27 @@ function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (c
         {tab("OUT", "Stock out")}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="reason" className="block text-sm font-medium text-shop-ink">
-            Reason
-          </label>
-          <select id="reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass}>
+        <Field label="Reason">
+          <Select id="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
             {REASONS[direction].map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="quantity" className="block text-sm font-medium text-shop-ink">
-            Quantity
-          </label>
-          <input id="quantity" type="number" min={1} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} className={`${inputClass} tabular-nums`} />
-        </div>
+          </Select>
+        </Field>
+        <Field label="Quantity">
+          <Input id="quantity" type="number" min={1} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="tabular-nums" />
+        </Field>
       </div>
-      <div>
-        <label htmlFor="note" className="block text-sm font-medium text-shop-ink">
-          Note <span className="font-normal text-shop-muted">(optional)</span>
-        </label>
-        <input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Supplier, bill number, what happened" className={inputClass} />
-      </div>
-      <div aria-live="polite">{message && <p className={noticeClass(message.error ? "error" : "success")}>{message.text}</p>}</div>
-      <button type="submit" disabled={saving} className={primaryButton}>
+      <Field label={<>Note <span className="font-normal text-shop-muted">(optional)</span></>}>
+        <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Supplier, bill number, what happened" />
+      </Field>
+      {message && <Notice tone={message.error ? "error" : "success"}>{message.text}</Notice>}
+      <Button type="submit" disabled={saving}>
         {saving ? "Saving…" : direction === "IN" ? "Add to stock" : "Take out of stock"}
-      </button>
+      </Button>
     </form>
+    </Card>
   );
 }

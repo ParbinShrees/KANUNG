@@ -3,7 +3,8 @@ import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime } from "../lib/orders.ts";
 import { imageSrc } from "../lib/products.ts";
-import { focusRing, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Button, EmptyState, Notice, PageHeader } from "../components/ui.tsx";
 
 interface Pending {
   id: string;
@@ -52,22 +53,25 @@ export default function PaymentsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Payments to verify</h1>
-      <p className="mt-1 text-shop-muted">Bank transfers sent by customers. Check each one against the bank statement before approving.</p>
-      <div aria-live="polite" className="mt-4 max-w-2xl">
-        {notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}
-      </div>
+      <PageHeader title="Payments to verify" description="Bank transfers sent by customers. Check each one against the bank statement before approving." />
+      {notice && (
+        <Notice tone={notice.tone} className="mt-4 max-w-2xl">
+          {notice.text}
+        </Notice>
+      )}
 
       {error ? (
-        <p role="alert" className="mt-6 text-red-700">
+        <Notice tone="error" className="mt-6">
           {error}
-        </p>
+        </Notice>
       ) : !items ? (
         <p role="status" className="mt-6 text-shop-muted">
           Loading payments…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-shop-muted">Nothing to verify right now.</p>
+        <div className="mt-6">
+          <EmptyState title="Nothing to verify right now." />
+        </div>
       ) : (
         <ul className="mt-6 space-y-4">
           {items.map((order) => {
@@ -95,12 +99,12 @@ export default function PaymentsPage() {
                     <dd>{proof ? formatDateTime(proof.uploadedAt) : "—"}</dd>
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <button type="button" disabled={busy === order.id} onClick={() => void decide(order, "approve")} className={primaryButton}>
+                    <Button type="button" disabled={busy === order.id} onClick={() => void decide(order, "approve")}>
                       Approve
-                    </button>
-                    <button type="button" disabled={busy === order.id} onClick={() => void decide(order, "reject")} className={secondaryButton}>
+                    </Button>
+                    <Button type="button" variant="danger" disabled={busy === order.id} onClick={() => void decide(order, "reject")}>
                       Reject
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </li>

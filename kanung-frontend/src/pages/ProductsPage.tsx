@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { formatRupees } from "../lib/money.ts";
-import { focusRing, inputClass, primaryButton } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Badge, ButtonLink, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
 
 interface ProductRow {
   id: string;
@@ -40,27 +41,12 @@ export default function ProductsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Products</h1>
-        <Link to="/admin/products/new" className={primaryButton}>
-          Add product
-        </Link>
-      </div>
+      <PageHeader title="Products" actions={<ButtonLink to="/admin/products/new">Add product</ButtonLink>} />
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
-        <div className="w-full max-w-sm">
-          <label htmlFor="product-search" className="block text-sm font-medium text-shop-ink">
-            Search
-          </label>
-          <input
-            id="product-search"
-            type="search"
-            placeholder="Name, product code or SKU"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={inputClass}
-          />
-        </div>
+        <Field label="Search" className="w-full max-w-sm">
+          <Input id="product-search" type="search" placeholder="Name, product code or SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </Field>
         <label className="flex items-center gap-2 pb-2 text-sm text-shop-muted">
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-4 accent-shop-ink" />
           Show archived
@@ -68,18 +54,19 @@ export default function ProductsPage() {
       </div>
 
       {error ? (
-        <p role="alert" className="mt-6 text-red-700">
+        <Notice tone="error" className="mt-6">
           {error}
-        </p>
+        </Notice>
       ) : !items ? (
         <p role="status" className="mt-6 text-shop-muted">
           Loading products…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-shop-muted">{search ? "No products match this search." : "No products yet. Add the first one."}</p>
+        <div className="mt-6">
+          <EmptyState title={search ? "No products match this search." : "No products yet. Add the first one."} />
+        </div>
       ) : (
-        <div className="relative mt-6 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">Product</th>
@@ -115,12 +102,13 @@ export default function ProductsPage() {
                       {p.variantCount} {p.variantCount === 1 ? "variant" : "variants"}
                     </span>
                   </td>
-                  <td className={`py-2 ${p.status === "ACTIVE" ? "" : "text-shop-muted"}`}>{STATUS_LABEL[p.status]}</td>
+                  <td className="py-2">
+                    <Badge tone={p.status === "ACTIVE" ? "good" : "neutral"}>{STATUS_LABEL[p.status]}</Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </Table>
       )}
     </main>
   );

@@ -2,7 +2,8 @@ import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import type { Role } from "../auth/menu.ts";
 import { ApiError, apiFetch } from "../lib/api.ts";
-import { inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { inputClass } from "../lib/ui.ts";
+import { Badge, Button, Card, EmptyState, Field, Input, Notice, PageHeader, Select, Table } from "../components/ui.tsx";
 
 interface Staff {
   id: string;
@@ -65,32 +66,31 @@ export default function StaffPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Staff</h1>
+      <PageHeader title="Staff" description="Who can sign in to the back office, and what each person can do." />
 
-      <section aria-labelledby="staff-list-heading" className="mt-6">
+      <section aria-labelledby="staff-list-heading" className="mt-8">
         <h2 id="staff-list-heading" className="text-lg font-medium">
           Team
         </h2>
-        <div aria-live="polite" className="mt-2">
-          {message && (
-            <p className={noticeClass(message.error ? "error" : "success")}>
-              {message.text}
-            </p>
-          )}
-        </div>
+        {message && (
+          <Notice tone={message.error ? "error" : "success"} className="mt-3">
+            {message.text}
+          </Notice>
+        )}
         {loadError ? (
-          <p role="alert" className="mt-2 text-red-700">
+          <Notice tone="error" className="mt-3">
             {loadError}
-          </p>
+          </Notice>
         ) : !items ? (
-          <p role="status" className="mt-2 text-shop-muted">
+          <p role="status" className="mt-3 text-shop-muted">
             Loading staff…
           </p>
         ) : items.length === 0 ? (
-          <p className="mt-2 text-shop-muted">No staff yet. Add the first person below.</p>
+          <div className="mt-3">
+            <EmptyState title="No staff yet. Add the first person below." />
+          </div>
         ) : (
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <Table className="mt-3">
               <thead className="border-b border-shop-line text-shop-muted">
                 <tr>
                   <th scope="col" className="py-3 pr-4 font-medium">Name</th>
@@ -122,7 +122,7 @@ export default function StaffPage() {
                             value={member.role}
                             disabled={saving}
                             onChange={(e) => void update(member, { role: e.target.value as Role })}
-                            className="rounded-lg border border-shop-line bg-white px-2 py-1 transition-colors focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink disabled:opacity-50"
+                            className="rounded-lg border border-shop-line bg-white px-2 py-1 transition-colors focus:border-shop-primary focus:outline-none focus:ring-1 focus:ring-shop-primary disabled:opacity-50"
                           >
                             {ROLES.map((r) => (
                               <option key={r} value={r}>
@@ -131,8 +131,8 @@ export default function StaffPage() {
                             ))}
                           </select>
                         </td>
-                        <td className={`py-3 pr-4 ${member.active ? "" : "text-shop-muted"}`}>
-                          {member.active ? "Active" : "Deactivated"}
+                        <td className="py-3 pr-4">
+                          <Badge tone={member.active ? "good" : "neutral"}>{member.active ? "Active" : "Deactivated"}</Badge>
                           {member.mustChangePassword && (
                             <span className="block text-xs text-shop-muted">Must change password</span>
                           )}
@@ -144,28 +144,30 @@ export default function StaffPage() {
                         </td>
                         <td className="space-x-2 whitespace-nowrap py-3 text-right">
                           {!isSelf && (
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               disabled={saving || resetId === member.id}
                               onClick={() => {
                                 setMessage(null);
                                 setResetId(member.id);
                               }}
                               aria-label={`Set new password for ${member.name}`}
-                              className={secondaryButton}
                             >
                               Set new password
-                            </button>
+                            </Button>
                           )}
-                          <button
+                          <Button
                             type="button"
+                            variant={member.active ? "danger" : "secondary"}
+                            size="sm"
                             disabled={saving}
                             onClick={() => toggleActive(member)}
                             aria-label={`${member.active ? "Deactivate" : "Activate"} ${member.name}`}
-                            className={secondaryButton}
                           >
                             {member.active ? "Deactivate" : "Activate"}
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                       {resetId === member.id && (
@@ -187,8 +189,7 @@ export default function StaffPage() {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+          </Table>
         )}
       </section>
 
@@ -244,12 +245,12 @@ function ResetPasswordForm({ member, onDone }: { member: Staff; onDone: (updated
           />
         </div>
         <div className="mt-1 flex gap-2">
-          <button type="submit" disabled={submitting} className={primaryButton}>
+          <Button type="submit" disabled={submitting}>
             {submitting ? "Saving…" : "Save"}
-          </button>
-          <button type="button" disabled={submitting} onClick={() => onDone(null)} className={secondaryButton}>
+          </Button>
+          <Button type="button" variant="secondary" disabled={submitting} onClick={() => onDone(null)}>
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
       {error ? (
@@ -301,85 +302,36 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
   }
 
   function field(name: Exclude<Fields, "role">, label: string, type: string, autoComplete: string, hint?: string) {
-    const error = fieldErrors[name];
-    const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined;
     return (
-      <div>
-        <label htmlFor={`new-${name}`} className="block text-sm font-medium text-shop-ink">
-          {label}
-        </label>
-        <input
-          id={`new-${name}`}
-          type={type}
-          autoComplete={autoComplete}
-          value={form[name]}
-          onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={inputClass}
-        />
-        {hint && (
-          <p id={`${name}-hint`} className="mt-1 text-xs text-shop-muted">
-            {hint}
-          </p>
-        )}
-        {error && (
-          <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-      </div>
+      <Field label={label} hint={hint} error={fieldErrors[name]}>
+        <Input id={`new-${name}`} type={type} autoComplete={autoComplete} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
+      </Field>
     );
   }
 
   return (
-    <section aria-labelledby="add-staff-heading" className="mt-10 max-w-md">
+    <Card className="mt-10 max-w-md">
       <h2 id="add-staff-heading" className="text-lg font-medium">
         Add staff
       </h2>
-      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit} noValidate aria-labelledby="add-staff-heading" className="mt-4 space-y-4">
         {field("name", "Name", "text", "off")}
         {field("email", "Email", "email", "off")}
         {field("password", "Password", "password", "new-password", "8 to 128 characters")}
-        <div>
-          <label htmlFor="new-role" className="block text-sm font-medium text-shop-ink">
-            Role
-          </label>
-          <select
-            id="new-role"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
-            aria-invalid={fieldErrors.role ? true : undefined}
-            aria-describedby={fieldErrors.role ? "role-error" : undefined}
-            className={inputClass}
-          >
+        <Field label="Role" error={fieldErrors.role}>
+          <Select id="new-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {roleLabel(r)}
               </option>
             ))}
-          </select>
-          {fieldErrors.role && (
-            <p id="role-error" className="mt-1 text-sm text-red-700">
-              {fieldErrors.role}
-            </p>
-          )}
-        </div>
-        <div aria-live="polite">
-          {status && (
-            <p className={noticeClass(status.error ? "error" : "success")}>
-              {status.text}
-            </p>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={submitting}
-          className={primaryButton}
-        >
+          </Select>
+        </Field>
+        {status && <Notice tone={status.error ? "error" : "success"}>{status.text}</Notice>}
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Adding…" : "Add staff"}
-        </button>
+        </Button>
       </form>
-    </section>
+    </Card>
   );
 }

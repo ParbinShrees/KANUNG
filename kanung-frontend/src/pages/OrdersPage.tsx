@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_LABEL, type OrderStatus } from "../lib/orders.ts";
-import { focusRing, inputClass } from "../lib/ui.ts";
+import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Badge, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
 
 interface OrderRow {
   id: string;
@@ -48,7 +49,7 @@ export default function OrdersPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Orders</h1>
+      <PageHeader title="Orders" />
 
       <nav aria-label="Order status" className="mt-6 flex flex-wrap gap-1 border-b border-shop-line">
         {TABS.map(([value, label]) => (
@@ -64,26 +65,24 @@ export default function OrdersPage() {
         ))}
       </nav>
 
-      <div className="mt-4 w-full max-w-sm">
-        <label htmlFor="order-search" className="block text-sm font-medium text-shop-ink">
-          Search
-        </label>
-        <input id="order-search" type="search" placeholder="Order number, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} />
-      </div>
+      <Field label="Search" className="mt-4 w-full max-w-sm">
+        <Input id="order-search" type="search" placeholder="Order number, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </Field>
 
       {error ? (
-        <p role="alert" className="mt-6 text-red-700">
+        <Notice tone="error" className="mt-6">
           {error}
-        </p>
+        </Notice>
       ) : !items ? (
         <p role="status" className="mt-6 text-shop-muted">
           Loading orders…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-shop-muted">{search ? "No orders match this search." : "No orders here."}</p>
+        <div className="mt-6">
+          <EmptyState title={search ? "No orders match this search." : "No orders here."} />
+        </div>
       ) : (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">Order</th>
@@ -111,12 +110,13 @@ export default function OrdersPage() {
                   <td className="hidden whitespace-nowrap py-3 pr-4 text-shop-muted md:table-cell">{formatDateTime(o.createdAt)}</td>
                   <td className="hidden py-3 pr-4 text-shop-muted sm:table-cell">{PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod}</td>
                   <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{formatRupees(o.total)}</td>
-                  <td className="whitespace-nowrap py-3">{ORDER_STATUS_LABEL[o.orderStatus]}</td>
+                  <td className="py-3">
+                    <Badge tone={ORDER_STATUS_TONE[o.orderStatus]}>{ORDER_STATUS_LABEL[o.orderStatus]}</Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </Table>
       )}
     </main>
   );
