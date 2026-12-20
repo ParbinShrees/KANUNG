@@ -30,7 +30,7 @@ export default function AdminLayout() {
           <NavLink to="/admin" end className={`rounded text-base font-semibold ${focusRing}`}>
             KANUNG
           </NavLink>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="hidden text-sm text-shop-ink sm:block">
               {user.name} <span className="ml-1 text-shop-muted">{t(role)}</span>
             </p>

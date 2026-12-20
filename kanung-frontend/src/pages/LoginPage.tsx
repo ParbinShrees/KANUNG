@@ -133,7 +133,7 @@ export default function LoginPage() {
         {/* role="timer" is not announced every second; the error above is announced once. */}
         {waitSeconds > 0 && (
           <p role="timer" className="text-sm tabular-nums text-shop-muted">
-            You can try again in {waitSeconds} {waitSeconds === 1 ? "second" : "seconds"}
+            {waitSeconds === 1 ? t("You can try again in 1 second") : t("You can try again in {n} seconds", { n: waitSeconds })}
           </p>
         )}
         <Button

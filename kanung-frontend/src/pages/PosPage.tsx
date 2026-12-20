@@ -170,7 +170,7 @@ export default function PosPage() {
           )}
 
           <h2 className="mt-8 text-lg font-medium">
-            Items <span className="text-shop-muted">{count > 0 && `(${count})`}</span>
+            {t("Items")} <span className="text-shop-muted">{count > 0 && `(${count})`}</span>
           </h2>
           {lines.length === 0 ? (
             <p className="mt-2 text-shop-muted">{t("Scan an item or search to add it.")}</p>

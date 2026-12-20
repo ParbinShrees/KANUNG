@@ -515,4 +515,6 @@ export const ne: Record<string, string> = {
   "Please sign in again.": "कृपया फेरि साइन इन गर्नुहोस्।",
   "Your password was changed.": "तपाईंको पासवर्ड बदलियो।",
   "Could not load.": "लोड गर्न सकिएन।",
+  "You can try again in 1 second": "१ सेकेन्डपछि फेरि प्रयास गर्न सक्नुहुन्छ",
+  "You can try again in {n} seconds": "{n} सेकेन्डपछि फेरि प्रयास गर्न सक्नुहुन्छ",
 };

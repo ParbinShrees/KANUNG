@@ -172,7 +172,7 @@ function LowStock() {
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">{t("Item")}</th>
-                <th scope="col" className="py-2 pr-4 font-medium">{t("SKU")}</th>
+                <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">{t("SKU")}</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">{t("Available")}</th>
                 <th scope="col" className="py-2 font-medium"><span className="sr-only">{t("Action")}</span></th>
               </tr>
@@ -183,7 +183,7 @@ function LowStock() {
                   <td className="py-2 pr-4">
                     {v.productName} · {v.size} · {v.color}
                   </td>
-                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted">{v.sku}</td>
+                  <td className="hidden whitespace-nowrap py-2 pr-4 sm:table-cell font-mono text-xs text-shop-muted">{v.sku}</td>
                   <td className={`py-2 pr-4 text-right tabular-nums ${v.availableQuantity <= 0 ? "text-red-700" : ""}`}>
                     {v.availableQuantity <= 0 ? t("Out of stock") : v.availableQuantity}
                   </td>
