@@ -4,8 +4,9 @@ import { addToCart, useCart } from "../lib/cart.ts";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { formatRupees } from "../lib/money.ts";
 import { imageSrc } from "../lib/products.ts";
-import { shopButton, useShopData } from "../lib/shop.ts";
+import { useShopData } from "../lib/shop.ts";
 import { isLight, tone } from "../lib/swatch.ts";
+import { buttonClass } from "../lib/ui.ts";
 
 interface Variant {
   id: string;
@@ -204,14 +205,14 @@ export default function ProductDetailPage() {
                     });
                     setAdded(`${selected.size} · ${selected.color}`);
                   }}
-                  className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover disabled:cursor-not-allowed disabled:opacity-50`}
+                  className={buttonClass("primary", "lg")}
                 >
                   {selected && inCart > 0 && !canAdd ? "All in your cart" : "Add to cart"}
                 </button>
                 <p aria-live="polite" className="text-sm">
                   {added && (
                     <>
-                      Added {added}.{" "}
+                      Added {added}.{""}
                       <Link to="/cart" className="text-shop-primary underline underline-offset-4">
                         View cart
                       </Link>

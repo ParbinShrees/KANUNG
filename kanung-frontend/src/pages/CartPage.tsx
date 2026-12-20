@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { cartTotal, setCartQuantity, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
-import { shopButton } from "../lib/shop.ts";
+import { buttonClass } from "../lib/ui.ts";
+import { PageHeader } from "../components/ui.tsx";
 
 const stepper =
   "size-9 rounded-lg ring-1 ring-shop-line transition-colors hover:bg-shop-panel disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary";
@@ -15,7 +16,7 @@ export default function CartPage() {
       <main className="mx-auto max-w-6xl px-6 py-16">
         <h1 className="font-display text-3xl">Your cart is empty</h1>
         <p className="mt-3 text-shop-muted">Pick a size on any product and add it here.</p>
-        <Link to="/products" className={`${shopButton} mt-8 bg-shop-primary text-white hover:bg-shop-primary-hover`}>
+        <Link to="/products" className={`${buttonClass("primary", "lg")} mt-8`}>
           Shop all
         </Link>
       </main>
@@ -24,7 +25,7 @@ export default function CartPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <h1 className="font-display text-3xl">Your cart</h1>
+      <PageHeader title="Your cart" />
       <div className="mt-8 grid gap-10 lg:grid-cols-[2fr_1fr]">
         <ul className="divide-y divide-shop-line border-y border-shop-line">
           {lines.map((l) => (
@@ -72,7 +73,7 @@ export default function CartPage() {
             <span className="text-2xl tabular-nums">{formatRupees(cartTotal(lines))}</span>
           </p>
           <p className="mt-2 text-sm text-shop-muted">Pay cash on delivery or by bank transfer.</p>
-          <Link to="/checkout" className={`${shopButton} mt-6 w-full bg-shop-primary text-white hover:bg-shop-primary-hover`}>
+          <Link to="/checkout" className={`${buttonClass("primary", "lg")} mt-6 w-full`}>
             Checkout
           </Link>
         </aside>

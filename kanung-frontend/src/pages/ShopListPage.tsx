@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
-import { shopInput, useShopData, type ShopCategory } from "../lib/shop.ts";
+import { useShopData, type ShopCategory } from "../lib/shop.ts";
+import { inputClass } from "../lib/ui.ts";
+import { PageHeader } from "../components/ui.tsx";
 
 const chip = (active: boolean) =>
   `rounded-lg px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${
@@ -39,7 +41,7 @@ export default function ShopListPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <h1 className="font-display text-3xl">{title}</h1>
+      <PageHeader title={title} />
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <nav aria-label="Categories" className="flex flex-wrap gap-2">
@@ -62,7 +64,7 @@ export default function ShopListPage() {
             placeholder="Search"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            className={shopInput}
+            className={inputClass}
           />
         </div>
       </div>

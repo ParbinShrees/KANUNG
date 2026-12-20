@@ -4,7 +4,8 @@ import { useCustomer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { cartTotal, clearCart, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
-import { shopButton, shopInput } from "../lib/shop.ts";
+import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
+import { PageHeader } from "../components/ui.tsx";
 
 const FIELDS = [
   ["customerName", "Full name", "name", "text"],
@@ -68,15 +69,15 @@ export default function CheckoutPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <h1 className="font-display text-3xl">Checkout</h1>
+      <PageHeader title="Checkout" />
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
         <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-4">
           {customer === null && (
-            <p className="rounded-lg bg-white px-4 py-3 text-sm text-shop-muted ring-1 ring-shop-line">
-              Have an account?{" "}
+            <p className="rounded-lg border border-shop-line bg-white px-4 py-3 text-sm text-shop-muted">
+              Have an account?{""}
               <Link to="/account/sign-in" state={{ from: "/checkout" }} className="underline underline-offset-2 hover:text-shop-ink">
                 Sign in
-              </Link>{" "}
+              </Link>{""}
               to fill this in and keep the order in your account. Or just continue as a guest.
             </p>
           )}
@@ -93,7 +94,7 @@ export default function CheckoutPage() {
                 onChange={(e) => setForm({ ...form, [name]: e.target.value })}
                 aria-invalid={errors[name] ? true : undefined}
                 aria-describedby={errors[name] ? `${name}-error` : undefined}
-                className={`${shopInput} mt-1`}
+                className={inputClass}
               />
               {errors[name] && (
                 <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
@@ -119,8 +120,8 @@ export default function CheckoutPage() {
               </label>
             ))}
           </fieldset>
-          <div aria-live="assertive">{message && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{message}</p>}</div>
-          <button type="submit" disabled={saving} className={`${shopButton} w-full bg-shop-primary text-white hover:bg-shop-primary-hover disabled:opacity-60 sm:w-auto`}>
+          <div aria-live="assertive">{message && <p className={noticeClass("error")}>{message}</p>}</div>
+          <button type="submit" disabled={saving} className={`${buttonClass("primary", "lg")} w-full sm:w-auto`}>
             {saving ? "Placing order…" : "Place order"}
           </button>
         </form>

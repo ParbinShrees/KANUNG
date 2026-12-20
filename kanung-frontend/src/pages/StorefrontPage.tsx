@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import ProductCard, { type ShopProduct } from "../components/ProductCard.tsx";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { imageSrc } from "../lib/products.ts";
-import { shopButton, useShopData } from "../lib/shop.ts";
+import { useShopData } from "../lib/shop.ts";
 import { DEFAULT_LAYOUT, useShopTheme, type LayoutSection } from "../lib/theme.ts";
+import { buttonClass } from "../lib/ui.ts";
 
 const CATEGORIES = [
   ["Women", "women"],
@@ -81,10 +82,10 @@ export default function StorefrontPage() {
                 <h1 className="font-display text-4xl leading-tight text-shop-ink sm:text-5xl">{section.title}</h1>
                 <p className="mt-4 max-w-md text-lg text-shop-muted">{section.subtitle}</p>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Link to="/products" className={`${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover`}>
+                  <Link to="/products" className={buttonClass("primary", "lg")}>
                     Shop all
                   </Link>
-                  <Link to="/products?category=women" className={`${shopButton} text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`}>
+                  <Link to="/products?category=women" className={buttonClass("secondary", "lg")}>
                     Women
                   </Link>
                 </div>

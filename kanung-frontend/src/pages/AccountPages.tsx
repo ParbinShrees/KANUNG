@@ -4,12 +4,12 @@ import { useCustomer, type Customer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
-import { shopButton, shopInput } from "../lib/shop.ts";
+import { buttonClass, inputClass } from "../lib/ui.ts";
+import { Button, PageHeader } from "../components/ui.tsx";
 
 // Shop customer pages: sign in, sign up, my account, forgot and reset password.
 
-const primary = `${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover disabled:opacity-60`;
-const quiet = `${shopButton} text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`;
+const primary = `${buttonClass("primary", "lg")}`;
 const textLink = "underline underline-offset-2 hover:text-shop-ink";
 
 type Errors = Record<string, string>;
@@ -37,7 +37,7 @@ function Field({ name, label, error, hint, ...input }: { name: string; label: st
         {...input}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${name}-error` : undefined}
-        className={`${shopInput} mt-1`}
+        className={inputClass}
       />
       {error && (
         <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
@@ -57,8 +57,7 @@ const Message = ({ text, tone = "error" }: { text: string | null; tone?: "error"
 function Narrow({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-md px-6 py-12">
-      <h1 className="font-display text-3xl">{title}</h1>
-      {intro && <p className="mt-2 text-shop-muted">{intro}</p>}
+      <PageHeader title={title} description={intro} />
       <div className="mt-8">{children}</div>
     </main>
   );
@@ -109,7 +108,7 @@ export function CustomerSignInPage() {
           </Link>
         </p>
         <p>
-          New here?{" "}
+          New here?{""}
           <Link to="/account/sign-up" state={location.state} className={textLink}>
             Create an account
           </Link>
@@ -159,7 +158,7 @@ export function CustomerSignUpPage() {
         </button>
       </form>
       <p className="mt-6 text-sm text-shop-muted">
-        Already have an account?{" "}
+        Already have an account?{""}
         <Link to="/account/sign-in" state={location.state} className={textLink}>
           Sign in
         </Link>
@@ -196,24 +195,22 @@ export function AccountPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl">My account</h1>
-          <p className="mt-1 text-shop-muted">
-            {customer.name} · {customer.email}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={async () => {
-            await signOut();
-            navigate("/", { replace: true });
-          }}
-          className={quiet}
-        >
-          Sign out
-        </button>
-      </div>
+      <PageHeader
+        title="My account"
+        description={`${customer.name} · ${customer.email}`}
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={async () => {
+              await signOut();
+              navigate("/", { replace: true });
+            }}
+          >
+            Sign out
+          </Button>
+        }
+      />
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="orders-heading">
@@ -227,14 +224,14 @@ export function AccountPage() {
               Loading…
             </p>
           ) : orders.length === 0 ? (
-            <div className="mt-4 rounded-xl bg-white px-6 py-8 ring-1 ring-shop-line">
+            <div className="mt-4 rounded-xl border border-shop-line bg-white px-6 py-8">
               <p>No orders yet. Orders you place while signed in show here.</p>
               <Link to="/products" className={`${primary} mt-4`}>
                 Start shopping
               </Link>
             </div>
           ) : (
-            <ul className="mt-4 divide-y divide-shop-line rounded-xl bg-white ring-1 ring-shop-line">
+            <ul className="mt-4 divide-y divide-shop-line rounded-xl border border-shop-line bg-white">
               {orders.map((o) => (
                 <li key={o.orderNumber}>
                   <Link
@@ -295,7 +292,7 @@ function AddressForm({ customer }: { customer: Customer }) {
       <h2 id="address-heading" className="font-display text-xl">
         Delivery address
       </h2>
-      <form onSubmit={submit} noValidate className="mt-4 space-y-4 rounded-xl bg-white p-6 ring-1 ring-shop-line">
+      <form onSubmit={submit} noValidate className="mt-4 space-y-4 rounded-xl border border-shop-line bg-white p-6">
         <Field name="name" label="Full name" autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
         <Field name="phone" label="Phone" type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
         <Field name="address" label="Delivery address" autoComplete="street-address" value={form.address} onChange={set("address")} error={errors.address} />

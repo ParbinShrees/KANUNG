@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime } from "../lib/orders.ts";
-import { shopButton, shopInput } from "../lib/shop.ts";
+import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 
 interface CustomerOrder {
   orderNumber: string;
@@ -28,8 +28,8 @@ function statusText(o: CustomerOrder): string {
   return "Placed, we will call you to confirm";
 }
 
-const primary = `${shopButton} bg-shop-primary text-white hover:bg-shop-primary-hover disabled:opacity-60`;
-const errorBox = "rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800";
+const primary = `${buttonClass("primary", "lg")}`;
+const errorBox = noticeClass("error");
 
 export default function OrderPage() {
   const { orderNumber = "" } = useParams();
@@ -73,7 +73,7 @@ export default function OrderPage() {
               <label htmlFor="order-phone" className="block text-sm font-medium">
                 Phone used at checkout
               </label>
-              <input id="order-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={`${shopInput} mt-1`} />
+              <input id="order-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
             </div>
             <button type="submit" className={primary}>
               Show order
@@ -103,7 +103,7 @@ export default function OrderPage() {
           </>
         )}
 
-        <Link to="/products" className={`${shopButton} mt-10 text-shop-ink ring-1 ring-shop-line hover:bg-shop-panel`}>
+        <Link to="/products" className={`${buttonClass("secondary", "lg")} mt-10`}>
           Keep shopping
         </Link>
       </div>
@@ -139,7 +139,7 @@ function BankTransfer({ order, phone, onSent }: { order: CustomerOrder; phone: s
         Pay by bank transfer
       </h2>
       {bank.bankAccountNumber ? (
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl bg-white p-5 ring-1 ring-shop-line">
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-shop-line bg-white p-5">
           <dt className="text-shop-muted">Bank</dt>
           <dd>{bank.bankName}</dd>
           <dt className="text-shop-muted">Account name</dt>
@@ -176,7 +176,7 @@ function BankTransfer({ order, phone, onSent }: { order: CustomerOrder; phone: s
           <label htmlFor="proof-reference" className="block text-sm font-medium">
             Transaction reference
           </label>
-          <input id="proof-reference" value={reference} onChange={(e) => setReference(e.target.value)} className={`${shopInput} mt-1`} />
+          <input id="proof-reference" value={reference} onChange={(e) => setReference(e.target.value)} className={inputClass} />
         </div>
         <div aria-live="assertive">{error && <p className={errorBox}>{error}</p>}</div>
         <button type="submit" disabled={sending} className={primary}>
