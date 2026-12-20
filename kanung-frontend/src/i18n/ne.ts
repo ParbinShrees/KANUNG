@@ -508,4 +508,11 @@ export const ne: Record<string, string> = {
   "Clean sans": "सफा सान्स",
   "Friendly sans (Trebuchet)": "मिलनसार सान्स (Trebuchet)",
   "Narrow sans (Arial Narrow)": "साँघुरो सान्स (Arial Narrow)",
+
+  // Notices and screen-reader labels
+  "Shop": "पसल",
+  "Breadcrumb": "पेजको बाटो",
+  "Please sign in again.": "कृपया फेरि साइन इन गर्नुहोस्।",
+  "Your password was changed.": "तपाईंको पासवर्ड बदलियो।",
+  "Could not load.": "लोड गर्न सकिएन।",
 };

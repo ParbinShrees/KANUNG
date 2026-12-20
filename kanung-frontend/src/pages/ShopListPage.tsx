@@ -82,7 +82,7 @@ export default function ShopListPage() {
 
       {error ? (
         <p role="alert" className="mt-8 text-shop-accent">
-          {error}
+          {t(error)}
         </p>
       ) : !data ? (
         <p role="status" className="mt-8 text-shop-muted">

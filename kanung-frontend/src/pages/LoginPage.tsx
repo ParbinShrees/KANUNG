@@ -83,7 +83,7 @@ export default function LoginPage() {
       <h1 className="mt-2 text-2xl font-semibold">{t("Staff sign in")}</h1>
       {notice && !error && (
         <Notice tone="info" className="mt-4">
-          {notice}
+          {t(notice)}
         </Notice>
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">

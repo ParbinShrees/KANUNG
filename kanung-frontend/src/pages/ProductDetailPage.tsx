@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
   if (error) {
     return (
       <main className="mx-auto max-w-6xl px-6 py-16">
-        <h1 className="font-display text-3xl">{error}</h1>
+        <h1 className="font-display text-3xl">{t(error)}</h1>
         <Link to="/products" className="mt-4 inline-block text-shop-muted underline underline-offset-4 hover:text-shop-ink">
           {t("See all clothing")}
         </Link>
@@ -89,7 +89,7 @@ export default function ProductDetailPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <nav aria-label="Breadcrumb" className="text-sm text-shop-muted">
+      <nav aria-label={t("Breadcrumb")} className="text-sm text-shop-muted">
         <Link to="/products" className="hover:text-shop-ink hover:underline">
           {t("All clothing")}
         </Link>

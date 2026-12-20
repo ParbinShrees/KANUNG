@@ -54,7 +54,7 @@ export default function StorefrontPage() {
         </div>
         {error ? (
           <p role="alert" className="mt-6 text-shop-accent">
-            {error}
+            {t(error)}
           </p>
         ) : !data ? (
           <p role="status" className="mt-6 text-shop-muted">

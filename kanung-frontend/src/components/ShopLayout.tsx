@@ -69,7 +69,7 @@ function ShopShell() {
             {theme?.logoUrl ? <img src={imageSrc(theme.logoUrl)} alt={storeName} className="h-10 w-auto" /> : storeName}
           </Link>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <nav aria-label="Shop" className="flex flex-wrap gap-x-3 text-sm sm:gap-x-5">
+            <nav aria-label={t("Shop")} className="flex flex-wrap gap-x-3 text-sm sm:gap-x-5">
               {NAV.map(([label, to]) => (
                 <NavLink key={to} to={to} end className={link}>
                   {t(label)}

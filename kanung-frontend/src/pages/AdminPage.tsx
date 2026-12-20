@@ -20,7 +20,7 @@ export default function AdminPage() {
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       {notice && (
         <Notice tone="success" className="mb-6 max-w-md">
-          {notice}
+          {t(notice)}
         </Notice>
       )}
       <PageHeader title={t("Back office")} description={<LiveTheme />} />
