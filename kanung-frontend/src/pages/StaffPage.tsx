@@ -64,7 +64,7 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Staff</h1>
 
       <section aria-labelledby="staff-list-heading" className="mt-6">
@@ -83,15 +83,15 @@ export default function StaffPage() {
             {loadError}
           </p>
         ) : !items ? (
-          <p role="status" className="mt-2 text-stone-600">
+          <p role="status" className="mt-2 text-shop-muted">
             Loading staff…
           </p>
         ) : items.length === 0 ? (
-          <p className="mt-2 text-stone-600">No staff yet. Add the first person below.</p>
+          <p className="mt-2 text-shop-muted">No staff yet. Add the first person below.</p>
         ) : (
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-stone-300 text-stone-600">
+              <thead className="border-b border-shop-line text-shop-muted">
                 <tr>
                   <th scope="col" className="py-3 pr-4 font-medium">Name</th>
                   <th scope="col" className="py-3 pr-4 font-medium">Email</th>
@@ -107,10 +107,10 @@ export default function StaffPage() {
                   const isSelf = member.id === user?.id;
                   return (
                     <Fragment key={member.id}>
-                      <tr className="border-b border-stone-200 align-middle">
+                      <tr className="border-b border-shop-line align-middle">
                         <th scope="row" className="py-3 pr-4 font-normal">
                           {member.name}
-                          {isSelf && <span className="text-stone-500"> (you)</span>}
+                          {isSelf && <span className="text-shop-muted"> (you)</span>}
                         </th>
                         <td className="py-3 pr-4">{member.email}</td>
                         <td className="py-3 pr-4">
@@ -122,7 +122,7 @@ export default function StaffPage() {
                             value={member.role}
                             disabled={saving}
                             onChange={(e) => void update(member, { role: e.target.value as Role })}
-                            className="rounded-lg border border-stone-300 bg-white px-2 py-1 transition-colors focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900 disabled:opacity-50"
+                            className="rounded-lg border border-shop-line bg-white px-2 py-1 transition-colors focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink disabled:opacity-50"
                           >
                             {ROLES.map((r) => (
                               <option key={r} value={r}>
@@ -131,13 +131,13 @@ export default function StaffPage() {
                             ))}
                           </select>
                         </td>
-                        <td className={`py-3 pr-4 ${member.active ? "" : "text-stone-500"}`}>
+                        <td className={`py-3 pr-4 ${member.active ? "" : "text-shop-muted"}`}>
                           {member.active ? "Active" : "Deactivated"}
                           {member.mustChangePassword && (
-                            <span className="block text-xs text-stone-500">Must change password</span>
+                            <span className="block text-xs text-shop-muted">Must change password</span>
                           )}
                         </td>
-                        <td className="py-3 pr-4 tabular-nums text-stone-600">
+                        <td className="py-3 pr-4 tabular-nums text-shop-muted">
                           <time dateTime={member.createdAt}>
                             {new Date(member.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                           </time>
@@ -169,7 +169,7 @@ export default function StaffPage() {
                         </td>
                       </tr>
                       {resetId === member.id && (
-                        <tr className="border-b border-stone-200">
+                        <tr className="border-b border-shop-line">
                           <td colSpan={6} className="py-3">
                             <ResetPasswordForm
                               member={member}
@@ -225,7 +225,7 @@ function ResetPasswordForm({ member, onDone }: { member: Staff; onDone: (updated
 
   return (
     <form onSubmit={handleSubmit} noValidate className="max-w-md">
-      <label htmlFor={id} className="block text-sm font-medium text-stone-800">
+      <label htmlFor={id} className="block text-sm font-medium text-shop-ink">
         New password for {member.name}
       </label>
       {/* Stretch so the buttons match the input's height; mt-1 offsets the input's own top margin. */}
@@ -257,7 +257,7 @@ function ResetPasswordForm({ member, onDone }: { member: Staff; onDone: (updated
           {error}
         </p>
       ) : (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-stone-500">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-shop-muted">
           8 to 128 characters. They must change it at next sign in.
         </p>
       )}
@@ -305,7 +305,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
     const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined;
     return (
       <div>
-        <label htmlFor={`new-${name}`} className="block text-sm font-medium text-stone-800">
+        <label htmlFor={`new-${name}`} className="block text-sm font-medium text-shop-ink">
           {label}
         </label>
         <input
@@ -319,7 +319,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
           className={inputClass}
         />
         {hint && (
-          <p id={`${name}-hint`} className="mt-1 text-xs text-stone-500">
+          <p id={`${name}-hint`} className="mt-1 text-xs text-shop-muted">
             {hint}
           </p>
         )}
@@ -342,7 +342,7 @@ function AddStaffForm({ onCreated }: { onCreated: (member: Staff) => void }) {
         {field("email", "Email", "email", "off")}
         {field("password", "Password", "password", "new-password", "8 to 128 characters")}
         <div>
-          <label htmlFor="new-role" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="new-role" className="block text-sm font-medium text-shop-ink">
             Role
           </label>
           <select

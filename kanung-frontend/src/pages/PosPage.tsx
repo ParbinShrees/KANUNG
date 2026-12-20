@@ -119,7 +119,7 @@ export default function PosPage() {
   if (sale) return <Receipt sale={sale} onNew={newSale} />;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Point of sale</h1>
       <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="items-heading">
@@ -127,7 +127,7 @@ export default function PosPage() {
             Add items
           </h2>
           <form onSubmit={handleScan}>
-            <label htmlFor="pos-search" className="block text-sm font-medium text-stone-800">
+            <label htmlFor="pos-search" className="block text-sm font-medium text-shop-ink">
               Scan or search
             </label>
             <input
@@ -143,22 +143,22 @@ export default function PosPage() {
             />
           </form>
           {results.length > 0 && (
-            <ul className="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+            <ul className="mt-2 divide-y divide-shop-line rounded-lg border border-shop-line bg-white">
               {results.map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
                     disabled={item.availableQuantity <= 0}
                     onClick={() => add(item)}
-                    className={`flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+                    className={`flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-shop-bg disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
                   >
                     <span className="min-w-0 flex-1">
                       {item.productName} · {item.size} · {item.color}
-                      <span className="block font-mono text-xs text-stone-500">{item.sku}</span>
+                      <span className="block font-mono text-xs text-shop-muted">{item.sku}</span>
                     </span>
                     <span className="text-right tabular-nums">
                       {formatRupees(item.price)}
-                      <span className="block text-xs text-stone-500">{item.availableQuantity <= 0 ? "Out of stock" : `${item.availableQuantity} left`}</span>
+                      <span className="block text-xs text-shop-muted">{item.availableQuantity <= 0 ? "Out of stock" : `${item.availableQuantity} left`}</span>
                     </span>
                   </button>
                 </li>
@@ -167,17 +167,17 @@ export default function PosPage() {
           )}
 
           <h2 className="mt-8 text-lg font-medium">
-            Items <span className="text-stone-500">{count > 0 && `(${count})`}</span>
+            Items <span className="text-shop-muted">{count > 0 && `(${count})`}</span>
           </h2>
           {lines.length === 0 ? (
-            <p className="mt-2 text-stone-600">Scan an item or search to add it.</p>
+            <p className="mt-2 text-shop-muted">Scan an item or search to add it.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
+            <ul className="mt-2 divide-y divide-shop-line border-y border-shop-line">
               {lines.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-4 py-3">
                   <span className="min-w-48 flex-1">
                     {l.productName} · {l.size} · {l.color}
-                    <span className="block font-mono text-xs text-stone-500">
+                    <span className="block font-mono text-xs text-shop-muted">
                       {l.sku} · {formatRupees(l.price)} each
                     </span>
                   </span>
@@ -208,16 +208,16 @@ export default function PosPage() {
           )}
         </section>
 
-        <section aria-labelledby="pay-heading" className="h-fit rounded-xl border border-stone-200 bg-white p-6">
+        <section aria-labelledby="pay-heading" className="h-fit rounded-xl border border-shop-line bg-white p-6">
           <h2 id="pay-heading" className="text-lg font-medium">
             Payment
           </h2>
           <p className="mt-4 flex items-baseline justify-between">
-            <span className="text-stone-600">Total</span>
+            <span className="text-shop-muted">Total</span>
             <span className="text-3xl font-semibold tabular-nums">{formatRupees(total)}</span>
           </p>
           <fieldset className="mt-6">
-            <legend className="text-sm font-medium text-stone-800">Paid by</legend>
+            <legend className="text-sm font-medium text-shop-ink">Paid by</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {METHODS.map(([value, label]) => (
                 <button
@@ -225,7 +225,7 @@ export default function PosPage() {
                   type="button"
                   aria-pressed={method === value}
                   onClick={() => setMethod(value)}
-                  className={`rounded-lg px-3 py-3 text-sm transition-colors ${method === value ? "bg-stone-900 text-white" : "border border-stone-300 hover:bg-stone-100"} ${focusRing}`}
+                  className={`rounded-lg px-3 py-3 text-sm transition-colors ${method === value ? "bg-shop-primary text-white" : "border border-shop-line hover:bg-shop-panel"} ${focusRing}`}
                 >
                   {label}
                 </button>
@@ -233,16 +233,16 @@ export default function PosPage() {
             </div>
           </fieldset>
           <details className="mt-4 text-sm">
-            <summary className={`cursor-pointer rounded text-stone-700 ${focusRing}`}>Customer details (optional)</summary>
+            <summary className={`cursor-pointer rounded text-shop-muted ${focusRing}`}>Customer details (optional)</summary>
             <div className="mt-2 space-y-3">
               <div>
-                <label htmlFor="cust-name" className="block text-sm font-medium text-stone-800">
+                <label htmlFor="cust-name" className="block text-sm font-medium text-shop-ink">
                   Name
                 </label>
                 <input id="cust-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={inputClass} />
               </div>
               <div>
-                <label htmlFor="cust-phone" className="block text-sm font-medium text-stone-800">
+                <label htmlFor="cust-phone" className="block text-sm font-medium text-shop-ink">
                   Phone
                 </label>
                 <input id="cust-phone" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={inputClass} />
@@ -263,17 +263,17 @@ export default function PosPage() {
 
 function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
   return (
-    <main className="mx-auto max-w-md px-6 py-8 text-stone-900 print:max-w-none print:p-0">
+    <main className="mx-auto max-w-md px-6 py-8 text-shop-ink print:max-w-none print:p-0">
       <p role="status" className={`print:hidden ${noticeClass("success")}`}>
         Sale {sale.orderNumber} saved. Stock has been updated.
       </p>
-      <article aria-label="Receipt" className="mt-6 rounded-xl border border-stone-200 bg-white p-6 font-mono text-sm print:mt-0 print:border-0 print:p-0">
+      <article aria-label="Receipt" className="mt-6 rounded-xl border border-shop-line bg-white p-6 font-mono text-sm print:mt-0 print:border-0 print:p-0">
         <header className="text-center">
           <p className="font-sans text-lg font-semibold">{sale.store.storeName}</p>
           {sale.store.address && <p>{sale.store.address}</p>}
           {sale.store.contactPhone && <p>{sale.store.contactPhone}</p>}
         </header>
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 border-t border-dashed border-stone-300 pt-3">
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 border-t border-dashed border-shop-line pt-3">
           <dt>Receipt</dt>
           <dd className="text-right">{sale.orderNumber}</dd>
           <dt>Date</dt>
@@ -291,22 +291,22 @@ function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
             </>
           )}
         </dl>
-        <ul className="mt-3 space-y-2 border-t border-dashed border-stone-300 pt-3">
+        <ul className="mt-3 space-y-2 border-t border-dashed border-shop-line pt-3">
           {sale.items.map((item) => (
             <li key={item.sku}>
               <p>
                 {item.productName} {item.size}/{item.color}
               </p>
-              <p className="flex justify-between text-stone-600">
+              <p className="flex justify-between text-shop-muted">
                 <span>
                   {item.sku} · {item.quantity} × {formatRupees(item.unitPrice)}
                 </span>
-                <span className="text-stone-900">{formatRupees(item.quantity * item.unitPrice)}</span>
+                <span className="text-shop-ink">{formatRupees(item.quantity * item.unitPrice)}</span>
               </p>
             </li>
           ))}
         </ul>
-        <p className="mt-3 flex justify-between border-t border-dashed border-stone-300 pt-3 text-base font-semibold">
+        <p className="mt-3 flex justify-between border-t border-dashed border-shop-line pt-3 text-base font-semibold">
           <span>Total</span>
           <span>{formatRupees(sale.total)}</span>
         </p>
@@ -314,7 +314,7 @@ function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
           <span>Paid by</span>
           <span>{METHOD_LABEL[sale.paymentMethod] ?? sale.paymentMethod}</span>
         </p>
-        <p className="mt-4 text-center font-sans text-stone-600">Thank you for shopping with us</p>
+        <p className="mt-4 text-center font-sans text-shop-muted">Thank you for shopping with us</p>
       </article>
       <div className="mt-6 flex gap-3 print:hidden">
         <button type="button" onClick={() => window.print()} className={secondaryButton}>

@@ -47,17 +47,17 @@ export default function OrdersPage() {
   }, [status, search]);
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Orders</h1>
 
-      <nav aria-label="Order status" className="mt-6 flex flex-wrap gap-1 border-b border-stone-200">
+      <nav aria-label="Order status" className="mt-6 flex flex-wrap gap-1 border-b border-shop-line">
         {TABS.map(([value, label]) => (
           <button
             key={label}
             type="button"
             aria-current={status === value ? "page" : undefined}
             onClick={() => setParams(value === "PENDING" ? {} : { status: value }, { replace: true })}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${status === value ? "border-stone-900 font-medium" : "border-transparent text-stone-600 hover:text-stone-900"} ${focusRing}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${status === value ? "border-shop-ink font-medium" : "border-transparent text-shop-muted hover:text-shop-ink"} ${focusRing}`}
           >
             {label}
           </button>
@@ -65,7 +65,7 @@ export default function OrdersPage() {
       </nav>
 
       <div className="mt-4 w-full max-w-sm">
-        <label htmlFor="order-search" className="block text-sm font-medium text-stone-800">
+        <label htmlFor="order-search" className="block text-sm font-medium text-shop-ink">
           Search
         </label>
         <input id="order-search" type="search" placeholder="Order number, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} />
@@ -76,15 +76,15 @@ export default function OrdersPage() {
           {error}
         </p>
       ) : !items ? (
-        <p role="status" className="mt-6 text-stone-600">
+        <p role="status" className="mt-6 text-shop-muted">
           Loading orders…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-stone-600">{search ? "No orders match this search." : "No orders here."}</p>
+        <p className="mt-6 text-shop-muted">{search ? "No orders match this search." : "No orders here."}</p>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-300 text-stone-600">
+            <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">Order</th>
                 <th scope="col" className="py-3 pr-4 font-medium">Customer</th>
@@ -96,7 +96,7 @@ export default function OrdersPage() {
             </thead>
             <tbody>
               {items.map((o) => (
-                <tr key={o.id} className="border-b border-stone-200">
+                <tr key={o.id} className="border-b border-shop-line">
                   <th scope="row" className="whitespace-nowrap py-3 pr-4 font-normal">
                     <Link to={`/admin/orders/${o.id}`} className={`rounded font-mono text-sm underline-offset-4 hover:underline ${focusRing}`}>
                       {o.orderNumber}
@@ -104,12 +104,12 @@ export default function OrdersPage() {
                   </th>
                   <td className="min-w-40 py-3 pr-4">
                     {o.customerName}
-                    <span className="block text-xs text-stone-500">
+                    <span className="block text-xs text-shop-muted">
                       {o.customerPhone} · {o.shippingCity}
                     </span>
                   </td>
-                  <td className="hidden whitespace-nowrap py-3 pr-4 text-stone-700 md:table-cell">{formatDateTime(o.createdAt)}</td>
-                  <td className="hidden py-3 pr-4 text-stone-700 sm:table-cell">{PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod}</td>
+                  <td className="hidden whitespace-nowrap py-3 pr-4 text-shop-muted md:table-cell">{formatDateTime(o.createdAt)}</td>
+                  <td className="hidden py-3 pr-4 text-shop-muted sm:table-cell">{PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod}</td>
                   <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{formatRupees(o.total)}</td>
                   <td className="whitespace-nowrap py-3">{ORDER_STATUS_LABEL[o.orderStatus]}</td>
                 </tr>

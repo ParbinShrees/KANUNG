@@ -37,14 +37,14 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Reports</h1>
       {error ? (
         <p role="alert" className={`mt-4 max-w-md ${noticeClass("error")}`}>
           {error}
         </p>
       ) : !report ? (
-        <p role="status" className="mt-4 text-stone-600">
+        <p role="status" className="mt-4 text-shop-muted">
           Loading…
         </p>
       ) : (
@@ -65,11 +65,11 @@ export default function ReportsPage() {
               Top-selling products this month
             </h2>
             {report.topProducts.length === 0 ? (
-              <p className="mt-2 text-stone-600">No sales yet this month.</p>
+              <p className="mt-2 text-shop-muted">No sales yet this month.</p>
             ) : (
               <div className="relative mt-2 overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-stone-300 text-stone-600">
+                  <thead className="border-b border-shop-line text-shop-muted">
                     <tr>
                       <th scope="col" className="py-2 pr-4 font-medium">Product</th>
                       <th scope="col" className="py-2 pr-4 font-medium">Code</th>
@@ -79,9 +79,9 @@ export default function ReportsPage() {
                   </thead>
                   <tbody>
                     {report.topProducts.map((p) => (
-                      <tr key={p.productCode} className="border-b border-stone-200">
+                      <tr key={p.productCode} className="border-b border-shop-line">
                         <td className="py-2 pr-4">{p.productName}</td>
-                        <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-stone-600">{p.productCode}</td>
+                        <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted">{p.productCode}</td>
                         <td className="py-2 pr-4 text-right tabular-nums">{p.quantity}</td>
                         <td className="py-2 text-right tabular-nums">{formatRupees(p.revenue)}</td>
                       </tr>
@@ -115,13 +115,13 @@ export default function ReportsPage() {
 
 function Stat({ label, value, link }: { label: string; value: string; link?: string }) {
   const body = (
-    <div className="rounded-lg border border-stone-200 p-4">
-      <p className="text-sm font-medium text-stone-600">{label}</p>
+    <div className="rounded-lg border border-shop-line p-4">
+      <p className="text-sm font-medium text-shop-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
     </div>
   );
   return link ? (
-    <Link to={link} className="rounded-lg transition-colors hover:bg-stone-50">
+    <Link to={link} className="rounded-lg transition-colors hover:bg-shop-bg">
       {body}
     </Link>
   ) : (
@@ -140,17 +140,17 @@ const row = (label: string, value: string) => (
 export function PeriodCard({ label, totals }: { label: string; totals: ChannelTotals }) {
   const { online, inStore, itemsSold, cost, profit, costMissing } = totals;
   return (
-    <div className="rounded-lg border border-stone-200 p-4">
-      <p className="text-sm font-medium text-stone-600">{label}</p>
+    <div className="rounded-lg border border-shop-line p-4">
+      <p className="text-sm font-medium text-shop-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{formatRupees(online.total + inStore.total)}</p>
-      <dl className="mt-2 space-y-0.5 text-sm text-stone-600">
+      <dl className="mt-2 space-y-0.5 text-sm text-shop-muted">
         {row(`Online (${online.count})`, formatRupees(online.total))}
         {row(`In-store (${inStore.count})`, formatRupees(inStore.total))}
       </dl>
-      <dl className="mt-2 space-y-0.5 border-t border-stone-200 pt-2 text-sm text-stone-600">
+      <dl className="mt-2 space-y-0.5 border-t border-shop-line pt-2 text-sm text-shop-muted">
         {row("Items sold", String(itemsSold))}
         {row("Cost", formatRupees(cost))}
-        <div className="flex justify-between font-medium text-stone-900">
+        <div className="flex justify-between font-medium text-shop-ink">
           <dt>Profit</dt>
           <dd className="tabular-nums">{formatRupees(profit)}</dd>
         </div>

@@ -217,7 +217,7 @@ export default function ProductFormPage() {
   if (!isNew && !product) {
     return (
       <main className="mx-auto max-w-4xl px-6 py-8">
-        <p role="status" className="text-stone-600">
+        <p role="status" className="text-shop-muted">
           Loading product…
         </p>
       </main>
@@ -233,13 +233,13 @@ export default function ProductFormPage() {
   const invalid = (field: string) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {});
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-8 text-stone-900">
-      <Link to="/admin/products" className={`text-sm text-stone-600 hover:underline ${focusRing}`}>
+    <main className="mx-auto max-w-4xl px-6 py-8 text-shop-ink">
+      <Link to="/admin/products" className={`text-sm text-shop-muted hover:underline ${focusRing}`}>
         Products
       </Link>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="text-2xl font-semibold">{isNew ? "Add product" : product?.name}</h1>
-        {product && <span className="font-mono text-sm text-stone-600">{product.productCode}</span>}
+        {product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>}
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-8">
@@ -248,7 +248,7 @@ export default function ProductFormPage() {
             Details
           </h2>
           <div className="sm:col-span-2">
-            <label htmlFor="name" className="block text-sm font-medium text-stone-800">
+            <label htmlFor="name" className="block text-sm font-medium text-shop-ink">
               Name
             </label>
             <input id="name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void checkName()} className={inputClass} {...invalid("name")} />
@@ -265,7 +265,7 @@ export default function ProductFormPage() {
                       <Link to={`/admin/products/${s.id}`} className={`underline ${focusRing}`}>
                         {s.productCode}
                       </Link>{" "}
-                      <span className="text-stone-600">
+                      <span className="text-shop-muted">
                         {[s.brand, formatRupees(s.basePrice)].filter(Boolean).join(" · ")}
                       </span>
                     </li>
@@ -275,7 +275,7 @@ export default function ProductFormPage() {
             )}
           </div>
           <div>
-            <label htmlFor="category" className="block text-sm font-medium text-stone-800">
+            <label htmlFor="category" className="block text-sm font-medium text-shop-ink">
               Category
             </label>
             <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass} {...invalid("categoryId")}>
@@ -292,27 +292,27 @@ export default function ProductFormPage() {
             {fieldError("categoryId")}
           </div>
           <div>
-            <label htmlFor="brand" className="block text-sm font-medium text-stone-800">
-              Brand <span className="font-normal text-stone-500">(optional)</span>
+            <label htmlFor="brand" className="block text-sm font-medium text-shop-ink">
+              Brand <span className="font-normal text-shop-muted">(optional)</span>
             </label>
             <input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} className={inputClass} />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="description" className="block text-sm font-medium text-stone-800">
-              Description <span className="font-normal text-stone-500">(optional)</span>
+            <label htmlFor="description" className="block text-sm font-medium text-shop-ink">
+              Description <span className="font-normal text-shop-muted">(optional)</span>
             </label>
             <textarea id="description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
           </div>
           <div>
-            <label htmlFor="price" className="block text-sm font-medium text-stone-800">
+            <label htmlFor="price" className="block text-sm font-medium text-shop-ink">
               Price (Rs)
             </label>
             <input id="price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("price")} />
             {fieldError("price")}
           </div>
           <div>
-            <label htmlFor="cost" className="block text-sm font-medium text-stone-800">
-              Cost price (Rs) <span className="font-normal text-stone-500">(optional, not shown to customers)</span>
+            <label htmlFor="cost" className="block text-sm font-medium text-shop-ink">
+              Cost price (Rs) <span className="font-normal text-shop-muted">(optional, not shown to customers)</span>
             </label>
             <input id="cost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${inputClass} tabular-nums`} {...invalid("costPrice")} />
             {fieldError("costPrice")}
@@ -324,14 +324,14 @@ export default function ProductFormPage() {
           <h2 id="photos-heading" className="text-lg font-medium">
             Photos
           </h2>
-          <p className="mt-1 text-sm text-stone-600">The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.</p>
+          <p className="mt-1 text-sm text-shop-muted">The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.</p>
           {images.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-3">
               {images.map((url, i) => (
                 <li key={url} className="w-28">
-                  <img src={imageSrc(url)} alt={`Photo ${i + 1}`} className="aspect-square w-28 rounded-lg border border-stone-200 object-cover" />
+                  <img src={imageSrc(url)} alt={`Photo ${i + 1}`} className="aspect-square w-28 rounded-lg border border-shop-line object-cover" />
                   <div className="mt-1 flex justify-between text-xs">
-                    <button type="button" disabled={i === 0} onClick={() => moveImage(i, 0)} className={`text-stone-700 underline disabled:no-underline disabled:text-stone-500 ${focusRing}`}>
+                    <button type="button" disabled={i === 0} onClick={() => moveImage(i, 0)} className={`text-shop-muted underline disabled:no-underline disabled:text-shop-muted ${focusRing}`}>
                       {i === 0 ? "Main" : "Make main"}
                     </button>
                     <button type="button" onClick={() => setImages((list) => list.filter((u) => u !== url))} className={`text-red-700 underline ${focusRing}`}>
@@ -364,25 +364,25 @@ export default function ProductFormPage() {
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="sizes" className="block text-sm font-medium text-stone-800">
+              <label htmlFor="sizes" className="block text-sm font-medium text-shop-ink">
                 Sizes
               </label>
               <input id="sizes" placeholder="S, M, L, XL" value={sizes} onChange={(e) => setSizes(e.target.value)} className={inputClass} {...invalid("variants")} />
             </div>
             <div>
-              <label htmlFor="colors" className="block text-sm font-medium text-stone-800">
+              <label htmlFor="colors" className="block text-sm font-medium text-shop-ink">
                 Colours
               </label>
               <input id="colors" placeholder="Black, White" value={colors} onChange={(e) => setColors(e.target.value)} className={inputClass} {...invalid("variants")} />
             </div>
           </div>
-          <p className="mt-1 text-xs text-stone-500">Separate with commas. {!isNew && "Saved sizes and colours stay, because they have stock history."}</p>
+          <p className="mt-1 text-xs text-shop-muted">Separate with commas. {!isNew && "Saved sizes and colours stay, because they have stock history."}</p>
           {fieldError("variants")}
 
           {grid.length > 0 && (
             <div className="relative mt-4 overflow-x-auto">
               <table className="w-full max-w-xl text-left text-sm">
-                <thead className="border-b border-stone-300 text-stone-600">
+                <thead className="border-b border-shop-line text-shop-muted">
                   <tr>
                     <th scope="col" className="py-2 pr-4 font-medium">Size</th>
                     <th scope="col" className="py-2 pr-4 font-medium">Colour</th>
@@ -394,10 +394,10 @@ export default function ProductFormPage() {
                   {grid.map(({ size, color, existing }) => {
                     const k = key(size, color);
                     return (
-                      <tr key={k} className="border-b border-stone-200">
+                      <tr key={k} className="border-b border-shop-line">
                         <td className="py-2 pr-4">{size}</td>
                         <td className="py-2 pr-4">{color}</td>
-                        <td className="py-2 pr-4 font-mono text-xs text-stone-600">{existing?.sku ?? "New"}</td>
+                        <td className="py-2 pr-4 font-mono text-xs text-shop-muted">{existing?.sku ?? "New"}</td>
                         <td className="py-2 text-right tabular-nums">
                           {existing ? (
                             existing.stockQuantity
@@ -414,7 +414,7 @@ export default function ProductFormPage() {
                                 placeholder="0"
                                 value={opening[k] ?? ""}
                                 onChange={(e) => setOpening({ ...opening, [k]: e.target.value })}
-                                className="w-20 rounded-lg border border-stone-300 px-2 py-1 text-right tabular-nums focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900"
+                                className="w-20 rounded-lg border border-shop-line px-2 py-1 text-right tabular-nums focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
                               />
                             </>
                           )}
@@ -432,7 +432,7 @@ export default function ProductFormPage() {
           <h2 id="status-heading" className="sr-only">
             Visibility
           </h2>
-          <label htmlFor="status" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="status" className="block text-sm font-medium text-shop-ink">
             Visibility
           </label>
           <select id="status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className={inputClass}>
@@ -469,12 +469,12 @@ function ProfitLine({ price, cost }: { price: string; cost: string }) {
   const pricePaisa = toPaisa(price);
   const costPaisa = cost.trim() ? toPaisa(cost) : null;
   let text = "Add a cost price to see the profit per item";
-  let tone = "text-stone-500";
+  let tone = "text-shop-muted";
   if (pricePaisa && costPaisa !== null) {
     const profit = pricePaisa - costPaisa;
     const percent = Math.round((profit / pricePaisa) * 100);
     text = profit >= 0 ? `Profit ${formatRupees(profit)} per item (${percent}%)` : `Loss ${formatRupees(-profit)} per item: the cost is above the price`;
-    tone = profit >= 0 ? "text-stone-800" : "text-red-700";
+    tone = profit >= 0 ? "text-shop-ink" : "text-red-700";
   }
   return (
     <p aria-live="polite" className={`text-sm tabular-nums sm:col-span-2 ${tone}`}>

@@ -9,14 +9,14 @@ export default function RequireAuth() {
 
   if (status === "loading") {
     return (
-      <p role="status" className="p-6 text-stone-600">
+      <p role="status" className="admin-theme p-6 text-shop-muted">
         Loading…
       </p>
     );
   }
   if (status === "offline") {
     return (
-      <main className="mx-auto max-w-md p-6">
+      <main className="admin-theme mx-auto max-w-md p-6">
         <p role="alert" className="text-red-700">
           Cannot reach the server. Check your connection and try again.
         </p>

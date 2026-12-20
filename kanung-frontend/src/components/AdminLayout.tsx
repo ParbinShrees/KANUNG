@@ -22,15 +22,15 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white print:hidden">
+    <div className="admin-theme min-h-screen bg-shop-bg text-shop-ink">
+      <header className="border-b border-shop-line bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <NavLink to="/admin" end className={`rounded text-base font-semibold ${focusRing}`}>
             KANUNG
           </NavLink>
           <div className="flex items-center gap-4">
-            <p className="text-sm text-stone-800">
-              {user.name} <span className="ml-1 text-stone-500">{role}</span>
+            <p className="text-sm text-shop-ink">
+              {user.name} <span className="ml-1 text-shop-muted">{role}</span>
             </p>
             {(user.areas.includes("orders") || user.areas.includes("payments")) && <AlertBell />}
             <Link to="/admin/password" className={secondaryButton}>
@@ -53,7 +53,7 @@ export default function AdminLayout() {
                 <NavLink
                   to={item.path}
                   className={({ isActive }) =>
-                    `block rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? "bg-stone-100 font-medium text-stone-900 ring-1 ring-stone-200" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"} ${focusRing}`
+                    `block rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? "bg-shop-panel font-medium text-shop-ink ring-1 ring-shop-line" : "text-shop-muted hover:bg-shop-panel hover:text-shop-ink"} ${focusRing}`
                   }
                 >
                   {item.label}

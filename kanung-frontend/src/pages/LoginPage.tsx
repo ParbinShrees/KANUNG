@@ -28,7 +28,7 @@ export default function LoginPage() {
 
   if (status === "loading") {
     return (
-      <p role="status" className="p-6 text-stone-600">
+      <p role="status" className="p-6 text-shop-muted">
         Loading…
       </p>
     );
@@ -71,9 +71,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-12 text-stone-900">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8">
-      <p className="text-base font-semibold text-stone-900">KANUNG</p>
+    <main className="admin-theme flex min-h-screen items-center justify-center bg-shop-bg px-4 py-12 text-shop-ink">
+      <div className="w-full max-w-sm rounded-2xl border border-shop-line bg-white p-8">
+      <p className="text-base font-semibold text-shop-ink">KANUNG</p>
       <h1 className="mt-2 text-2xl font-semibold">Staff sign in</h1>
       {notice && !error && (
         <p role="status" className={`mt-4 ${noticeClass("info")}`}>
@@ -82,7 +82,7 @@ export default function LoginPage() {
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="email" className="block text-sm font-medium text-shop-ink">
             Email
           </label>
           <input
@@ -102,7 +102,7 @@ export default function LoginPage() {
           )}
         </div>
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="password" className="block text-sm font-medium text-shop-ink">
             Password
           </label>
           <input
@@ -126,7 +126,7 @@ export default function LoginPage() {
         </div>
         {/* role="timer" is not announced every second; the error above is announced once. */}
         {waitSeconds > 0 && (
-          <p role="timer" className="text-sm tabular-nums text-stone-600">
+          <p role="timer" className="text-sm tabular-nums text-shop-muted">
             You can try again in {waitSeconds} {waitSeconds === 1 ? "second" : "seconds"}
           </p>
         )}
@@ -139,7 +139,7 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="mt-6">
-        <Link to="/admin/forgot-password" className="text-sm text-stone-700 underline underline-offset-2 hover:text-stone-900">
+        <Link to="/admin/forgot-password" className="text-sm text-shop-muted underline underline-offset-2 hover:text-shop-ink">
           Forgot password?
         </Link>
       </p>

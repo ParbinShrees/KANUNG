@@ -68,9 +68,9 @@ function moveSection(layout: LayoutSection[], index: number, by: 1 | -1): Layout
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <fieldset className="border-t border-stone-200 pt-6">
+    <fieldset className="border-t border-shop-line pt-6">
       <legend className="float-left w-full text-lg font-medium">{title}</legend>
-      {hint && <p className="clear-left pt-1 text-sm text-stone-600">{hint}</p>}
+      {hint && <p className="clear-left pt-1 text-sm text-shop-muted">{hint}</p>}
       <div className="clear-left space-y-4 pt-4">{children}</div>
     </fieldset>
   );
@@ -111,8 +111,8 @@ export default function AppearancePage() {
 
   if (!themes || !store || !draft) {
     return (
-      <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
-        <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-stone-600"}>
+      <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
+        <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-shop-muted"}>
           {error ?? "Loading…"}
         </p>
       </main>
@@ -193,10 +193,10 @@ export default function AppearancePage() {
 
   const imageField = (key: "logoUrl" | "bannerUrl", label: string, hint: string) => (
     <div>
-      <p className="text-sm font-medium text-stone-800">{label}</p>
-      <p className="text-sm text-stone-600">{hint}</p>
+      <p className="text-sm font-medium text-shop-ink">{label}</p>
+      <p className="text-sm text-shop-muted">{hint}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        {draft[key] && <img src={imageSrc(draft[key])} alt="" className={`rounded-md bg-stone-100 object-cover ${key === "logoUrl" ? "h-10 w-auto" : "h-16 w-24"}`} />}
+        {draft[key] && <img src={imageSrc(draft[key])} alt="" className={`rounded-md bg-shop-panel object-cover ${key === "logoUrl" ? "h-10 w-auto" : "h-16 w-24"}`} />}
         <label className={`${secondaryButton} cursor-pointer`}>
           {uploading === key ? "Uploading…" : draft[key] ? "Replace" : "Upload"}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void upload(key, e.target.files?.[0])} />
@@ -211,9 +211,9 @@ export default function AppearancePage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Appearance</h1>
-      <p className="mt-1 text-stone-600">How the online shop looks, and the store details customers see.</p>
+      <p className="mt-1 text-shop-muted">How the online shop looks, and the store details customers see.</p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Themes">
         {themes.map((t) => (
@@ -223,7 +223,7 @@ export default function AppearancePage() {
             role="tab"
             aria-selected={t.id === selectedId}
             onClick={() => selectTheme(themes, t.id)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${t.id === selectedId ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 text-stone-800 hover:bg-stone-100"} ${focusRing}`}
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${t.id === selectedId ? "border-shop-ink bg-shop-primary text-white" : "border-shop-line text-shop-ink hover:bg-shop-panel"} ${focusRing}`}
           >
             {t.name}
             {t.live && <span className={`ml-1.5 ${t.id === selectedId ? "text-emerald-300" : "text-emerald-700"}`}>●</span>}
@@ -234,13 +234,13 @@ export default function AppearancePage() {
           onChange={(e) => setNewName(e.target.value)}
           placeholder="New theme name"
           aria-label="New theme name"
-          className="w-40 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm focus:border-stone-900 focus:outline-none focus:ring-1 focus:ring-stone-900"
+          className="w-40 rounded-full border border-shop-line bg-white px-3 py-1.5 text-sm focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
         />
         <button type="button" disabled={creating || !newName.trim()} onClick={() => void createTheme()} className={secondaryButton}>
           {creating ? "Adding…" : "+ Add theme"}
         </button>
       </div>
-      <p className="mt-2 text-sm text-stone-600">
+      <p className="mt-2 text-sm text-shop-muted">
         {draft.name}: <span className={draft.live ? "text-emerald-700" : ""}>{statusLabel(draft)}</span>
       </p>
 
@@ -254,19 +254,19 @@ export default function AppearancePage() {
             <Section title="When should this show" hint="Only one theme is shown at a time; a schedule always wins over 'On now', and ends automatically.">
               <div className="flex flex-wrap gap-4">
                 {(["off", "on", "scheduled"] as const).map((m) => (
-                  <label key={m} className="flex items-center gap-2 text-sm text-stone-800">
-                    <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-stone-900" />
+                  <label key={m} className="flex items-center gap-2 text-sm text-shop-ink">
+                    <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-shop-ink" />
                     {m === "off" ? "Off" : m === "on" ? "On now" : "Scheduled"}
                   </label>
                 ))}
               </div>
               {mode === "scheduled" && (
                 <div className="flex flex-wrap gap-4">
-                  <label className="block text-sm font-medium text-stone-800">
+                  <label className="block text-sm font-medium text-shop-ink">
                     Start
                     <input type="date" value={scheduleDates.startsAt} onChange={(e) => setScheduleDates({ ...scheduleDates, startsAt: e.target.value })} className={inputClass} />
                   </label>
-                  <label className="block text-sm font-medium text-stone-800">
+                  <label className="block text-sm font-medium text-shop-ink">
                     End
                     <input type="date" value={scheduleDates.endsAt} onChange={(e) => setScheduleDates({ ...scheduleDates, endsAt: e.target.value })} className={inputClass} />
                   </label>
@@ -279,19 +279,19 @@ export default function AppearancePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               {COLOR_FIELDS.map(([key, label, hint]) => (
                 <div key={key}>
-                  <label htmlFor={`color-${key}`} className="block text-sm font-medium text-stone-800">
+                  <label htmlFor={`color-${key}`} className="block text-sm font-medium text-shop-ink">
                     {label}
                   </label>
-                  <p className="text-xs text-stone-500">{hint}</p>
+                  <p className="text-xs text-shop-muted">{hint}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <input
                       id={`color-${key}`}
                       type="color"
                       value={draft.colors[key]}
                       onChange={(e) => setTheme({ colors: { ...draft.colors, [key]: e.target.value.toUpperCase() } })}
-                      className={`h-10 w-12 shrink-0 cursor-pointer rounded-md border border-stone-300 bg-white p-1 ${focusRing}`}
+                      className={`h-10 w-12 shrink-0 cursor-pointer rounded-md border border-shop-line bg-white p-1 ${focusRing}`}
                     />
-                    <span className="font-mono text-sm text-stone-700">{draft.colors[key]}</span>
+                    <span className="font-mono text-sm text-shop-muted">{draft.colors[key]}</span>
                   </div>
                 </div>
               ))}
@@ -302,7 +302,7 @@ export default function AppearancePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               {(["heading", "body"] as const).map((key) => (
                 <div key={key}>
-                  <label htmlFor={`font-${key}`} className="block text-sm font-medium text-stone-800">
+                  <label htmlFor={`font-${key}`} className="block text-sm font-medium text-shop-ink">
                     {key === "heading" ? "Headings" : "Body text"}
                   </label>
                   <select id={`font-${key}`} value={draft.fonts[key]} onChange={(e) => setTheme({ fonts: { ...draft.fonts, [key]: e.target.value } })} className={inputClass}>
@@ -322,10 +322,10 @@ export default function AppearancePage() {
             {imageField("logoUrl", "Logo", "Shown in the shop header instead of the store name. A wide PNG with a clear background works best.")}
             {imageField("bannerUrl", "Home page banner", "The large picture on the home page. Without one, the home page shows your products' colours.")}
             <div>
-              <label htmlFor="announcement" className="block text-sm font-medium text-stone-800">
+              <label htmlFor="announcement" className="block text-sm font-medium text-shop-ink">
                 Announcement
               </label>
-              <p className="text-sm text-stone-600">A line across the top of every shop page. Leave empty to hide it.</p>
+              <p className="text-sm text-shop-muted">A line across the top of every shop page. Leave empty to hide it.</p>
               <input id="announcement" maxLength={200} value={draft.announcementText ?? ""} onChange={(e) => setTheme({ announcementText: e.target.value })} className={inputClass} />
             </div>
           </Section>
@@ -333,14 +333,14 @@ export default function AppearancePage() {
           <Section title="Home page" hint="Which sections show on the home page, and in what order.">
             <ul className="space-y-3">
               {draft.layout.map((section, index) => (
-                <li key={section.type} className="rounded-lg border border-stone-200 p-3">
+                <li key={section.type} className="rounded-lg border border-shop-line p-3">
                   <div className="flex items-center gap-3">
-                    <label className="flex flex-1 items-center gap-2 text-sm font-medium text-stone-800">
+                    <label className="flex flex-1 items-center gap-2 text-sm font-medium text-shop-ink">
                       <input
                         type="checkbox"
                         checked={section.show}
                         onChange={(e) => setTheme({ layout: draft.layout.map((s, i) => (i === index ? { ...s, show: e.target.checked } : s)) })}
-                        className="accent-stone-900"
+                        className="accent-shop-ink"
                       />
                       {SECTION_LABEL[section.type]}
                     </label>
@@ -349,7 +349,7 @@ export default function AppearancePage() {
                       disabled={index === 0}
                       onClick={() => setTheme({ layout: moveSection(draft.layout, index, -1) })}
                       aria-label={`Move ${SECTION_LABEL[section.type]} up`}
-                      className={`rounded px-2 py-1 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-30 ${focusRing}`}
+                      className={`rounded px-2 py-1 text-sm text-shop-muted hover:bg-shop-panel disabled:opacity-30 ${focusRing}`}
                     >
                       ↑
                     </button>
@@ -358,7 +358,7 @@ export default function AppearancePage() {
                       disabled={index === draft.layout.length - 1}
                       onClick={() => setTheme({ layout: moveSection(draft.layout, index, 1) })}
                       aria-label={`Move ${SECTION_LABEL[section.type]} down`}
-                      className={`rounded px-2 py-1 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-30 ${focusRing}`}
+                      className={`rounded px-2 py-1 text-sm text-shop-muted hover:bg-shop-panel disabled:opacity-30 ${focusRing}`}
                     >
                       ↓
                     </button>
@@ -366,7 +366,7 @@ export default function AppearancePage() {
                   {section.type === "hero" && (
                     <div className="mt-3 space-y-3">
                       <div>
-                        <label htmlFor="hero-title" className="block text-sm font-medium text-stone-800">
+                        <label htmlFor="hero-title" className="block text-sm font-medium text-shop-ink">
                           Headline
                         </label>
                         <input
@@ -378,7 +378,7 @@ export default function AppearancePage() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="hero-subtitle" className="block text-sm font-medium text-stone-800">
+                        <label htmlFor="hero-subtitle" className="block text-sm font-medium text-shop-ink">
                           Subtext
                         </label>
                         <input
@@ -399,7 +399,7 @@ export default function AppearancePage() {
           <Section title="Store details">
             {STORE_FIELDS.map(([key, label]) => (
               <div key={key}>
-                <label htmlFor={key} className="block text-sm font-medium text-stone-800">
+                <label htmlFor={key} className="block text-sm font-medium text-shop-ink">
                   {label}
                 </label>
                 <input id={key} value={store[key] ?? ""} onChange={(e) => setStoreField(key, e.target.value)} className={inputClass} />
@@ -410,7 +410,7 @@ export default function AppearancePage() {
           <Section title="Bank details" hint="Shown to customers who choose bank transfer, with their order number to put in the remarks.">
             {BANK_FIELDS.map(([key, label]) => (
               <div key={key}>
-                <label htmlFor={key} className="block text-sm font-medium text-stone-800">
+                <label htmlFor={key} className="block text-sm font-medium text-shop-ink">
                   {label}
                 </label>
                 <input id={key} value={store[key] ?? ""} onChange={(e) => setStoreField(key, e.target.value)} className={inputClass} />
@@ -418,7 +418,7 @@ export default function AppearancePage() {
             ))}
           </Section>
 
-          <div className="sticky bottom-0 -mx-6 border-t border-stone-200 bg-stone-50/95 px-6 py-4">
+          <div className="sticky bottom-0 -mx-6 border-t border-shop-line bg-shop-bg/95 px-6 py-4">
             <div aria-live="polite">{notice && <p className={`mb-3 ${noticeClass(notice.tone)}`}>{notice.text}</p>}</div>
             <button type="submit" disabled={saving || uploading !== null} className={primaryButton}>
               {saving ? "Saving…" : "Save"}
@@ -427,8 +427,8 @@ export default function AppearancePage() {
         </form>
 
         <aside aria-label="Preview" className="lg:sticky lg:top-6 lg:h-fit">
-          <p className="text-sm font-medium text-stone-800">Preview</p>
-          <div style={themeStyle(draft.colors, draft.fonts)} className="mt-2 overflow-hidden rounded-xl border border-stone-200 bg-shop-bg text-shop-ink">
+          <p className="text-sm font-medium text-shop-ink">Preview</p>
+          <div style={themeStyle(draft.colors, draft.fonts)} className="mt-2 overflow-hidden rounded-xl border border-shop-line bg-shop-bg text-shop-ink">
             {draft.announcementText && <p className="bg-shop-primary px-4 py-1.5 text-center text-xs text-white">{draft.announcementText}</p>}
             <div className="flex items-center justify-between border-b border-shop-line px-4 py-3">
               {draft.logoUrl ? <img src={imageSrc(draft.logoUrl)} alt={store.storeName} className="h-6 w-auto" /> : <span className="font-display text-lg">{store.storeName || "Store name"}</span>}

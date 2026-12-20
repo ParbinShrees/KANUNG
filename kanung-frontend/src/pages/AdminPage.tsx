@@ -14,7 +14,7 @@ export default function AdminPage() {
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       {notice && (
         <p role="status" className={`mb-6 max-w-md ${noticeClass("success")}`}>
           {notice}
@@ -68,13 +68,13 @@ function SalesToday() {
           {error}
         </p>
       ) : !today ? (
-        <p role="status" className="mt-2 text-stone-600">
+        <p role="status" className="mt-2 text-shop-muted">
           Loading�
         </p>
       ) : (
         <div className="mt-3 max-w-xs">
           <PeriodCard label="Paid so far today" totals={today} />
-          <Link to="/admin/reports" className={`mt-2 inline-block text-sm text-stone-700 underline ${focusRing}`}>
+          <Link to="/admin/reports" className={`mt-2 inline-block text-sm text-shop-muted underline ${focusRing}`}>
             Week and month in Reports
           </Link>
         </div>
@@ -102,15 +102,15 @@ function PendingPayments() {
           {error}
         </p>
       ) : count === null ? (
-        <p role="status" className="mt-2 text-stone-600">
+        <p role="status" className="mt-2 text-shop-muted">
           Loading…
         </p>
       ) : count === 0 ? (
-        <p className="mt-2 text-stone-600">No transfers waiting to be checked.</p>
+        <p className="mt-2 text-shop-muted">No transfers waiting to be checked.</p>
       ) : (
         <p className="mt-2">
           <span className="tabular-nums">{count}</span> waiting to be checked.{" "}
-          <Link to="/admin/payments" className={`text-stone-700 underline ${focusRing}`}>
+          <Link to="/admin/payments" className={`text-shop-muted underline ${focusRing}`}>
             Open Payments
           </Link>
         </p>
@@ -128,8 +128,8 @@ function LiveTheme() {
   }, []);
   if (!name) return null;
   return (
-    <p className="mt-1 text-sm text-stone-600">
-      Current look: <span className="text-stone-900">{name}</span>
+    <p className="mt-1 text-sm text-shop-muted">
+      Current look: <span className="text-shop-ink">{name}</span>
     </p>
   );
 }
@@ -153,15 +153,15 @@ function LowStock() {
           {error}
         </p>
       ) : !items ? (
-        <p role="status" className="mt-2 text-stone-600">
+        <p role="status" className="mt-2 text-shop-muted">
           Loading…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-2 text-stone-600">Everything is above its low-stock level.</p>
+        <p className="mt-2 text-shop-muted">Everything is above its low-stock level.</p>
       ) : (
         <div className="relative mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-300 text-stone-600">
+            <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">Item</th>
                 <th scope="col" className="py-2 pr-4 font-medium">SKU</th>
@@ -171,16 +171,16 @@ function LowStock() {
             </thead>
             <tbody>
               {items.map((v) => (
-                <tr key={v.id} className="border-b border-stone-200">
+                <tr key={v.id} className="border-b border-shop-line">
                   <td className="py-2 pr-4">
                     {v.productName} · {v.size} · {v.color}
                   </td>
-                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-stone-600">{v.sku}</td>
+                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted">{v.sku}</td>
                   <td className={`py-2 pr-4 text-right tabular-nums ${v.availableQuantity <= 0 ? "text-red-700" : ""}`}>
                     {v.availableQuantity <= 0 ? "Out of stock" : v.availableQuantity}
                   </td>
                   <td className="py-2 text-right">
-                    <Link to={`/admin/stock?search=${encodeURIComponent(v.sku)}`} className={`whitespace-nowrap text-stone-700 underline ${focusRing}`}>
+                    <Link to={`/admin/stock?search=${encodeURIComponent(v.sku)}`} className={`whitespace-nowrap text-shop-muted underline ${focusRing}`}>
                       Record stock
                     </Link>
                   </td>

@@ -51,9 +51,9 @@ export default function PaymentsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Payments to verify</h1>
-      <p className="mt-1 text-stone-600">Bank transfers sent by customers. Check each one against the bank statement before approving.</p>
+      <p className="mt-1 text-shop-muted">Bank transfers sent by customers. Check each one against the bank statement before approving.</p>
       <div aria-live="polite" className="mt-4 max-w-2xl">
         {notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}
       </div>
@@ -63,35 +63,35 @@ export default function PaymentsPage() {
           {error}
         </p>
       ) : !items ? (
-        <p role="status" className="mt-6 text-stone-600">
+        <p role="status" className="mt-6 text-shop-muted">
           Loading payments…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-stone-600">Nothing to verify right now.</p>
+        <p className="mt-6 text-shop-muted">Nothing to verify right now.</p>
       ) : (
         <ul className="mt-6 space-y-4">
           {items.map((order) => {
             const proof = order.paymentProofs[0];
             return (
-              <li key={order.id} className="flex flex-wrap gap-6 rounded-xl border border-stone-200 bg-white p-5">
+              <li key={order.id} className="flex flex-wrap gap-6 rounded-xl border border-shop-line bg-white p-5">
                 {proof && (
                   <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded-lg ${focusRing}`}>
-                    <img src={imageSrc(proof.imageUrl)} alt={`Transfer proof for ${order.orderNumber}`} className="h-40 w-32 rounded-lg bg-stone-100 object-cover" />
-                    <span className="mt-1 block text-xs text-stone-500 underline">Open full size</span>
+                    <img src={imageSrc(proof.imageUrl)} alt={`Transfer proof for ${order.orderNumber}`} className="h-40 w-32 rounded-lg bg-shop-panel object-cover" />
+                    <span className="mt-1 block text-xs text-shop-muted underline">Open full size</span>
                   </a>
                 )}
                 <div className="min-w-56 flex-1">
                   <p className="font-mono">{order.orderNumber}</p>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-                    <dt className="text-stone-500">Amount due</dt>
+                    <dt className="text-shop-muted">Amount due</dt>
                     <dd className="font-medium tabular-nums">{formatRupees(order.total)}</dd>
-                    <dt className="text-stone-500">Reference</dt>
+                    <dt className="text-shop-muted">Reference</dt>
                     <dd className="font-mono">{proof?.bankReference ?? "—"}</dd>
-                    <dt className="text-stone-500">Customer</dt>
+                    <dt className="text-shop-muted">Customer</dt>
                     <dd>
                       {order.customerName} · {order.customerPhone}
                     </dd>
-                    <dt className="text-stone-500">Sent</dt>
+                    <dt className="text-shop-muted">Sent</dt>
                     <dd>{proof ? formatDateTime(proof.uploadedAt) : "—"}</dd>
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-3">

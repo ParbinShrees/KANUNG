@@ -72,8 +72,8 @@ export default function EmailSettingsPage() {
 
   if (!settings) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
-        <p role={loadError ? "alert" : "status"} className={loadError ? "text-red-700" : "text-stone-600"}>
+      <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
+        <p role={loadError ? "alert" : "status"} className={loadError ? "text-red-700" : "text-shop-muted"}>
           {loadError ?? "Loading…"}
         </p>
       </main>
@@ -81,9 +81,9 @@ export default function EmailSettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Email</h1>
-      <p className="mt-1 max-w-xl text-stone-600">Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account.</p>
+      <p className="mt-1 max-w-xl text-shop-muted">Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account.</p>
 
       <p className={`mt-6 max-w-xl ${noticeClass(settings.smtpConfigured ? "success" : "info")}`}>
         {settings.smtpConfigured
@@ -93,26 +93,26 @@ export default function EmailSettingsPage() {
 
       <form onSubmit={save} noValidate className="mt-6 max-w-xl space-y-6">
         <div>
-          <label htmlFor="alert-emails" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="alert-emails" className="block text-sm font-medium text-shop-ink">
             Send sale emails to
           </label>
-          <p className="text-sm text-stone-600">One address per line, up to 5.</p>
+          <p className="text-sm text-shop-muted">One address per line, up to 5.</p>
           <textarea id="alert-emails" rows={3} value={addresses} onChange={(e) => setAddresses(e.target.value)} className={inputClass} autoComplete="email" />
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-stone-800">
-          <input type="checkbox" checked={saleEmailsOn} onChange={(e) => setSaleEmailsOn(e.target.checked)} className="accent-stone-900" />
+        <label className="flex items-center gap-2 text-sm text-shop-ink">
+          <input type="checkbox" checked={saleEmailsOn} onChange={(e) => setSaleEmailsOn(e.target.checked)} className="accent-shop-ink" />
           Email me for every sale and payment
         </label>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-stone-800">Daily summary</legend>
-          <label className="flex items-center gap-2 text-sm text-stone-800">
-            <input type="checkbox" checked={dailySummaryOn} onChange={(e) => setDailySummaryOn(e.target.checked)} className="accent-stone-900" />
+          <legend className="text-sm font-medium text-shop-ink">Daily summary</legend>
+          <label className="flex items-center gap-2 text-sm text-shop-ink">
+            <input type="checkbox" checked={dailySummaryOn} onChange={(e) => setDailySummaryOn(e.target.checked)} className="accent-shop-ink" />
             Email me a summary every day: sales, cost, profit, top products and transfers waiting
           </label>
           <div className="w-40">
-            <label htmlFor="summary-time" className="block text-sm text-stone-800">
+            <label htmlFor="summary-time" className="block text-sm text-shop-ink">
               Send it at (Nepal time)
             </label>
             <input

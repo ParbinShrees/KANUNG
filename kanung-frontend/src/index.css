@@ -13,3 +13,17 @@
   --color-shop-accent: #a4472a;
   --font-display: Georgia, "Times New Roman", serif;
 }
+
+/* Back office: the same tokens set to a quiet neutral ramp, so shared components look right in both places
+   while the shop keeps following the live theme. */
+.admin-theme {
+  --color-shop-bg: #fafaf9;
+  --color-shop-panel: #f5f5f4;
+  --color-shop-line: #e7e5e4;
+  --color-shop-ink: #1c1917;
+  --color-shop-muted: #57534e;
+  --color-shop-primary: #1c1917;
+  --color-shop-primary-hover: #44403c;
+  --color-shop-accent: #1c1917;
+  --font-display: inherit;
+}

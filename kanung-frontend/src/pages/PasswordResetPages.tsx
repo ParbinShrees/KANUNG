@@ -3,13 +3,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch, ApiError } from "../lib/api.ts";
 import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
 
-const linkClass = "text-sm text-stone-700 underline underline-offset-2 hover:text-stone-900";
+const linkClass = "text-sm text-shop-muted underline underline-offset-2 hover:text-shop-ink";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-12 text-stone-900">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8">
-        <p className="text-base font-semibold text-stone-900">KANUNG</p>
+    <main className="admin-theme flex min-h-screen items-center justify-center bg-shop-bg px-4 py-12 text-shop-ink">
+      <div className="w-full max-w-sm rounded-2xl border border-shop-line bg-white p-8">
+        <p className="text-base font-semibold text-shop-ink">KANUNG</p>
         <h1 className="mt-2 text-2xl font-semibold">{title}</h1>
         {children}
         <p className="mt-6">
@@ -25,10 +25,10 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Field({ id, label, hint, ...input }: { id: string; label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-stone-800">
+      <label htmlFor={id} className="block text-sm font-medium text-shop-ink">
         {label}
       </label>
-      {hint && <p className="text-sm text-stone-600">{hint}</p>}
+      {hint && <p className="text-sm text-shop-muted">{hint}</p>}
       <input id={id} {...input} className={inputClass} />
     </div>
   );
@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
         </p>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <p className="text-sm text-stone-600">Enter your staff email and we'll send you a link to choose a new password.</p>
+          <p className="text-sm text-shop-muted">Enter your staff email and we'll send you a link to choose a new password.</p>
           <Field id="email" label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div aria-live="assertive">{error && <p className={noticeClass("error")}>{error}</p>}</div>
           <button type="submit" disabled={submitting} className={`w-full ${primaryButton}`}>

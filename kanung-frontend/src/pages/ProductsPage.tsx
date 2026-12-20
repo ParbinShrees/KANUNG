@@ -39,7 +39,7 @@ export default function ProductsPage() {
   }, [search, archived]);
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Products</h1>
         <Link to="/admin/products/new" className={primaryButton}>
@@ -49,7 +49,7 @@ export default function ProductsPage() {
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <div className="w-full max-w-sm">
-          <label htmlFor="product-search" className="block text-sm font-medium text-stone-800">
+          <label htmlFor="product-search" className="block text-sm font-medium text-shop-ink">
             Search
           </label>
           <input
@@ -61,8 +61,8 @@ export default function ProductsPage() {
             className={inputClass}
           />
         </div>
-        <label className="flex items-center gap-2 pb-2 text-sm text-stone-700">
-          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-4 accent-stone-900" />
+        <label className="flex items-center gap-2 pb-2 text-sm text-shop-muted">
+          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-4 accent-shop-ink" />
           Show archived
         </label>
       </div>
@@ -72,15 +72,15 @@ export default function ProductsPage() {
           {error}
         </p>
       ) : !items ? (
-        <p role="status" className="mt-6 text-stone-600">
+        <p role="status" className="mt-6 text-shop-muted">
           Loading products…
         </p>
       ) : items.length === 0 ? (
-        <p className="mt-6 text-stone-600">{search ? "No products match this search." : "No products yet. Add the first one."}</p>
+        <p className="mt-6 text-shop-muted">{search ? "No products match this search." : "No products yet. Add the first one."}</p>
       ) : (
         <div className="relative mt-6 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-300 text-stone-600">
+            <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">Product</th>
                 <th scope="col" className="py-3 pr-4 font-medium">Code</th>
@@ -92,30 +92,30 @@ export default function ProductsPage() {
             </thead>
             <tbody>
               {items.map((p) => (
-                <tr key={p.id} className="border-b border-stone-200 align-middle">
+                <tr key={p.id} className="border-b border-shop-line align-middle">
                   <th scope="row" className="min-w-48 py-2 pr-4 font-normal">
                     <Link to={`/admin/products/${p.id}`} className={`flex items-center gap-3 rounded-lg hover:underline ${focusRing}`}>
                       {p.image ? (
                         <img src={imageSrc(p.image)} alt="" className="size-10 shrink-0 rounded-md object-cover" />
                       ) : (
-                        <span aria-hidden className="size-10 shrink-0 rounded-md bg-stone-100" />
+                        <span aria-hidden className="size-10 shrink-0 rounded-md bg-shop-panel" />
                       )}
                       <span>
                         {p.name}
-                        {p.brand && <span className="block text-xs text-stone-500">{p.brand}</span>}
+                        {p.brand && <span className="block text-xs text-shop-muted">{p.brand}</span>}
                       </span>
                     </Link>
                   </th>
-                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-stone-600">{p.productCode}</td>
-                  <td className="hidden py-2 pr-4 text-stone-700 sm:table-cell">{p.category}</td>
+                  <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-shop-muted">{p.productCode}</td>
+                  <td className="hidden py-2 pr-4 text-shop-muted sm:table-cell">{p.category}</td>
                   <td className="whitespace-nowrap py-2 pr-4 text-right tabular-nums">{formatRupees(p.basePrice)}</td>
                   <td className={`whitespace-nowrap py-2 pr-4 text-right tabular-nums ${p.stock === 0 ? "text-red-700" : ""}`}>
                     {p.stock}
-                    <span className="block text-xs text-stone-500">
+                    <span className="block text-xs text-shop-muted">
                       {p.variantCount} {p.variantCount === 1 ? "variant" : "variants"}
                     </span>
                   </td>
-                  <td className={`py-2 ${p.status === "ACTIVE" ? "" : "text-stone-500"}`}>{STATUS_LABEL[p.status]}</td>
+                  <td className={`py-2 ${p.status === "ACTIVE" ? "" : "text-shop-muted"}`}>{STATUS_LABEL[p.status]}</td>
                 </tr>
               ))}
             </tbody>

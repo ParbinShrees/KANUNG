@@ -53,7 +53,7 @@ export default function ChangePasswordPage() {
     const describedBy = [hint && `${name}-hint`, fieldError && `${name}-error`].filter(Boolean).join(" ") || undefined;
     return (
       <div>
-        <label htmlFor={name} className="block text-sm font-medium text-stone-800">
+        <label htmlFor={name} className="block text-sm font-medium text-shop-ink">
           {label}
         </label>
         <input
@@ -67,7 +67,7 @@ export default function ChangePasswordPage() {
           className={inputClass}
         />
         {hint && (
-          <p id={`${name}-hint`} className="mt-1 text-xs text-stone-500">
+          <p id={`${name}-hint`} className="mt-1 text-xs text-shop-muted">
             {hint}
           </p>
         )}
@@ -81,7 +81,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 text-stone-900">
+    <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       <h1 className="text-2xl font-semibold">Change password</h1>
       {user?.mustChangePassword && (
         <p role="status" className={`mt-4 max-w-md ${noticeClass("info")}`}>

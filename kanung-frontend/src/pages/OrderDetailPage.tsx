@@ -61,8 +61,8 @@ export default function OrderDetailPage() {
 
   if (error || !order) {
     return (
-      <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
-        <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-stone-600"}>
+      <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
+        <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-shop-muted"}>
           {error ?? "Loading order…"}
         </p>
       </main>
@@ -72,13 +72,13 @@ export default function OrderDetailPage() {
   // A bank transfer order is confirmed by verifying its payment under Payments, not here.
   const next = order.paymentMethod === "BANK_TRANSFER" && order.orderStatus === "PENDING" ? undefined : NEXT[order.orderStatus];
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 text-stone-900">
-      <Link to="/admin/orders" className={`rounded text-sm text-stone-600 hover:text-stone-900 ${focusRing}`}>
+    <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
+      <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
         ← Orders
       </Link>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="font-mono text-2xl font-medium">{order.orderNumber}</h1>
-        <p className="text-stone-600">
+        <p className="text-shop-muted">
           {ORDER_STATUS_LABEL[order.orderStatus]} · placed {formatDateTime(order.createdAt)}
         </p>
       </div>
@@ -110,12 +110,12 @@ export default function OrderDetailPage() {
           <table className="mt-2 w-full text-left text-sm">
             <tbody>
               {order.items.map((item) => (
-                <tr key={item.id} className="border-b border-stone-200">
+                <tr key={item.id} className="border-b border-shop-line">
                   <td className="py-3 pr-4">
                     {item.productName} · {item.size} · {item.color}
-                    <span className="block font-mono text-xs text-stone-500">{item.sku}</span>
+                    <span className="block font-mono text-xs text-shop-muted">{item.sku}</span>
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-stone-600">
+                  <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-shop-muted">
                     {item.quantity} × {formatRupees(item.unitPrice)}
                   </td>
                   <td className="whitespace-nowrap py-3 text-right tabular-nums">{formatRupees(item.quantity * item.unitPrice)}</td>
@@ -133,7 +133,7 @@ export default function OrderDetailPage() {
           </table>
         </section>
 
-        <section aria-labelledby="customer-heading" className="h-fit rounded-xl border border-stone-200 bg-white p-6 text-sm">
+        <section aria-labelledby="customer-heading" className="h-fit rounded-xl border border-shop-line bg-white p-6 text-sm">
           <h2 id="customer-heading" className="text-lg font-medium">
             Customer
           </h2>
@@ -143,23 +143,23 @@ export default function OrderDetailPage() {
               {order.customerPhone}
             </a>
           )}
-          {order.customerEmail && <p className="mt-1 text-stone-600">{order.customerEmail}</p>}
+          {order.customerEmail && <p className="mt-1 text-shop-muted">{order.customerEmail}</p>}
           <h3 className="mt-5 font-medium">Deliver to</h3>
-          <p className="mt-1 whitespace-pre-line text-stone-700">
+          <p className="mt-1 whitespace-pre-line text-shop-muted">
             {order.shippingAddress}
             {order.shippingCity && `\n${order.shippingCity}`}
           </p>
           <h3 className="mt-5 font-medium">Payment</h3>
-          <p className="mt-1 text-stone-700">
+          <p className="mt-1 text-shop-muted">
             {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod} · {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
           </p>
           {order.paymentProofs.map((proof) => (
             <div key={proof.id} className="mt-3 flex gap-3">
               <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded ${focusRing}`}>
-                <img src={imageSrc(proof.imageUrl)} alt="Transfer proof" className="h-16 w-12 rounded bg-stone-100 object-cover" />
+                <img src={imageSrc(proof.imageUrl)} alt="Transfer proof" className="h-16 w-12 rounded bg-shop-panel object-cover" />
               </a>
-              <p className="text-stone-600">
-                Ref <span className="font-mono text-stone-900">{proof.bankReference}</span>
+              <p className="text-shop-muted">
+                Ref <span className="font-mono text-shop-ink">{proof.bankReference}</span>
                 <span className="block">Sent {formatDateTime(proof.uploadedAt)}</span>
                 {proof.verifiedAt && (
                   <span className="block">
