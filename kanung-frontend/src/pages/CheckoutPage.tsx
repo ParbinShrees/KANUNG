@@ -6,6 +6,7 @@ import { cartTotal, clearCart, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 import { PageHeader } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 const FIELDS = [
   ["customerName", "Full name", "name", "text"],
@@ -18,6 +19,7 @@ type Field = (typeof FIELDS)[number][0];
 
 export default function CheckoutPage() {
   const lines = useCart();
+  const { t } = useT();
   const navigate = useNavigate();
   const [form, setForm] = useState<Record<Field, string>>({ customerName: "", customerPhone: "", customerEmail: "", shippingAddress: "", shippingCity: "" });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -62,29 +64,29 @@ export default function CheckoutPage() {
         setErrors(found);
         if (Object.keys(found).length === 0) setMessage(err.message);
       } else {
-        setMessage(err instanceof Error ? err.message : "Your order could not be placed. Please try again.");
+        setMessage(err instanceof Error ? err.message : t("Your order could not be placed. Please try again."));
       }
     }
   }
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <PageHeader title="Checkout" />
+      <PageHeader title={t("Checkout")} />
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
         <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-4">
           {customer === null && (
             <p className="rounded-lg border border-shop-line bg-white px-4 py-3 text-sm text-shop-muted">
-              Have an account?{" "}
+              {t("Have an account?")}{" "}
               <Link to="/account/sign-in" state={{ from: "/checkout" }} className="underline underline-offset-2 hover:text-shop-ink">
-                Sign in
+                {t("Sign in")}
               </Link>{" "}
-              to fill this in and keep the order in your account. Or just continue as a guest.
+              {t("to fill this in and keep the order in your account. Or just continue as a guest.")}
             </p>
           )}
           {FIELDS.map(([name, label, autoComplete, type]) => (
             <div key={name}>
               <label htmlFor={name} className="block text-sm font-medium">
-                {label}
+                {t(label)}
               </label>
               <input
                 id={name}
@@ -104,7 +106,7 @@ export default function CheckoutPage() {
             </div>
           ))}
           <fieldset className="pt-2">
-            <legend className="text-sm font-medium">Payment</legend>
+            <legend className="text-sm font-medium">{t("Payment")}</legend>
             {(
               [
                 ["COD", "Cash on delivery", "Pay in cash when your order arrives."],
@@ -114,19 +116,19 @@ export default function CheckoutPage() {
               <label key={value} className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg bg-white px-4 py-3 ring-1 ring-shop-line has-[:checked]:ring-2 has-[:checked]:ring-shop-primary">
                 <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} className="mt-1 accent-shop-primary" />
                 <span>
-                  {label}
-                  <span className="block text-sm text-shop-muted">{hint}</span>
+                  {t(label)}
+                  <span className="block text-sm text-shop-muted">{t(hint)}</span>
                 </span>
               </label>
             ))}
           </fieldset>
           <div aria-live="assertive">{message && <p className={noticeClass("error")}>{message}</p>}</div>
           <button type="submit" disabled={saving} className={`${buttonClass("primary", "lg")} w-full sm:w-auto`}>
-            {saving ? "Placing order…" : "Place order"}
+            {saving ? t("Placing order…") : t("Place order")}
           </button>
         </form>
         <aside className="h-fit rounded-xl bg-shop-panel p-6">
-          <h2 className="font-display text-xl">Your order</h2>
+          <h2 className="font-display text-xl">{t("Your order")}</h2>
           <ul className="mt-4 space-y-2 text-sm">
             {lines.map((l) => (
               <li key={l.variantId} className="flex justify-between gap-4">
@@ -138,11 +140,11 @@ export default function CheckoutPage() {
             ))}
           </ul>
           <p className="mt-4 flex items-baseline justify-between border-t border-shop-line pt-4">
-            <span className="text-shop-muted">Total</span>
+            <span className="text-shop-muted">{t("Total")}</span>
             <span className="text-2xl tabular-nums">{formatRupees(cartTotal(lines))}</span>
           </p>
           <Link to="/cart" className="mt-4 inline-block text-sm text-shop-muted underline underline-offset-4 hover:text-shop-ink">
-            Edit cart
+            {t("Edit cart")}
           </Link>
         </aside>
       </div>

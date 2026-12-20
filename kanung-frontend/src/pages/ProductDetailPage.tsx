@@ -7,6 +7,7 @@ import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
 import { isLight, tone } from "../lib/swatch.ts";
 import { buttonClass } from "../lib/ui.ts";
+import { useT } from "../i18n/index.tsx";
 
 interface Variant {
   id: string;
@@ -39,6 +40,7 @@ const pick = (selected: boolean, available: boolean) =>
 
 export default function ProductDetailPage() {
   const { slug = "" } = useParams();
+  const { t } = useT();
   const { data: product, error } = useShopData<Product>(`/api/shop/products/${encodeURIComponent(slug)}`);
   const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function ProductDetailPage() {
       <main className="mx-auto max-w-6xl px-6 py-16">
         <h1 className="font-display text-3xl">{error}</h1>
         <Link to="/products" className="mt-4 inline-block text-shop-muted underline underline-offset-4 hover:text-shop-ink">
-          See all clothing
+          {t("See all clothing")}
         </Link>
       </main>
     );
@@ -60,7 +62,7 @@ export default function ProductDetailPage() {
     return (
       <main className="mx-auto max-w-6xl px-6 py-16">
         <p role="status" className="text-shop-muted">
-          Loading…
+          {t("Loading…")}
         </p>
       </main>
     );
@@ -74,14 +76,14 @@ export default function ProductDetailPage() {
   const selected = size ? variantFor(size) : undefined;
   const colorInStock = (c: string) => product.variants.some((v) => v.color === c && v.availableQuantity > 0);
 
-  let stockText = "Choose a size";
+  let stockText = t("Choose a size");
   let stockTone = "text-shop-muted";
   if (!product.variants.some((v) => v.availableQuantity > 0)) {
-    stockText = "Out of stock";
+    stockText = t("Out of stock");
     stockTone = "text-shop-accent";
   } else if (selected) {
     const left = selected.availableQuantity;
-    stockText = left <= 0 ? "Out of stock in this size" : left <= selected.lowStockThreshold ? `Only ${left} left` : "In stock";
+    stockText = left <= 0 ? t("Out of stock in this size") : left <= selected.lowStockThreshold ? t("Only {count} left", { count: left }) : t("In stock");
     stockTone = left > 0 && left > selected.lowStockThreshold ? "text-shop-ink" : "text-shop-accent";
   }
 
@@ -89,7 +91,7 @@ export default function ProductDetailPage() {
     <main className="mx-auto max-w-6xl px-6 py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-shop-muted">
         <Link to="/products" className="hover:text-shop-ink hover:underline">
-          All clothing
+          {t("All clothing")}
         </Link>
         <span aria-hidden> / </span>
         <Link to={`/products?category=${product.category.slug}`} className="hover:text-shop-ink hover:underline">
@@ -113,7 +115,7 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => setPhoto(i)}
-                    aria-label={`Photo ${i + 1}`}
+                    aria-label={t("Photo {number}", { number: i + 1 })}
                     aria-pressed={photo === i}
                     className={`size-16 overflow-hidden rounded-lg ring-offset-2 ring-offset-shop-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${photo === i ? "ring-2 ring-shop-primary" : ""}`}
                   >
@@ -132,7 +134,7 @@ export default function ProductDetailPage() {
 
           <fieldset className="mt-8">
             <legend className="text-sm text-shop-muted">
-              Colour: <span className="text-shop-ink">{activeColor}</span>
+              {t("Colour:")} <span className="text-shop-ink">{activeColor}</span>
             </legend>
             <div className="mt-3 flex flex-wrap gap-3">
               {colors.map((c) => (
@@ -144,7 +146,7 @@ export default function ProductDetailPage() {
                     setSize(null);
                   }}
                   aria-pressed={c === activeColor}
-                  aria-label={`${c}${colorInStock(c) ? "" : ", out of stock"}`}
+                  aria-label={colorInStock(c) ? c : t("{name}, out of stock", { name: c })}
                   title={c}
                   className={`size-9 rounded-full ring-offset-2 ring-offset-shop-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${
                     c === activeColor ? "ring-2 ring-shop-primary" : isLight(tone(c)) ? "ring-1 ring-black/15" : ""
@@ -156,7 +158,7 @@ export default function ProductDetailPage() {
           </fieldset>
 
           <fieldset className="mt-6">
-            <legend className="text-sm text-shop-muted">Size</legend>
+            <legend className="text-sm text-shop-muted">{t("Size")}</legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {sizes.map((s) => {
                 const variant = variantFor(s);
@@ -168,7 +170,7 @@ export default function ProductDetailPage() {
                     disabled={!available}
                     onClick={() => setSize(s)}
                     aria-pressed={size === s}
-                    aria-label={`${s}${available ? "" : ", out of stock"}`}
+                    aria-label={available ? s : t("{name}, out of stock", { name: s })}
                     className={pick(size === s, available)}
                   >
                     {s}
@@ -207,14 +209,14 @@ export default function ProductDetailPage() {
                   }}
                   className={buttonClass("primary", "lg")}
                 >
-                  {selected && inCart > 0 && !canAdd ? "All in your cart" : "Add to cart"}
+                  {selected && inCart > 0 && !canAdd ? t("All in your cart") : t("Add to cart")}
                 </button>
                 <p aria-live="polite" className="text-sm">
                   {added && (
                     <>
-                      Added {added}.{" "}
+                      {t("Added {item}.", { item: added })}{" "}
                       <Link to="/cart" className="text-shop-primary underline underline-offset-4">
-                        View cart
+                        {t("View cart")}
                       </Link>
                     </>
                   )}
@@ -227,11 +229,11 @@ export default function ProductDetailPage() {
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {product.material && (
               <>
-                <dt className="text-shop-muted">Material</dt>
+                <dt className="text-shop-muted">{t("Material")}</dt>
                 <dd>{product.material}</dd>
               </>
             )}
-            <dt className="text-shop-muted">Product code</dt>
+            <dt className="text-shop-muted">{t("Product code")}</dt>
             <dd className="font-mono text-xs leading-5">{selected?.sku ?? product.productCode}</dd>
           </dl>
         </div>

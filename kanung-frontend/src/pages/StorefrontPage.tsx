@@ -6,6 +6,7 @@ import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
 import { DEFAULT_LAYOUT, useShopTheme, type LayoutSection } from "../lib/theme.ts";
 import { buttonClass } from "../lib/ui.ts";
+import { useT } from "../i18n/index.tsx";
 
 const CATEGORIES = [
   ["Women", "women"],
@@ -15,6 +16,7 @@ const CATEGORIES = [
 
 export default function StorefrontPage() {
   const theme = useShopTheme();
+  const { t } = useT();
   const { data, error } = useShopData<{ items: ShopProduct[] }>("/api/shop/products?limit=8");
   const products = data?.items ?? [];
   const heroColors = [...new Set(products.flatMap((p) => p.colors))];
@@ -24,7 +26,7 @@ export default function StorefrontPage() {
     categories: (
       <section key="categories" aria-labelledby="categories-heading" className="mx-auto max-w-6xl px-6 py-8">
         <h2 id="categories-heading" className="font-display text-2xl">
-          Shop by category
+          {t("Shop by category")}
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {CATEGORIES.map(([label, slug]) => (
@@ -33,7 +35,7 @@ export default function StorefrontPage() {
                 to={`/products?category=${slug}`}
                 className="block rounded-xl bg-shop-panel px-6 py-8 transition-colors hover:bg-shop-line focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary"
               >
-                <span className="font-display text-xl">{label}</span>
+                <span className="font-display text-xl">{t(label)}</span>
               </Link>
             </li>
           ))}
@@ -44,10 +46,10 @@ export default function StorefrontPage() {
       <section key="newArrivals" aria-labelledby="new-heading" className="mx-auto max-w-6xl px-6 py-12">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="new-heading" className="font-display text-2xl">
-            New in
+            {t("New in")}
           </h2>
           <Link to="/products" className="text-sm text-shop-muted underline-offset-4 hover:text-shop-ink hover:underline">
-            See all
+            {t("See all")}
           </Link>
         </div>
         {error ? (
@@ -56,7 +58,7 @@ export default function StorefrontPage() {
           </p>
         ) : !data ? (
           <p role="status" className="mt-6 text-shop-muted">
-            Loading…
+            {t("Loading…")}
           </p>
         ) : (
           <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
@@ -83,10 +85,10 @@ export default function StorefrontPage() {
                 <p className="mt-4 max-w-md text-lg text-shop-muted">{section.subtitle}</p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Link to="/products" className={buttonClass("primary", "lg")}>
-                    Shop all
+                    {t("Shop all")}
                   </Link>
                   <Link to="/products?category=women" className={buttonClass("secondary", "lg")}>
-                    Women
+                    {t("Women")}
                   </Link>
                 </div>
               </div>
@@ -94,7 +96,7 @@ export default function StorefrontPage() {
                 {theme?.bannerUrl ? (
                   <img src={imageSrc(theme.bannerUrl)} alt="" className="size-full object-cover" />
                 ) : (
-                  <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name="Clothes from the KANUNG collection" />
+                  <ProductVisual image={products.find((p) => p.image)?.image ?? null} colors={heroColors.slice(0, 4)} name={t("Clothes from the KANUNG collection")} />
                 )}
               </div>
             </section>

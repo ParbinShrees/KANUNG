@@ -1,17 +1,19 @@
 import { imageSrc } from "../lib/products.ts";
 import { isLight, tone } from "../lib/swatch.ts";
+import { useT } from "../i18n/index.tsx";
 
 /**
  * The product's main photo, or, until a photo is added, its colours as a stack of folded
  * cloth, so a card never shows an empty grey box.
  */
 export default function ProductVisual({ image, colors, name, className = "" }: { image: string | null; colors: string[]; name: string; className?: string }) {
+  const { t } = useT();
   if (image) return <img src={imageSrc(image)} alt={name} className={`h-full w-full object-cover ${className}`} />;
   const folds = (colors.length ? colors : ["Cream"]).slice(0, 4);
   return (
     <div
       role="img"
-      aria-label={`${name}, in ${colors.join(", ") || "one colour"}`}
+      aria-label={t("{name}, in {colors}", { name, colors: colors.join(", ") || t("one colour") })}
       className={`flex h-full w-full flex-col-reverse items-center justify-center bg-shop-panel px-[14%] ${className}`}
     >
       {/* Bottom fold first; each one above is a little narrower, like a pile on a shop shelf. */}

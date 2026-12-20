@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { formatRupees } from "../lib/money.ts";
 import ColorDots from "./ColorDots.tsx";
 import ProductVisual from "./ProductVisual.tsx";
+import { useT } from "../i18n/index.tsx";
 
 export interface ShopProduct {
   id: string;
@@ -15,6 +16,7 @@ export interface ShopProduct {
 }
 
 export default function ProductCard({ product }: { product: ShopProduct }) {
+  const { t } = useT();
   return (
     <Link
       to={`/products/${product.slug}`}
@@ -27,7 +29,7 @@ export default function ProductCard({ product }: { product: ShopProduct }) {
       {product.brand && <p className="text-sm text-shop-muted">{product.brand}</p>}
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className="tabular-nums text-shop-ink">{formatRupees(product.price)}</p>
-        {product.inStock ? <ColorDots colors={product.colors} /> : <span className="text-sm text-shop-accent">Out of stock</span>}
+        {product.inStock ? <ColorDots colors={product.colors} /> : <span className="text-sm text-shop-accent">{t("Out of stock")}</span>}
       </div>
     </Link>
   );
