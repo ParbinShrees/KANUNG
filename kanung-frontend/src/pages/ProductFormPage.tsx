@@ -5,6 +5,7 @@ import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
 import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.ts";
 import { Button, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
+import { stageColor } from "../lib/swatch.ts";
 import { useT, type T } from "../i18n/index.tsx";
 
 type Status = keyof typeof STATUS_LABEL;
@@ -32,8 +33,16 @@ interface Product {
   status: Status;
   basePrice: number;
   categoryId: string;
-  images: { url: string }[];
+  images: Photo[];
   variants: (Variant & { costPrice: number })[];
+}
+
+/** A photo as saved: the original, its background-removed copy and main colour, and whether the shop uses the copy. */
+interface Photo {
+  url: string;
+  cutoutUrl: string | null;
+  color: string | null;
+  useCutout: boolean;
 }
 
 interface Similar {
@@ -68,7 +77,7 @@ export default function ProductFormPage() {
   const [sizes, setSizes] = useState("");
   const [colors, setColors] = useState("");
   const [opening, setOpening] = useState<Record<string, string>>({});
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<Photo[]>([]);
   const [uploading, setUploading] = useState(false);
 
   const [similar, setSimilar] = useState<Similar[]>([]);
@@ -96,7 +105,7 @@ export default function ProductFormPage() {
         setStatus(p.status);
         setSizes([...new Set(p.variants.map((v) => v.size))].join(", "));
         setColors([...new Set(p.variants.map((v) => v.color))].join(", "));
-        setImages(p.images.map((img) => img.url));
+        setImages(p.images);
       })
       .catch((err: unknown) => setLoadError(errorText(err, t)));
   }, [id, isNew, t]);
@@ -134,8 +143,9 @@ export default function ProductFormPage() {
     setMessage(null);
     try {
       for (const file of Array.from(files)) {
-        const { url } = await apiFetch<{ url: string }>("/api/uploads", { method: "POST", body: file, headers: { "Content-Type": file.type } });
-        setImages((list) => [...list, url]);
+        // ?cutout=1: the server also removes the background (a few seconds; longer for the first photo after a restart).
+        const photo = await apiFetch<Omit<Photo, "useCutout">>("/api/uploads?cutout=1", { method: "POST", body: file, headers: { "Content-Type": file.type } });
+        setImages((list) => [...list, { ...photo, useCutout: true }]);
       }
     } catch (err) {
       setMessage({ text: errorText(err, t), error: true });
@@ -328,16 +338,37 @@ export default function ProductFormPage() {
             {t("Photos")}
           </h2>
           <p className="mt-1 text-sm text-shop-muted">{t("The first photo is the main one. JPEG, PNG or WebP, up to 5 MB each.")}</p>
+          <p className="mt-1 text-sm text-shop-muted">{t("The shop shows each photo without its background, on a stage in its main colour. If a cut-out looks wrong, tick \"Use the original photo\".")}</p>
           {images.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-3">
-              {images.map((url, i) => (
-                <li key={url} className="w-28">
-                  <img src={imageSrc(url)} alt={`Photo ${i + 1}`} className="aspect-square w-28 rounded-lg border border-shop-line object-cover" />
+              {images.map((img, i) => (
+                <li key={img.url} className="w-28">
+                  {img.cutoutUrl && img.color && img.useCutout ? (
+                    <img
+                      src={imageSrc(img.cutoutUrl)}
+                      alt={t("Photo {number}", { number: i + 1 })}
+                      className="aspect-square w-28 rounded-lg border border-shop-line object-contain p-1"
+                      style={{ background: stageColor(img.color) }}
+                    />
+                  ) : (
+                    <img src={imageSrc(img.url)} alt={t("Photo {number}", { number: i + 1 })} className="aspect-square w-28 rounded-lg border border-shop-line object-cover" />
+                  )}
+                  {img.cutoutUrl && (
+                    <label className="mt-1 flex items-start gap-1.5 text-xs text-shop-muted">
+                      <input
+                        type="checkbox"
+                        checked={!img.useCutout}
+                        onChange={(e) => setImages((list) => list.map((p) => (p.url === img.url ? { ...p, useCutout: !e.target.checked } : p)))}
+                        className="mt-0.5 accent-shop-ink"
+                      />
+                      {t("Use the original photo")}
+                    </label>
+                  )}
                   <div className="mt-1 flex justify-between text-xs">
                     <button type="button" disabled={i === 0} onClick={() => moveImage(i, 0)} className={`text-shop-muted underline disabled:no-underline disabled:text-shop-muted ${focusRing}`}>
                       {i === 0 ? t("Main") : t("Make main")}
                     </button>
-                    <button type="button" onClick={() => setImages((list) => list.filter((u) => u !== url))} className={`text-red-700 underline ${focusRing}`}>
+                    <button type="button" onClick={() => setImages((list) => list.filter((p) => p.url !== img.url))} className={`text-red-700 underline ${focusRing}`}>
                       {t("Remove")}
                     </button>
                   </div>
@@ -346,7 +377,7 @@ export default function ProductFormPage() {
             </ul>
           )}
           <label className={`mt-3 inline-block cursor-pointer ${secondaryButton}`}>
-            {uploading ? t("Uploading…") : t("Add photos")}
+            {uploading ? t("Uploading and removing the background…") : t("Add photos")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"

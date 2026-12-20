@@ -29,3 +29,6 @@ export const isLight = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 200;
 };
+
+/** Showcase stage colour: a soft tint of the item's colour, so even a black item stands out. */
+export const stageColor = (color: string) => `color-mix(in srgb, ${color} 22%, var(--color-shop-panel))`;

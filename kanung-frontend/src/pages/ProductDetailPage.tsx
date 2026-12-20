@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addToCart, useCart } from "../lib/cart.ts";
 import ProductVisual from "../components/ProductVisual.tsx";
+import Showcase, { type ShowcaseImage } from "../components/Showcase.tsx";
+import { stageColor } from "../lib/swatch.ts";
 import { formatRupees } from "../lib/money.ts";
 import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
@@ -28,7 +30,7 @@ interface Product {
   material: string | null;
   price: number;
   category: { name: string; slug: string };
-  images: { url: string; alt: string | null }[];
+  images: { url: string; alt: string | null; showcase: ShowcaseImage | null }[];
   variants: Variant[];
 }
 
@@ -68,6 +70,7 @@ export default function ProductDetailPage() {
     );
   }
 
+  const shown = product.images[photo] ?? product.images[0];
   const colors = unique(product.variants.map((v) => v.color));
   const sizes = unique(product.variants.map((v) => v.size));
   // Start on the first colour that has stock, so the page opens on something you can buy.
@@ -102,8 +105,10 @@ export default function ProductDetailPage() {
       <div className="mt-6 grid gap-10 md:grid-cols-2">
         <div>
           <div className="aspect-[4/5] overflow-hidden rounded-2xl">
-            {product.images.length ? (
-              <img src={imageSrc(product.images[photo]?.url ?? product.images[0].url)} alt={product.images[photo]?.alt ?? product.name} className="h-full w-full object-cover" />
+            {shown?.showcase ? (
+              <Showcase key={shown.url} image={shown.showcase} alt={shown.alt ?? product.name} />
+            ) : shown ? (
+              <img src={imageSrc(shown.url)} alt={shown.alt ?? product.name} className="h-full w-full object-cover" />
             ) : (
               <ProductVisual image={null} colors={[activeColor, ...colors.filter((c) => c !== activeColor)]} name={product.name} />
             )}
@@ -119,7 +124,11 @@ export default function ProductDetailPage() {
                     aria-pressed={photo === i}
                     className={`size-16 overflow-hidden rounded-lg ring-offset-2 ring-offset-shop-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary ${photo === i ? "ring-2 ring-shop-primary" : ""}`}
                   >
-                    <img src={imageSrc(img.url)} alt="" className="h-full w-full object-cover" />
+                    {img.showcase ? (
+                      <img src={imageSrc(img.showcase.url)} alt="" className="h-full w-full object-contain p-1" style={{ background: stageColor(img.showcase.color) }} />
+                    ) : (
+                      <img src={imageSrc(img.url)} alt="" className="h-full w-full object-cover" />
+                    )}
                   </button>
                 </li>
               ))}

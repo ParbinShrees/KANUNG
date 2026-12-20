@@ -517,4 +517,9 @@ export const ne: Record<string, string> = {
   "Could not load.": "लोड गर्न सकिएन।",
   "You can try again in 1 second": "१ सेकेन्डपछि फेरि प्रयास गर्न सक्नुहुन्छ",
   "You can try again in {n} seconds": "{n} सेकेन्डपछि फेरि प्रयास गर्न सक्नुहुन्छ",
+
+  // Product showcase (step 10a)
+  "Uploading and removing the background…": "अपलोड गर्दै र पृष्ठभूमि हटाउँदै…",
+  "Use the original photo": "सक्कली फोटो प्रयोग गर्नुहोस्",
+  "The shop shows each photo without its background, on a stage in its main colour. If a cut-out looks wrong, tick \"Use the original photo\".": "पसलमा हरेक फोटो पृष्ठभूमि बिना, त्यसको मुख्य रङको मञ्चमा देखिन्छ। काटिएको फोटो नमिलेमा \"सक्कली फोटो प्रयोग गर्नुहोस्\" मा चिन्ह लगाउनुहोस्।",
 };
