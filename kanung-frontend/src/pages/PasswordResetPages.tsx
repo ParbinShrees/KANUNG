@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch, ApiError } from "../lib/api.ts";
-import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
+import { inputClass } from "../lib/ui.ts";
+import { Button, Notice } from "../components/ui.tsx";
 
 const linkClass = "text-sm text-shop-muted underline underline-offset-2 hover:text-shop-ink";
 
@@ -60,17 +61,17 @@ export function ForgotPasswordPage() {
   return (
     <Card title="Forgot password">
       {sent ? (
-        <p role="status" className={`mt-4 ${noticeClass("success")}`}>
+        <Notice tone="success" className="mt-4">
           If {email.trim()} belongs to a staff account, a reset link is on its way. It works for 1 hour.
-        </p>
+        </Notice>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
           <p className="text-sm text-shop-muted">Enter your staff email and we'll send you a link to choose a new password.</p>
           <Field id="email" label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <div aria-live="assertive">{error && <p className={noticeClass("error")}>{error}</p>}</div>
-          <button type="submit" disabled={submitting} className={`w-full ${primaryButton}`}>
+          <div aria-live="assertive">{error && <Notice tone="error">{error}</Notice>}</div>
+          <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? "Sending…" : "Send reset link"}
-          </button>
+          </Button>
         </form>
       )}
     </Card>
@@ -108,9 +109,9 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <Card title="Choose a new password">
-        <p className={`mt-4 ${noticeClass("error")}`}>
+        <Notice tone="error" className="mt-4">
           This link is incomplete. <Link to="/admin/forgot-password" className="underline">Ask for a new one</Link>
-        </p>
+        </Notice>
       </Card>
     );
   }
@@ -118,16 +119,16 @@ export function ResetPasswordPage() {
   return (
     <Card title="Choose a new password">
       {done ? (
-        <p role="status" className={`mt-4 ${noticeClass("success")}`}>
+        <Notice tone="success" className="mt-4">
           Your password was changed. Sign in with the new one.
-        </p>
+        </Notice>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
           <Field id="newPassword" label="New password" hint="8 to 128 characters" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <Field id="confirm" label="Confirm new password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           <div aria-live="assertive">
             {error && (
-              <p className={noticeClass("error")}>
+              <Notice tone="error">
                 {error.replace(" Ask for a new one.", "")}
                 {error.includes("Ask for a new one") && (
                   <>
@@ -135,12 +136,12 @@ export function ResetPasswordPage() {
                     <Link to="/admin/forgot-password" className="underline">Send a new link</Link>
                   </>
                 )}
-              </p>
+              </Notice>
             )}
           </div>
-          <button type="submit" disabled={submitting} className={`w-full ${primaryButton}`}>
+          <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? "Saving…" : "Save new password"}
-          </button>
+          </Button>
         </form>
       )}
     </Card>

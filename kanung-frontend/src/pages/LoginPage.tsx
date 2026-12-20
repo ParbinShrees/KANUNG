@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, type Location } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
-import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
+import { inputClass } from "../lib/ui.ts";
+import { Button, Notice } from "../components/ui.tsx";
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -76,9 +77,9 @@ export default function LoginPage() {
       <p className="text-base font-semibold text-shop-ink">KANUNG</p>
       <h1 className="mt-2 text-2xl font-semibold">Staff sign in</h1>
       {notice && !error && (
-        <p role="status" className={`mt-4 ${noticeClass("info")}`}>
+        <Notice tone="info" className="mt-4">
           {notice}
-        </p>
+        </Notice>
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <div>
@@ -122,7 +123,7 @@ export default function LoginPage() {
           )}
         </div>
         <div aria-live="assertive">
-          {error && <p className={noticeClass("error")}>{error}</p>}
+          {error && <Notice tone="error">{error}</Notice>}
         </div>
         {/* role="timer" is not announced every second; the error above is announced once. */}
         {waitSeconds > 0 && (
@@ -130,13 +131,12 @@ export default function LoginPage() {
             You can try again in {waitSeconds} {waitSeconds === 1 ? "second" : "seconds"}
           </p>
         )}
-        <button
+        <Button
           type="submit"
-          disabled={submitting || waitSeconds > 0}
-          className={`w-full ${primaryButton}`}
+          disabled={submitting || waitSeconds > 0} className="w-full"
         >
           {submitting ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
       <p className="mt-6">
         <Link to="/admin/forgot-password" className="text-sm text-shop-muted underline underline-offset-2 hover:text-shop-ink">

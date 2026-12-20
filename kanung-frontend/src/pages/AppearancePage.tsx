@@ -3,7 +3,8 @@ import ProductVisual from "../components/ProductVisual.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { imageSrc } from "../lib/products.ts";
 import { FONT_CHOICES, themeStyle, type LayoutSection, type ThemeColors, type ThemeFonts } from "../lib/theme.ts";
-import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { focusRing, inputClass, secondaryButton } from "../lib/ui.ts";
+import { Button, Notice, PageHeader } from "../components/ui.tsx";
 
 interface FullTheme {
   id: string;
@@ -212,8 +213,7 @@ export default function AppearancePage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Appearance</h1>
-      <p className="mt-1 text-shop-muted">How the online shop looks, and the store details customers see.</p>
+      <PageHeader title="Appearance" description="How the online shop looks, and the store details customers see." />
 
       <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Themes">
         {themes.map((t) => (
@@ -236,9 +236,9 @@ export default function AppearancePage() {
           aria-label="New theme name"
           className="w-40 rounded-full border border-shop-line bg-white px-3 py-1.5 text-sm focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
         />
-        <button type="button" disabled={creating || !newName.trim()} onClick={() => void createTheme()} className={secondaryButton}>
+        <Button type="button" disabled={creating || !newName.trim()} onClick={() => void createTheme()} variant="secondary" size="sm">
           {creating ? "Adding…" : "+ Add theme"}
-        </button>
+        </Button>
       </div>
       <p className="mt-2 text-sm text-shop-muted">
         {draft.name}: <span className={draft.live ? "text-emerald-700" : ""}>{statusLabel(draft)}</span>
@@ -419,10 +419,10 @@ export default function AppearancePage() {
           </Section>
 
           <div className="sticky bottom-0 -mx-6 border-t border-shop-line bg-shop-bg/95 px-6 py-4">
-            <div aria-live="polite">{notice && <p className={`mb-3 ${noticeClass(notice.tone)}`}>{notice.text}</p>}</div>
-            <button type="submit" disabled={saving || uploading !== null} className={primaryButton}>
+            <div aria-live="polite">{notice && <Notice tone={notice.tone} className="mb-3">{notice.text}</Notice>}</div>
+            <Button type="submit" disabled={saving || uploading !== null}>
               {saving ? "Saving…" : "Save"}
-            </button>
+            </Button>
           </div>
         </form>
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { noticeClass } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { EmptyState, Notice, PageHeader, Table } from "../components/ui.tsx";
 
 export interface ChannelTotals {
   online: { total: number; count: number };
@@ -38,11 +39,11 @@ export default function ReportsPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Reports</h1>
+      <PageHeader title="Reports" description="Paid sales, profit, best sellers and stock, counted in Nepal time." />
       {error ? (
-        <p role="alert" className={`mt-4 max-w-md ${noticeClass("error")}`}>
+        <Notice tone="error" className="mt-4 max-w-md">
           {error}
-        </p>
+        </Notice>
       ) : !report ? (
         <p role="status" className="mt-4 text-shop-muted">
           Loading…
@@ -65,10 +66,11 @@ export default function ReportsPage() {
               Top-selling products this month
             </h2>
             {report.topProducts.length === 0 ? (
-              <p className="mt-2 text-shop-muted">No sales yet this month.</p>
+              <div className="mt-3">
+                <EmptyState title="No sales yet this month." />
+              </div>
             ) : (
-              <div className="relative mt-2 overflow-x-auto">
-                <table className="w-full text-left text-sm">
+              <Table className="mt-3">
                   <thead className="border-b border-shop-line text-shop-muted">
                     <tr>
                       <th scope="col" className="py-2 pr-4 font-medium">Product</th>
@@ -87,8 +89,7 @@ export default function ReportsPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </Table>
             )}
           </section>
 
@@ -96,7 +97,7 @@ export default function ReportsPage() {
             <h2 id="stock-heading" className="text-lg font-medium">
               Stock and payments
             </h2>
-            <div className="mt-3 grid gap-4 sm:grid-cols-4">
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label="Stock value (at cost)" value={formatRupees(report.stock.stockValue)} />
               <Stat label="Low stock" value={String(report.stock.lowStockCount)} link={report.stock.lowStockCount > 0 ? "/admin" : undefined} />
               <Stat label="Out of stock" value={String(report.stock.outOfStockCount)} link={report.stock.outOfStockCount > 0 ? "/admin" : undefined} />
@@ -115,13 +116,13 @@ export default function ReportsPage() {
 
 function Stat({ label, value, link }: { label: string; value: string; link?: string }) {
   const body = (
-    <div className="rounded-lg border border-shop-line p-4">
-      <p className="text-sm font-medium text-shop-muted">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+    <div className="h-full rounded-xl border border-shop-line bg-white p-5 transition-colors hover:border-shop-muted/40">
+      <p className="text-sm text-shop-muted">{label}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums">{value}</p>
     </div>
   );
   return link ? (
-    <Link to={link} className="rounded-lg transition-colors hover:bg-shop-bg">
+    <Link to={link} className={`rounded-xl ${focusRing}`}>
       {body}
     </Link>
   ) : (
@@ -137,12 +138,12 @@ const row = (label: string, value: string) => (
 );
 
 /** One period's sales: total, online vs in-store, then items, cost and profit. */
-export function PeriodCard({ label, totals }: { label: string; totals: ChannelTotals }) {
+export function PeriodCard({ label, totals, bare }: { label: string; totals: ChannelTotals; bare?: boolean }) {
   const { online, inStore, itemsSold, cost, profit, costMissing } = totals;
   return (
-    <div className="rounded-lg border border-shop-line p-4">
-      <p className="text-sm font-medium text-shop-muted">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{formatRupees(online.total + inStore.total)}</p>
+    <div className={bare ? "" : "rounded-xl border border-shop-line bg-white p-5"}>
+      <p className="text-sm text-shop-muted">{label}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums">{formatRupees(online.total + inStore.total)}</p>
       <dl className="mt-2 space-y-0.5 text-sm text-shop-muted">
         {row(`Online (${online.count})`, formatRupees(online.total))}
         {row(`In-store (${inStore.count})`, formatRupees(inStore.total))}

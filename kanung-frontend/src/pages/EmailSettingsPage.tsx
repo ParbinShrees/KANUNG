@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api.ts";
-import { inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { inputClass } from "../lib/ui.ts";
+import { Button, Notice, PageHeader } from "../components/ui.tsx";
 
 interface EmailSettings {
   alertEmails: string[];
@@ -82,14 +83,13 @@ export default function EmailSettingsPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Email</h1>
-      <p className="mt-1 max-w-xl text-shop-muted">Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account.</p>
+      <PageHeader title="Email" description="Where the shop sends an email for every sale and payment, and a daily summary. Emails are sent from the shop's Gmail account." />
 
-      <p className={`mt-6 max-w-xl ${noticeClass(settings.smtpConfigured ? "success" : "info")}`}>
+      <Notice tone={settings.smtpConfigured ? "success" : "info"} className="mt-6 max-w-xl">
         {settings.smtpConfigured
           ? "Gmail is connected."
           : "Gmail is not connected yet: add SMTP_USER and SMTP_PASS (a Gmail app password) to kanung-backend/.env and restart the app. Until then, emails are printed in the server console. See SETUP_GUIDE.md."}
-      </p>
+      </Notice>
 
       <form onSubmit={save} noValidate className="mt-6 max-w-xl space-y-6">
         <div>
@@ -127,15 +127,15 @@ export default function EmailSettingsPage() {
           </div>
         </fieldset>
 
-        <div aria-live="polite">{notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}</div>
+        <div aria-live="polite">{notice && <Notice tone={notice.tone}>{notice.text}</Notice>}</div>
 
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={busy !== null} className={primaryButton}>
+          <Button type="submit" disabled={busy !== null}>
             {busy === "save" ? "Saving…" : "Save"}
-          </button>
-          <button type="button" onClick={() => void sendTest()} disabled={busy !== null || settings.alertEmails.length === 0} className={secondaryButton}>
+          </Button>
+          <Button type="button" onClick={() => void sendTest()} disabled={busy !== null || settings.alertEmails.length === 0} variant="secondary" size="sm">
             {busy === "test" ? "Sending…" : "Send a test email"}
-          </button>
+          </Button>
         </div>
       </form>
     </main>

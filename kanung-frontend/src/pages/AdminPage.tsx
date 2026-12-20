@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { apiFetch } from "../lib/api.ts";
-import { focusRing, noticeClass } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Card, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { PeriodCard, type Report } from "./ReportsPage.tsx";
 import type { StockVariant } from "./StockPage.tsx";
 
@@ -16,15 +17,16 @@ export default function AdminPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
       {notice && (
-        <p role="status" className={`mb-6 max-w-md ${noticeClass("success")}`}>
+        <Notice tone="success" className="mb-6 max-w-md">
           {notice}
-        </p>
+        </Notice>
       )}
-      <h1 className="text-2xl font-semibold">Back office</h1>
-      <LiveTheme />
+      <PageHeader title="Back office" description={<LiveTheme />} />
       {user?.areas.includes("settings") && <EmailReminder />}
-      {user?.areas.includes("reports") && <SalesToday />}
-      {user?.areas.includes("payments") && <PendingPayments />}
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {user?.areas.includes("reports") && <SalesToday />}
+        {user?.areas.includes("payments") && <PendingPayments />}
+      </div>
       {user?.areas.includes("stockMove") && <LowStock />}
     </main>
   );
@@ -40,12 +42,12 @@ function EmailReminder() {
   }, []);
   if (!missing) return null;
   return (
-    <p className={`mt-6 max-w-xl ${noticeClass("info")}`}>
+    <Notice className="mt-6 max-w-xl">
       Add an address to receive sale emails.{" "}
       <Link to="/admin/email" className={`underline ${focusRing}`}>
         Open Email settings
       </Link>
-    </p>
+    </Notice>
   );
 }
 
@@ -59,27 +61,27 @@ function SalesToday() {
   }, []);
 
   return (
-    <section aria-labelledby="today-heading" className="mt-6">
-      <h2 id="today-heading" className="text-lg font-medium">
+    <Card>
+      <h2 id="today-heading" className="text-base font-medium">
         Sales today
       </h2>
       {error ? (
-        <p role="alert" className="mt-2 text-red-700">
+        <Notice tone="error" className="mt-3">
           {error}
-        </p>
+        </Notice>
       ) : !today ? (
         <p role="status" className="mt-2 text-shop-muted">
-          Loading�
+          Loading…
         </p>
       ) : (
-        <div className="mt-3 max-w-xs">
-          <PeriodCard label="Paid so far today" totals={today} />
-          <Link to="/admin/reports" className={`mt-2 inline-block text-sm text-shop-muted underline ${focusRing}`}>
+        <div className="mt-3">
+          <PeriodCard label="Paid so far today" totals={today} bare />
+          <Link to="/admin/reports" className={`mt-3 inline-block text-sm text-shop-muted underline ${focusRing}`}>
             Week and month in Reports
           </Link>
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -93,14 +95,14 @@ function PendingPayments() {
   }, []);
 
   return (
-    <section aria-labelledby="payments-heading" className="mt-6">
-      <h2 id="payments-heading" className="text-lg font-medium">
+    <Card>
+      <h2 id="payments-heading" className="text-base font-medium">
         Bank transfers
       </h2>
       {error ? (
-        <p role="alert" className="mt-2 text-red-700">
+        <Notice tone="error" className="mt-3">
           {error}
-        </p>
+        </Notice>
       ) : count === null ? (
         <p role="status" className="mt-2 text-shop-muted">
           Loading…
@@ -109,13 +111,13 @@ function PendingPayments() {
         <p className="mt-2 text-shop-muted">No transfers waiting to be checked.</p>
       ) : (
         <p className="mt-2">
-          <span className="tabular-nums">{count}</span> waiting to be checked.{" "}
+          <span className="text-3xl font-medium tabular-nums">{count}</span> waiting to be checked.{" "}
           <Link to="/admin/payments" className={`text-shop-muted underline ${focusRing}`}>
             Open Payments
           </Link>
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -128,9 +130,9 @@ function LiveTheme() {
   }, []);
   if (!name) return null;
   return (
-    <p className="mt-1 text-sm text-shop-muted">
+    <>
       Current look: <span className="text-shop-ink">{name}</span>
-    </p>
+    </>
   );
 }
 
@@ -144,14 +146,14 @@ function LowStock() {
   }, []);
 
   return (
-    <section aria-labelledby="low-heading" className="mt-6">
+    <section aria-labelledby="low-heading" className="mt-8">
       <h2 id="low-heading" className="text-lg font-medium">
         Low stock
       </h2>
       {error ? (
-        <p role="alert" className="mt-2 text-red-700">
+        <Notice tone="error" className="mt-3">
           {error}
-        </p>
+        </Notice>
       ) : !items ? (
         <p role="status" className="mt-2 text-shop-muted">
           Loading…
@@ -159,8 +161,7 @@ function LowStock() {
       ) : items.length === 0 ? (
         <p className="mt-2 text-shop-muted">Everything is above its low-stock level.</p>
       ) : (
-        <div className="relative mt-2 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <Table className="mt-3">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">Item</th>
@@ -187,8 +188,7 @@ function LowStock() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </Table>
       )}
     </section>
   );

@@ -1,13 +1,12 @@
-import { Link } from "react-router-dom";
+import { ButtonLink, PageHeader } from "../components/ui.tsx";
 
 export default function NoAccessPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-8">
-      <h1 className="text-2xl font-semibold">You do not have access</h1>
-      <p className="mt-2 text-shop-muted">Your role cannot use this page. Ask an administrator if you need it.</p>
-      <Link to="/admin" className="mt-4 inline-block rounded text-shop-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-ink">
+      <PageHeader title="You do not have access" description="Your role cannot use this page. Ask an administrator if you need it." />
+      <ButtonLink to="/admin" variant="secondary" className="mt-6">
         Back to the back office
-      </Link>
+      </ButtonLink>
     </main>
   );
 }

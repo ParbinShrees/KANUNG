@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
 import { imageSrc } from "../lib/products.ts";
-import { focusRing, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { focusRing } from "../lib/ui.ts";
+import { Badge, Button, Notice, PageHeader, Table } from "../components/ui.tsx";
 
 interface Order {
   id: string;
@@ -76,28 +77,32 @@ export default function OrderDetailPage() {
       <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
         ← Orders
       </Link>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="font-mono text-2xl font-medium">{order.orderNumber}</h1>
-        <p className="text-shop-muted">
-          {ORDER_STATUS_LABEL[order.orderStatus]} · placed {formatDateTime(order.createdAt)}
-        </p>
+      <div className="mt-2">
+        <PageHeader
+          title={<span className="font-mono">{order.orderNumber}</span>}
+          description={
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <Badge tone={ORDER_STATUS_TONE[order.orderStatus]}>{ORDER_STATUS_LABEL[order.orderStatus]}</Badge> placed {formatDateTime(order.createdAt)}
+            </span>
+          }
+        />
       </div>
 
       <div aria-live="polite" className="mt-4 max-w-xl">
-        {notice && <p className={noticeClass(notice.tone)}>{notice.text}</p>}
+        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       </div>
 
       {(next || order.orderStatus === "PENDING") && (
         <div className="mt-4 flex flex-wrap gap-3">
           {next && (
-            <button type="button" disabled={busy} onClick={() => void run(next[0], next[2])} className={primaryButton}>
+            <Button type="button" disabled={busy} onClick={() => void run(next[0], next[2])}>
               {next[1]}
-            </button>
+            </Button>
           )}
           {order.orderStatus === "PENDING" && (
-            <button type="button" disabled={busy} onClick={() => void run("cancel", "Order cancelled. Its stock is back on sale.")} className={secondaryButton}>
+            <Button type="button" disabled={busy} onClick={() => void run("cancel", "Order cancelled. Its stock is back on sale.")} variant="secondary" size="sm">
               Cancel order
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -107,7 +112,7 @@ export default function OrderDetailPage() {
           <h2 id="items-heading" className="text-lg font-medium">
             Items
           </h2>
-          <table className="mt-2 w-full text-left text-sm">
+          <Table className="mt-3">
             <tbody>
               {order.items.map((item) => (
                 <tr key={item.id} className="border-b border-shop-line">
@@ -130,7 +135,7 @@ export default function OrderDetailPage() {
                 <td className="py-3 text-right text-base font-semibold tabular-nums">{formatRupees(order.total)}</td>
               </tr>
             </tfoot>
-          </table>
+          </Table>
         </section>
 
         <section aria-labelledby="customer-heading" className="h-fit rounded-xl border border-shop-line bg-white p-6 text-sm">

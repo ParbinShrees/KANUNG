@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
-import { inputClass, noticeClass, primaryButton } from "../lib/ui.ts";
+import { inputClass } from "../lib/ui.ts";
+import { Button, Notice, PageHeader } from "../components/ui.tsx";
 
 type Field = "currentPassword" | "newPassword" | "confirm";
 type FieldErrors = Partial<Record<Field, string>>;
@@ -82,11 +83,11 @@ export default function ChangePasswordPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Change password</h1>
+      <PageHeader title="Change password" />
       {user?.mustChangePassword && (
-        <p role="status" className={`mt-4 max-w-md ${noticeClass("info")}`}>
+        <Notice tone="info" className="mt-4 max-w-md">
           Choose a new password before you continue.
-        </p>
+        </Notice>
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-md space-y-4">
         {/* Lets password managers file the new password under the right account. */}
@@ -94,10 +95,10 @@ export default function ChangePasswordPage() {
         {field("currentPassword", "Current password", "current-password")}
         {field("newPassword", "New password", "new-password", "8 to 128 characters")}
         {field("confirm", "Confirm new password", "new-password")}
-        <div aria-live="assertive">{error && <p className={noticeClass("error")}>{error}</p>}</div>
-        <button type="submit" disabled={submitting} className={primaryButton}>
+        <div aria-live="assertive">{error && <Notice tone="error">{error}</Notice>}</div>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Saving…" : "Change password"}
-        </button>
+        </Button>
       </form>
     </main>
   );

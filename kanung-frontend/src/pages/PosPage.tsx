@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { focusRing, inputClass } from "../lib/ui.ts";
+import { Button, Notice, PageHeader } from "../components/ui.tsx";
 
 interface Item {
   id: string;
@@ -120,7 +121,7 @@ export default function PosPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8 text-shop-ink">
-      <h1 className="text-2xl font-semibold">Point of sale</h1>
+      <PageHeader title="Point of sale" />
       <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="items-heading">
           <h2 id="items-heading" className="sr-only">
@@ -182,21 +183,20 @@ export default function PosPage() {
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <button type="button" aria-label={`One less ${l.productName} ${l.size}`} onClick={() => setQuantity(l.id, l.quantity - 1)} className={`${secondaryButton} size-10 px-0 text-lg`}>
+                    <Button type="button" aria-label={`One less ${l.productName} ${l.size}`} onClick={() => setQuantity(l.id, l.quantity - 1)} variant="secondary" size="sm" className="size-10 px-0 text-lg">
                       −
-                    </button>
+                    </Button>
                     <span className="w-8 text-center tabular-nums" aria-label="Quantity">
                       {l.quantity}
                     </span>
-                    <button
+                    <Button
                       type="button"
                       aria-label={`One more ${l.productName} ${l.size}`}
                       disabled={l.quantity >= l.availableQuantity}
-                      onClick={() => setQuantity(l.id, l.quantity + 1)}
-                      className={`${secondaryButton} size-10 px-0 text-lg`}
+                      onClick={() => setQuantity(l.id, l.quantity + 1)} variant="secondary" size="sm" className="size-10 px-0 text-lg"
                     >
                       +
-                    </button>
+                    </Button>
                   </span>
                   <span className="w-24 text-right tabular-nums">{formatRupees(l.price * l.quantity)}</span>
                   <button type="button" onClick={() => setQuantity(l.id, 0)} className={`text-sm text-red-700 underline ${focusRing}`}>
@@ -250,11 +250,11 @@ export default function PosPage() {
             </div>
           </details>
           <div aria-live="polite" className="mt-4">
-            {message && <p className={noticeClass("error")}>{message}</p>}
+            {message && <Notice tone="error">{message}</Notice>}
           </div>
-          <button type="button" disabled={lines.length === 0 || saving} onClick={() => void completeSale()} className={`${primaryButton} mt-4 w-full py-3 text-base`}>
+          <Button type="button" disabled={lines.length === 0 || saving} onClick={() => void completeSale()} className="mt-4 w-full py-3 text-base">
             {saving ? "Saving…" : "Complete sale"}
-          </button>
+          </Button>
         </section>
       </div>
     </main>
@@ -264,9 +264,9 @@ export default function PosPage() {
 function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
   return (
     <main className="mx-auto max-w-md px-6 py-8 text-shop-ink print:max-w-none print:p-0">
-      <p role="status" className={`print:hidden ${noticeClass("success")}`}>
+      <Notice tone="success" className="print:hidden">
         Sale {sale.orderNumber} saved. Stock has been updated.
-      </p>
+      </Notice>
       <article aria-label="Receipt" className="mt-6 rounded-xl border border-shop-line bg-white p-6 font-mono text-sm print:mt-0 print:border-0 print:p-0">
         <header className="text-center">
           <p className="font-sans text-lg font-semibold">{sale.store.storeName}</p>
@@ -317,12 +317,12 @@ function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
         <p className="mt-4 text-center font-sans text-shop-muted">Thank you for shopping with us</p>
       </article>
       <div className="mt-6 flex gap-3 print:hidden">
-        <button type="button" onClick={() => window.print()} className={secondaryButton}>
+        <Button type="button" onClick={() => window.print()} variant="secondary" size="sm">
           Print receipt
-        </button>
-        <button type="button" autoFocus onClick={onNew} className={primaryButton}>
+        </Button>
+        <Button type="button" autoFocus onClick={onNew}>
           New sale
-        </button>
+        </Button>
       </div>
     </main>
   );

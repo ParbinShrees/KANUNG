@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
-import { focusRing, inputClass, noticeClass, primaryButton, secondaryButton } from "../lib/ui.ts";
+import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.ts";
+import { Button, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 
 type Status = keyof typeof STATUS_LABEL;
@@ -237,9 +238,8 @@ export default function ProductFormPage() {
       <Link to="/admin/products" className={`text-sm text-shop-muted hover:underline ${focusRing}`}>
         Products
       </Link>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{isNew ? "Add product" : product?.name}</h1>
-        {product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>}
+      <div className="mt-2">
+        <PageHeader title={isNew ? "Add product" : product?.name} actions={product && <span className="font-mono text-sm text-shop-muted">{product.productCode}</span>} />
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-8">
@@ -380,8 +380,7 @@ export default function ProductFormPage() {
           {fieldError("variants")}
 
           {grid.length > 0 && (
-            <div className="relative mt-4 overflow-x-auto">
-              <table className="w-full max-w-xl text-left text-sm">
+            <Table className="mt-4 max-w-xl">
                 <thead className="border-b border-shop-line text-shop-muted">
                   <tr>
                     <th scope="col" className="py-2 pr-4 font-medium">Size</th>
@@ -423,8 +422,7 @@ export default function ProductFormPage() {
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+            </Table>
           )}
         </section>
 
@@ -442,21 +440,20 @@ export default function ProductFormPage() {
           </select>
         </section>
 
-        <div aria-live="polite">{message && <p className={noticeClass(message.error ? "error" : "success")}>{message.text}</p>}</div>
+        <div aria-live="polite">{message && <Notice tone={message.error ? "error" : "success"}>{message.text}</Notice>}</div>
 
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={saving || uploading} className={primaryButton}>
+          <Button type="submit" disabled={saving || uploading}>
             {saving ? "Saving…" : isNew ? "Add product" : "Save changes"}
-          </button>
+          </Button>
           {!isNew && product?.status !== "ARCHIVED" && (
-            <button
+            <Button
               type="button"
               disabled={saving}
-              onClick={() => window.confirm("Archive this product? It is hidden from the website but kept for orders and stock history.") && void save("ARCHIVED")}
-              className={secondaryButton}
+              onClick={() => window.confirm("Archive this product? It is hidden from the website but kept for orders and stock history.") && void save("ARCHIVED")} variant="secondary" size="sm"
             >
               Archive
-            </button>
+            </Button>
           )}
         </div>
       </form>
