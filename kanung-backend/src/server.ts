@@ -13,6 +13,7 @@ const app = createApp({
   trustProxy: env.TRUST_PROXY,
   uploadDir: env.UPLOAD_DIR,
   proofDir: env.PROOF_DIR,
+  webDir: env.WEB_DIR,
 });
 
 const server = app.listen(env.PORT, () => {

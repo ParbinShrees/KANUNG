@@ -103,8 +103,8 @@ Free-tier limits and risks to know:
 Why not the usual free hosts: Render's free plan sleeps after 15 minutes idle (first visitor waits, the 8 PM email doesn't run), wipes uploaded photos on every restart, and blocks Gmail's ports 465 and 587. Aiven's free MySQL shuts down on 21 December 2026. Vercel or Netlify for the website plus a free API host would also split the site across two addresses, which breaks the sign-in cookies.
 
 13. **Free trial deployment, step by step** (one session per part; parts A and B need no Oracle account):
-    - **A. Make the app deployable (code, in the repo).** The Node app serves the built React site in production, so shop, admin and API share one address. Production start script (`npm run build`, `prisma migrate deploy`, `npm start`). Check that `JWT_SECRET` is long, cookies are `Secure` in production, `CLIENT_URL` matches the site address, and `UPLOAD_DIR` points outside the app folder. Essential tests only.
-    - **B. Write `DEPLOY.md`** with exact commands for every step below, and a nightly `mysqldump` backup (keep 7 days) plus a weekly copy of the uploads folder.
+    - ~~**A. Make the app deployable**~~ Done 2026-12-20 (see Log). **A. Make the app deployable (code, in the repo).** The Node app serves the built React site in production, so shop, admin and API share one address. Production start script (`npm run build`, `prisma migrate deploy`, `npm start`). Check that `JWT_SECRET` is long, cookies are `Secure` in production, `CLIENT_URL` matches the site address, and `UPLOAD_DIR` points outside the app folder. Essential tests only.
+    - ~~**B. Write `DEPLOY.md`**~~ Done 2026-12-20 (see Log). **B. Write `DEPLOY.md`** with exact commands for every step below, and a nightly `mysqldump` backup (keep 7 days) plus a weekly copy of the uploads folder.
     - **C. Owner: create the Oracle Cloud account** (Always Free, home region Mumbai or Singapore, closest to Nepal) and a free DuckDNS address. Owner does the sign-up and card check themselves.
     - **D. Create the machine:** Ubuntu, ARM Always Free shape (or AMD micro), SSH key, open ports 80 and 443 in both Oracle's network rules and the machine's firewall.
     - **E. Install:** Node.js LTS, MySQL 8 (local only, not open to the internet), Caddy (automatic HTTPS), and pm2 to keep the app running and restart it after a reboot.
@@ -276,6 +276,12 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Checked: lint, `tsc` clean; browser smoke test passes. Backend untouched.
   - **Step 12 is ready for the owner's review.** Next in order: step 10, product showcase.
 - **Step 10a short plan written:** `.boss/product-showcase/plan.md`. Background removal with IS-Net (`isnet-general-use`, Apache-2.0) run on our own server through onnxruntime-node and sharp; original photo kept, a per-photo switch to use it instead; no 3D (10b).
+- **Owner: deploy now with the free method.** Next step 13, parts A and B done (C onwards need the owner's Oracle and DuckDNS accounts):
+  - The Node app now serves the built website when `WEB_DIR` is set, so shop, admin and API share one address; a production build with no `VITE_API_URL` calls the API on the same address. Root `npm start` added.
+  - Already in place and checked: `Secure` cookies in production, `JWT_SECRET` must be 32+ characters and not the placeholder, payment proofs private, photo and proof folders set by `.env`.
+  - `DEPLOY.md`: step by step from the Oracle and DuckDNS sign-up to a live HTTPS shop, with a check list, nightly database backup (7 days) and weekly photo backup (4 weeks), and how to update. Files in `deploy/`: Caddy (HTTPS), pm2 (keeps the app running) and the backup script. No secrets in any file; they are typed on the server.
+  - Checked: 62 unit tests pass (3 new: page addresses get the site, asset files are served, unknown API addresses still get the JSON 404); lint, `tsc` and build clean; ran the built site in production mode against the local database for 25 seconds: health, shop pages and the products API all answered on one port.
+  - Owner: create the Oracle Cloud and DuckDNS accounts (`DEPLOY.md` steps 1 and 2).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

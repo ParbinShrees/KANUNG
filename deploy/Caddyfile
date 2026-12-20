@@ -1,0 +1,11 @@
+# Caddy: HTTPS for the shop, with a free certificate from Let's Encrypt that renews by itself.
+# Copy to /etc/caddy/Caddyfile and put the shop's address on the first line (see DEPLOY.md, step 6).
+
+kanung.duckdns.org {
+	encode zstd gzip
+	# Photos and payment proofs are up to 5 MB each.
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy 127.0.0.1:4000
+}

@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import path from "node:path";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { apiRouter } from "./routes/index.js";
 
@@ -15,10 +16,12 @@ export interface AppOptions {
   uploadDir?: string;
   /** Folder for bank-transfer proofs; never served publicly, only through /api/proofs to staff. */
   proofDir?: string;
+  /** Built React site (kanung-frontend/dist). When set, the API also serves the shop and back office. */
+  webDir?: string;
 }
 
 // Builds the Express app without starting it, so tests can run it directly.
-export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = false, trustProxy = false, uploadDir = "uploads", proofDir = "payment-proofs" }: AppOptions) {
+export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = false, trustProxy = false, uploadDir = "uploads", proofDir = "payment-proofs", webDir }: AppOptions) {
   const app = express();
   app.set("trust proxy", trustProxy);
 
@@ -27,6 +30,18 @@ export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = f
 
   app.use("/uploads", express.static(uploadDir, { maxAge: "7d" }));
   app.use("/api", apiRouter({ clientUrl, pingDatabase, jwtSecret, secureCookie, uploadDir, proofDir }));
+
+  if (webDir) {
+    // Hashed asset files never change, so browsers may keep them; index.html is always re-checked.
+    app.use(express.static(webDir, { index: false, maxAge: "1y", immutable: true }));
+    const indexHtml = path.resolve(webDir, "index.html");
+    // Any other page address (/products/..., /admin/...) is a React route: send the app's index.html.
+    app.use((req, res, next) => {
+      if (req.method !== "GET" || req.path.startsWith("/api/") || req.path.startsWith("/uploads/")) return next();
+      res.set("Cache-Control", "no-cache");
+      res.sendFile(indexHtml);
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

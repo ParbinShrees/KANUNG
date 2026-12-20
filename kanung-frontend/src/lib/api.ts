@@ -1,5 +1,6 @@
-// Base URL of the Node.js API, from kanung-frontend/.env (VITE_API_URL).
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+// Base URL of the Node.js API, from kanung-frontend/.env (VITE_API_URL). A production build with no
+// VITE_API_URL uses the same address as the page, because the Node app serves the site itself (DEPLOY.md).
+export const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? "" : "http://localhost:4000");
 
 /** Error from the API's one error shape `{ error: { code, message, details } }`, or NETWORK_ERROR. */
 export class ApiError extends Error {
