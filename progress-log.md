@@ -275,6 +275,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Not translated (as planned): server error messages, emails, the printed POS receipt.
   - Checked: lint, `tsc` clean; browser smoke test passes. Backend untouched.
   - **Step 12 is ready for the owner's review.** Next in order: step 10, product showcase.
+- **Step 10a short plan written:** `.boss/product-showcase/plan.md`. Background removal with IS-Net (`isnet-general-use`, Apache-2.0) run on our own server through onnxruntime-node and sharp; original photo kept, a per-photo switch to use it instead; no 3D (10b).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
