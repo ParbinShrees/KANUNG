@@ -266,6 +266,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Checked: lint, `tsc` and build clean; browser smoke test passes (it failed once right after I stopped my screenshot copy, then passed 3 times in a row). Backend untouched.
 - Owner wants a free deployment now so the customer can try the shop for 1 month. Planned it as Next step 13 (plan only, nothing deployed): one Oracle Cloud Always Free machine with Node, MySQL, Caddy for HTTPS and a free DuckDNS address, because it keeps uploads, the 8 PM summary and Gmail sending working. Render was ruled out (sleeps, wipes uploads, blocks Gmail's ports) and so was Aiven's free MySQL (shuts down 21 December 2026). Removed the "deployment deferred" note.
 - Owner asked to move the English / Nepali switch (step 12) ahead of the UI upgrade. Step 9 was already done (`1da4d2b`), so step 12 is now marked as next, before step 10.
+- **Step 12 short plan written:** `.boss/language-switch/plan.md`. English text in the code is the key and a Nepali word list (`ne.ts`) translates it; a check in `npm run lint` fails if any screen text has no Nepali. Server error messages, emails and Nepali digits are left for later.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
