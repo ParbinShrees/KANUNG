@@ -32,3 +32,5 @@ Update 2026-12-19: the owner is not deploying now. Hosting questions, serving th
 ## Deferred
 
 Everything under "Later" in the progress-log stays deferred until the owner asks for it.
+
+Update 2026-12-20: the owner asked for an English / Nepali language switch in the nav bar (shop and back office). It is Next step 12 in the progress-log, after the UI upgrade.
