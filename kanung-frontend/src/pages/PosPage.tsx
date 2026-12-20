@@ -3,6 +3,7 @@ import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { focusRing, inputClass } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 interface Item {
   id: string;
@@ -40,6 +41,7 @@ const METHODS = [
 const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHODS);
 
 export default function PosPage() {
+  const { t } = useT();
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Item[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
@@ -102,7 +104,7 @@ export default function PosPage() {
         }),
       );
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : "The sale could not be saved. Please try again.");
+      setMessage(err instanceof ApiError ? err.message : t("The sale could not be saved. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -121,15 +123,15 @@ export default function PosPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Point of sale" />
+      <PageHeader title={t("Point of sale")} />
       <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="items-heading">
           <h2 id="items-heading" className="sr-only">
-            Add items
+            {t("Add items")}
           </h2>
           <form onSubmit={handleScan}>
             <label htmlFor="pos-search" className="block text-sm font-medium text-shop-ink">
-              Scan or search
+              {t("Scan or search")}
             </label>
             <input
               id="pos-search"
@@ -137,7 +139,7 @@ export default function PosPage() {
               type="search"
               autoFocus
               autoComplete="off"
-              placeholder="SKU, barcode or product name"
+              placeholder={t("SKU, barcode or product name")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={`${inputClass} py-3 text-lg`}
@@ -159,7 +161,7 @@ export default function PosPage() {
                     </span>
                     <span className="text-right tabular-nums">
                       {formatRupees(item.price)}
-                      <span className="block text-xs text-shop-muted">{item.availableQuantity <= 0 ? "Out of stock" : `${item.availableQuantity} left`}</span>
+                      <span className="block text-xs text-shop-muted">{item.availableQuantity <= 0 ? t("Out of stock") : t("{count} left", { count: item.availableQuantity })}</span>
                     </span>
                   </button>
                 </li>
@@ -171,7 +173,7 @@ export default function PosPage() {
             Items <span className="text-shop-muted">{count > 0 && `(${count})`}</span>
           </h2>
           {lines.length === 0 ? (
-            <p className="mt-2 text-shop-muted">Scan an item or search to add it.</p>
+            <p className="mt-2 text-shop-muted">{t("Scan an item or search to add it.")}</p>
           ) : (
             <ul className="mt-2 divide-y divide-shop-line border-y border-shop-line">
               {lines.map((l) => (
@@ -183,15 +185,15 @@ export default function PosPage() {
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <Button type="button" aria-label={`One less ${l.productName} ${l.size}`} onClick={() => setQuantity(l.id, l.quantity - 1)} variant="secondary" size="sm" className="size-10 px-0 text-lg">
+                    <Button type="button" aria-label={t("One less {item}", { item: `${l.productName} ${l.size}` })} onClick={() => setQuantity(l.id, l.quantity - 1)} variant="secondary" size="sm" className="size-10 px-0 text-lg">
                       −
                     </Button>
-                    <span className="w-8 text-center tabular-nums" aria-label="Quantity">
+                    <span className="w-8 text-center tabular-nums" aria-label={t("Quantity")}>
                       {l.quantity}
                     </span>
                     <Button
                       type="button"
-                      aria-label={`One more ${l.productName} ${l.size}`}
+                      aria-label={t("One more {item}", { item: `${l.productName} ${l.size}` })}
                       disabled={l.quantity >= l.availableQuantity}
                       onClick={() => setQuantity(l.id, l.quantity + 1)} variant="secondary" size="sm" className="size-10 px-0 text-lg"
                     >
@@ -200,7 +202,7 @@ export default function PosPage() {
                   </span>
                   <span className="w-24 text-right tabular-nums">{formatRupees(l.price * l.quantity)}</span>
                   <button type="button" onClick={() => setQuantity(l.id, 0)} className={`text-sm text-red-700 underline ${focusRing}`}>
-                    Remove
+                    {t("Remove")}
                   </button>
                 </li>
               ))}
@@ -210,14 +212,14 @@ export default function PosPage() {
 
         <section aria-labelledby="pay-heading" className="h-fit rounded-xl border border-shop-line bg-white p-6">
           <h2 id="pay-heading" className="text-lg font-medium">
-            Payment
+            {t("Payment")}
           </h2>
           <p className="mt-4 flex items-baseline justify-between">
-            <span className="text-shop-muted">Total</span>
+            <span className="text-shop-muted">{t("Total")}</span>
             <span className="text-3xl font-semibold tabular-nums">{formatRupees(total)}</span>
           </p>
           <fieldset className="mt-6">
-            <legend className="text-sm font-medium text-shop-ink">Paid by</legend>
+            <legend className="text-sm font-medium text-shop-ink">{t("Paid by")}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {METHODS.map(([value, label]) => (
                 <button
@@ -227,23 +229,23 @@ export default function PosPage() {
                   onClick={() => setMethod(value)}
                   className={`rounded-lg px-3 py-3 text-sm transition-colors ${method === value ? "bg-shop-primary text-white" : "border border-shop-line hover:bg-shop-panel"} ${focusRing}`}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
           </fieldset>
           <details className="mt-4 text-sm">
-            <summary className={`cursor-pointer rounded text-shop-muted ${focusRing}`}>Customer details (optional)</summary>
+            <summary className={`cursor-pointer rounded text-shop-muted ${focusRing}`}>{t("Customer details (optional)")}</summary>
             <div className="mt-2 space-y-3">
               <div>
                 <label htmlFor="cust-name" className="block text-sm font-medium text-shop-ink">
-                  Name
+                  {t("Name")}
                 </label>
                 <input id="cust-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={inputClass} />
               </div>
               <div>
                 <label htmlFor="cust-phone" className="block text-sm font-medium text-shop-ink">
-                  Phone
+                  {t("Phone")}
                 </label>
                 <input id="cust-phone" type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={inputClass} />
               </div>
@@ -253,7 +255,7 @@ export default function PosPage() {
             {message && <Notice tone="error">{message}</Notice>}
           </div>
           <Button type="button" disabled={lines.length === 0 || saving} onClick={() => void completeSale()} className="mt-4 w-full py-3 text-base">
-            {saving ? "Saving…" : "Complete sale"}
+            {saving ? t("Saving…") : t("Complete sale")}
           </Button>
         </section>
       </div>
@@ -262,10 +264,11 @@ export default function PosPage() {
 }
 
 function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
+  const { t } = useT();
   return (
     <main className="mx-auto max-w-md px-6 py-8 text-shop-ink print:max-w-none print:p-0">
       <Notice tone="success" className="print:hidden">
-        Sale {sale.orderNumber} saved. Stock has been updated.
+        {t("Sale {order} saved. Stock has been updated.", { order: sale.orderNumber })}
       </Notice>
       <article aria-label="Receipt" className="mt-6 rounded-xl border border-shop-line bg-white p-6 font-mono text-sm print:mt-0 print:border-0 print:p-0">
         <header className="text-center">
@@ -318,10 +321,10 @@ function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
       </article>
       <div className="mt-6 flex gap-3 print:hidden">
         <Button type="button" onClick={() => window.print()} variant="secondary" size="sm">
-          Print receipt
+          {t("Print receipt")}
         </Button>
         <Button type="button" autoFocus onClick={onNew}>
-          New sale
+          {t("New sale")}
         </Button>
       </div>
     </main>

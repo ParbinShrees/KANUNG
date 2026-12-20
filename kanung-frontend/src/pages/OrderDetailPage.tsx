@@ -6,6 +6,7 @@ import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, P
 import { imageSrc } from "../lib/products.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, Button, Notice, PageHeader, Table } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 interface Order {
   id: string;
@@ -34,6 +35,7 @@ const NEXT: Partial<Record<OrderStatus, [Action, string, string]>> = {
 };
 
 export default function OrderDetailPage() {
+  const { t } = useT();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,18 +45,18 @@ export default function OrderDetailPage() {
   useEffect(() => {
     apiFetch<Order>(`/api/orders/${id}`)
       .then(setOrder)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load this order."));
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load this order.")));
   }, [id]);
 
   async function run(action: Action, done: string) {
-    if (action === "cancel" && !window.confirm("Cancel this order? Its held stock goes back on sale.")) return;
+    if (action === "cancel" && !window.confirm(t("Cancel this order? Its held stock goes back on sale."))) return;
     setBusy(true);
     setNotice(null);
     try {
       setOrder(await apiFetch<Order>(`/api/orders/${id}/status`, { method: "POST", body: JSON.stringify({ action }) }));
       setNotice({ tone: "success", text: done });
     } catch (err) {
-      setNotice({ tone: "error", text: err instanceof Error ? err.message : "That did not work. Please try again." });
+      setNotice({ tone: "error", text: err instanceof Error ? err.message : t("That did not work. Please try again.") });
     } finally {
       setBusy(false);
     }
@@ -64,7 +66,7 @@ export default function OrderDetailPage() {
     return (
       <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
         <p role={error ? "alert" : "status"} className={error ? "text-red-700" : "text-shop-muted"}>
-          {error ?? "Loading order…"}
+          {error ?? t("Loading order…")}
         </p>
       </main>
     );
@@ -75,14 +77,14 @@ export default function OrderDetailPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
-        ← Orders
+        {t("← Orders")}
       </Link>
       <div className="mt-2">
         <PageHeader
           title={<span className="font-mono">{order.orderNumber}</span>}
           description={
             <span className="inline-flex flex-wrap items-center gap-2">
-              <Badge tone={ORDER_STATUS_TONE[order.orderStatus]}>{ORDER_STATUS_LABEL[order.orderStatus]}</Badge> placed {formatDateTime(order.createdAt)}
+              <Badge tone={ORDER_STATUS_TONE[order.orderStatus]}>{t(ORDER_STATUS_LABEL[order.orderStatus])}</Badge> {t("placed {date}", { date: formatDateTime(order.createdAt) })}
             </span>
           }
         />
@@ -95,13 +97,13 @@ export default function OrderDetailPage() {
       {(next || order.orderStatus === "PENDING") && (
         <div className="mt-4 flex flex-wrap gap-3">
           {next && (
-            <Button type="button" disabled={busy} onClick={() => void run(next[0], next[2])}>
-              {next[1]}
+            <Button type="button" disabled={busy} onClick={() => void run(next[0], t(next[2]))}>
+              {t(next[1])}
             </Button>
           )}
           {order.orderStatus === "PENDING" && (
-            <Button type="button" disabled={busy} onClick={() => void run("cancel", "Order cancelled. Its stock is back on sale.")} variant="secondary" size="sm">
-              Cancel order
+            <Button type="button" disabled={busy} onClick={() => void run("cancel", t("Order cancelled. Its stock is back on sale."))} variant="secondary" size="sm">
+              {t("Cancel order")}
             </Button>
           )}
         </div>
@@ -110,7 +112,7 @@ export default function OrderDetailPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[2fr_1fr]">
         <section aria-labelledby="items-heading">
           <h2 id="items-heading" className="text-lg font-medium">
-            Items
+            {t("Items")}
           </h2>
           <Table className="mt-3">
             <tbody>
@@ -130,7 +132,7 @@ export default function OrderDetailPage() {
             <tfoot>
               <tr>
                 <th scope="row" colSpan={2} className="py-3 pr-4 text-right font-medium">
-                  Total
+                  {t("Total")}
                 </th>
                 <td className="py-3 text-right text-base font-semibold tabular-nums">{formatRupees(order.total)}</td>
               </tr>
@@ -140,7 +142,7 @@ export default function OrderDetailPage() {
 
         <section aria-labelledby="customer-heading" className="h-fit rounded-xl border border-shop-line bg-white p-6 text-sm">
           <h2 id="customer-heading" className="text-lg font-medium">
-            Customer
+            {t("Customer")}
           </h2>
           <p className="mt-3">{order.customerName}</p>
           {order.customerPhone && (
@@ -149,27 +151,27 @@ export default function OrderDetailPage() {
             </a>
           )}
           {order.customerEmail && <p className="mt-1 text-shop-muted">{order.customerEmail}</p>}
-          <h3 className="mt-5 font-medium">Deliver to</h3>
+          <h3 className="mt-5 font-medium">{t("Deliver to")}</h3>
           <p className="mt-1 whitespace-pre-line text-shop-muted">
             {order.shippingAddress}
             {order.shippingCity && `\n${order.shippingCity}`}
           </p>
-          <h3 className="mt-5 font-medium">Payment</h3>
+          <h3 className="mt-5 font-medium">{t("Payment")}</h3>
           <p className="mt-1 text-shop-muted">
-            {PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod} · {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
+            {t(PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod)} · {t(PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus)}
           </p>
           {order.paymentProofs.map((proof) => (
             <div key={proof.id} className="mt-3 flex gap-3">
               <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded ${focusRing}`}>
-                <img src={imageSrc(proof.imageUrl)} alt="Transfer proof" className="h-16 w-12 rounded bg-shop-panel object-cover" />
+                <img src={imageSrc(proof.imageUrl)} alt={t("Transfer proof")} className="h-16 w-12 rounded bg-shop-panel object-cover" />
               </a>
               <p className="text-shop-muted">
-                Ref <span className="font-mono text-shop-ink">{proof.bankReference}</span>
-                <span className="block">Sent {formatDateTime(proof.uploadedAt)}</span>
+                {t("Ref")} <span className="font-mono text-shop-ink">{proof.bankReference}</span>
+                <span className="block">{t("Sent {date}", { date: formatDateTime(proof.uploadedAt) })}</span>
                 {proof.verifiedAt && (
                   <span className="block">
-                    {proof.rejectionReason ? `Rejected: ${proof.rejectionReason}` : "Verified"}
-                    {proof.verifiedBy && ` by ${proof.verifiedBy.name}`}
+                    {proof.rejectionReason ? t("Rejected: {reason}", { reason: proof.rejectionReason }) : t("Verified")}
+                    {proof.verifiedBy && ` ${t("by {name}", { name: proof.verifiedBy.name })}`}
                   </span>
                 )}
               </p>
@@ -177,7 +179,7 @@ export default function OrderDetailPage() {
           ))}
           {order.paymentMethod === "BANK_TRANSFER" && order.paymentStatus === "AWAITING_VERIFICATION" && (
             <Link to="/admin/payments" className={`mt-3 inline-block rounded underline underline-offset-4 ${focusRing}`}>
-              Verify under Payments
+              {t("Verify under Payments")}
             </Link>
           )}
         </section>

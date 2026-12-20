@@ -4,6 +4,7 @@ import { ApiError, apiFetch } from "../lib/api.ts";
 import { imageSrc } from "../lib/products.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Button, Card, EmptyState, Field, Input, Notice, PageHeader, Select, Table } from "../components/ui.tsx";
+import { useT, type T } from "../i18n/index.tsx";
 
 export interface StockVariant {
   id: string;
@@ -50,10 +51,11 @@ const REASON_LABEL: Record<string, string> = {
   CORRECTION: "Correction",
 };
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
+const errorText = (err: unknown, t: T) => (err instanceof Error ? err.message : t("Something went wrong. Please try again."));
 
 export default function StockPage() {
   const [params] = useSearchParams();
+  const { t } = useT();
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [results, setResults] = useState<StockVariant[] | null>(null);
   const [selected, setSelected] = useState<StockVariant | null>(null);
@@ -80,17 +82,17 @@ export default function StockPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Stock" description="Record deliveries, returns and damage, and see every change." />
+      <PageHeader title={t("Stock")} description={t("Record deliveries, returns and damage, and see every change.")} />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_1fr]">
         <section aria-labelledby="find-heading">
           <h2 id="find-heading" className="text-lg font-medium">
-            Find an item
+            {t("Find an item")}
           </h2>
-          <Field label="Product name, code or SKU" className="mt-3">
+          <Field label={t("Product name, code or SKU")} className="mt-3">
             <Input id="stock-search" type="search" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} />
           </Field>
-          {results && results.length === 0 && <p className="mt-3 text-sm text-shop-muted">No items match.</p>}
+          {results && results.length === 0 && <p className="mt-3 text-sm text-shop-muted">{t("No items match.")}</p>}
           {results && results.length > 0 && (
             <ul className="mt-3 divide-y divide-shop-line overflow-hidden rounded-xl border border-shop-line bg-white">
               {results.map((v) => (
@@ -106,7 +108,7 @@ export default function StockPage() {
                       {v.productName} · {v.size} · {v.color}
                       <span className="block font-mono text-xs text-shop-muted">{v.sku}</span>
                     </span>
-                    <span className="tabular-nums">{v.stockQuantity} in stock</span>
+                    <span className="tabular-nums">{t("{count} in stock", { count: v.stockQuantity })}</span>
                   </button>
                 </li>
               ))}
@@ -116,7 +118,7 @@ export default function StockPage() {
 
         <section aria-labelledby="record-heading">
           <h2 id="record-heading" className="text-lg font-medium">
-            Record stock
+            {t("Record stock")}
           </h2>
           {selected ? (
             <MovementForm
@@ -131,7 +133,7 @@ export default function StockPage() {
             />
           ) : (
             <div className="mt-3">
-              <EmptyState title="No item picked">Search for an item and pick it from the list.</EmptyState>
+              <EmptyState title={t("No item picked")}>{t("Search for an item and pick it from the list.")}</EmptyState>
             </div>
           )}
         </section>
@@ -139,26 +141,26 @@ export default function StockPage() {
 
       <section aria-labelledby="history-heading" className="mt-10">
         <h2 id="history-heading" className="text-lg font-medium">
-          {selected ? `History for ${selected.sku}` : "Recent stock changes"}
+          {selected ? t("History for {sku}", { sku: selected.sku }) : t("Recent stock changes")}
         </h2>
         {!movements ? (
           <p role="status" className="mt-3 text-sm text-shop-muted">
-            Loading…
+            {t("Loading…")}
           </p>
         ) : movements.length === 0 ? (
           <div className="mt-3">
-            <EmptyState title="No stock changes yet." />
+            <EmptyState title={t("No stock changes yet.")} />
           </div>
         ) : (
           <Table className="mt-3">
               <thead className="border-b border-shop-line text-shop-muted">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">When</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Item</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">Change</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Reason</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">By</th>
-                  <th scope="col" className="py-2 font-medium">Note</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{t("When")}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{t("Item")}</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">{t("Change")}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{t("Reason")}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{t("By")}</th>
+                  <th scope="col" className="py-2 font-medium">{t("Note")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -173,8 +175,8 @@ export default function StockPage() {
                     <td className={`whitespace-nowrap py-2 pr-4 text-right tabular-nums ${m.quantity < 0 ? "text-red-700" : "text-emerald-800"}`}>
                       {m.quantity > 0 ? `+${m.quantity}` : `−${-m.quantity}`}
                     </td>
-                    <td className="py-2 pr-4">{REASON_LABEL[m.reason] ?? m.reason}</td>
-                    <td className="py-2 pr-4 text-shop-muted">{m.userName ?? "System"}</td>
+                    <td className="py-2 pr-4">{t(REASON_LABEL[m.reason] ?? m.reason)}</td>
+                    <td className="py-2 pr-4 text-shop-muted">{m.userName ?? t("System")}</td>
                     <td className="py-2 text-shop-muted">{m.note}</td>
                   </tr>
                 ))}
@@ -187,6 +189,7 @@ export default function StockPage() {
 }
 
 function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (change: number) => void }) {
+  const { t } = useT();
   const [direction, setDirection] = useState<"IN" | "OUT">("IN");
   const [reason, setReason] = useState<string>("DELIVERY");
   const [quantity, setQuantity] = useState("");
@@ -197,7 +200,7 @@ function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (c
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = Number(quantity);
-    if (!Number.isInteger(amount) || amount < 1) return setMessage({ text: "Enter a whole number of 1 or more.", error: true });
+    if (!Number.isInteger(amount) || amount < 1) return setMessage({ text: t("Enter a whole number of 1 or more."), error: true });
     setSaving(true);
     setMessage(null);
     try {
@@ -208,10 +211,10 @@ function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (c
       onSaved(direction === "IN" ? amount : -amount);
       setQuantity("");
       setNote("");
-      setMessage({ text: `${direction === "IN" ? "Added" : "Removed"} ${amount}. Stock is now ${variant.stockQuantity + (direction === "IN" ? amount : -amount)}.`, error: false });
+      setMessage({ text: t(direction === "IN" ? "Added {amount}. Stock is now {stock}." : "Removed {amount}. Stock is now {stock}.", { amount, stock: variant.stockQuantity + (direction === "IN" ? amount : -amount) }), error: false });
     } catch (err) {
       const short = err instanceof ApiError && err.code === "INSUFFICIENT_STOCK";
-      setMessage({ text: short ? `Only ${variant.availableQuantity} can be taken out.` : errorText(err), error: true });
+      setMessage({ text: short ? t("Only {count} can be taken out.", { count: variant.availableQuantity }) : errorText(err, t), error: true });
     } finally {
       setSaving(false);
     }
@@ -240,34 +243,34 @@ function MovementForm({ variant, onSaved }: { variant: StockVariant; onSaved: (c
           {variant.productName} · {variant.size} · {variant.color}
         </p>
         <p className="text-sm text-shop-muted">
-          <span className="font-mono text-xs">{variant.sku}</span> · <span className="tabular-nums">{variant.stockQuantity}</span> in stock
-          {variant.stockQuantity !== variant.availableQuantity && <span className="tabular-nums">, {variant.availableQuantity} free (rest held for orders)</span>}
+          <span className="font-mono text-xs">{variant.sku}</span> · <span className="tabular-nums">{t("{count} in stock", { count: variant.stockQuantity })}</span>
+          {variant.stockQuantity !== variant.availableQuantity && <span className="tabular-nums">, {t("{count} free (rest held for orders)", { count: variant.availableQuantity })}</span>}
         </p>
       </div>
       <div className="flex gap-1 rounded-lg bg-shop-panel p-1">
-        {tab("IN", "Stock in")}
-        {tab("OUT", "Stock out")}
+        {tab("IN", t("Stock in"))}
+        {tab("OUT", t("Stock out"))}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Reason">
+        <Field label={t("Reason")}>
           <Select id="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
             {REASONS[direction].map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Quantity">
+        <Field label={t("Quantity")}>
           <Input id="quantity" type="number" min={1} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="tabular-nums" />
         </Field>
       </div>
-      <Field label={<>Note <span className="font-normal text-shop-muted">(optional)</span></>}>
-        <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Supplier, bill number, what happened" />
+      <Field label={<>{t("Note")} <span className="font-normal text-shop-muted">{t("(optional)")}</span></>}>
+        <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Supplier, bill number, what happened")} />
       </Field>
       {message && <Notice tone={message.error ? "error" : "success"}>{message.text}</Notice>}
       <Button type="submit" disabled={saving}>
-        {saving ? "Saving…" : direction === "IN" ? "Add to stock" : "Take out of stock"}
+        {saving ? t("Saving…") : direction === "IN" ? t("Add to stock") : t("Take out of stock")}
       </Button>
     </form>
     </Card>
