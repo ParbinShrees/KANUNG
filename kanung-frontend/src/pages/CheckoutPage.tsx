@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useCustomer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { cartTotal, clearCart, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
@@ -22,6 +23,18 @@ export default function CheckoutPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [payment, setPayment] = useState<"COD" | "BANK_TRANSFER">("COD");
+  const { customer } = useCustomer();
+  // A signed-in customer starts with their saved details; anything they type wins.
+  useEffect(() => {
+    if (!customer) return;
+    setForm((f) => ({
+      customerName: f.customerName || customer.name,
+      customerPhone: f.customerPhone || customer.phone,
+      customerEmail: f.customerEmail || customer.email,
+      shippingAddress: f.shippingAddress || (customer.address ?? ""),
+      shippingCity: f.shippingCity || (customer.city ?? ""),
+    }));
+  }, [customer]);
 
   if (lines.length === 0 && !saving) return <Navigate to="/cart" replace />;
 
@@ -58,6 +71,15 @@ export default function CheckoutPage() {
       <h1 className="font-display text-3xl">Checkout</h1>
       <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
         <form onSubmit={handleSubmit} noValidate className="max-w-xl space-y-4">
+          {customer === null && (
+            <p className="rounded-lg bg-white px-4 py-3 text-sm text-shop-muted ring-1 ring-shop-line">
+              Have an account?{" "}
+              <Link to="/account/sign-in" state={{ from: "/checkout" }} className="underline underline-offset-2 hover:text-shop-ink">
+                Sign in
+              </Link>{" "}
+              to fill this in and keep the order in your account. Or just continue as a guest.
+            </p>
+          )}
           {FIELDS.map(([name, label, autoComplete, type]) => (
             <div key={name}>
               <label htmlFor={name} className="block text-sm font-medium">

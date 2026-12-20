@@ -76,7 +76,7 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 5. ~~**Forgot password for staff**~~ Done 2026-12-19 (see Log).
 6. ~~**Cost, sale price and profit**~~ Done 2026-12-19 (see Log).
 7. ~~**Daily summary email**~~ Done 2026-12-19 (see Log).
-8. **Customer accounts on the shop** (owner, 2026-12-19, answering the role-based login question). Customers can sign up and sign in on the shop (separate from staff sign-in), see their past orders and status, keep a saved address that fills checkout, and use "Forgot password". Buying without an account stays possible.
+8. ~~**Customer accounts on the shop**~~ Done 2026-12-20 (see Log).
 9. **A better-looking UI overall** (owner, 2026-12-19: "now it's just so simple"). Build one set of shared components (buttons, inputs, cards, tables, badges, tabs, dialogs, toasts, empty states) and use them on every shop and back-office screen, then a screenshot-based `/unslop` pass on each screen. Same features, same pages.
 10. **Automatic product showcase** (owner, 2026-12-19; inspired by https://github.com/alagappan567/shoe-showcase — that repo has only prompts, notes and screenshots, its code is private; take ideas, not its look or assets). Works for any clothes, shoes or T-shirts with no extra work by the admin:
     - (a) **Automatic, free, for every product:** when the admin uploads a photo, the server removes its background (open-source model, no paid service), picks the photo's main colour, and the shop shows the item on a stage in that colour with a soft shadow and a slight tilt that follows the mouse or phone. Product pages and the home page "New in" use it.
@@ -225,6 +225,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Checked: 260 tests pass (2 new: receipt content in Nepal time, and escaping); lint and `tsc` clean. Viewed the online-order receipt, in-store receipt and today's summary at desktop and phone width. `/unslop` kept the badge on one line and spaced the summary tiles.
 - Owner asked for Nepali and English in the nav bar. Added as Next step 12 (language switch on shop and back office, fixed text from two word lists, admin-typed text unchanged), to be built after the UI upgrade (step 9).
 - **Step 8 short plan written:** `.boss/customer-accounts/plan.md`. Customers get their own account table and cookie, separate from staff. Pages: sign up, sign in, My account (orders and saved address), forgot password. Checkout fills from the saved address, and guest checkout stays. Skipped for later: linking old guest orders, email verification.
+- **Next step 8 done: customer accounts on the shop.** A "Sign in" link in the shop header (it reads "Account" once signed in) leads to sign in, create an account, and forgot password.
+  - **My account** at http://localhost:5173/account lists the customer's orders (each opens its tracking page without asking for the phone again) and a saved delivery address.
+  - **Checkout** fills in the saved details. Guests see "Have an account? Sign in", which returns them to checkout. Buying without an account works as before.
+  - Customers are a separate table with their own cookie (30 days), so a customer can never reach the back office, and a staff sign-in never counts as a customer. An order is linked to an account only through the customer's own cookie.
+  - Also fixed: the throwaway test server read the Gmail login from `.env` (Prisma loads it by itself) and really sent 2 reset emails to fake `example.com` addresses; it now blanks the login first. Password rule messages now read "Use at least 8 characters" instead of the default technical text.
+  - Owner: nothing to set up; the Gmail login already sends the reset emails.
+  - Checked: 264 tests pass (4 new), browser smoke test passes; lint, `tsc` and build clean. Clicked through on a throwaway copy (desktop and phone): guest checkout prompt, sign up from checkout, prefilled checkout, saved address, order in My account, sign out, forgot password, reset and sign in. `/unslop`: nothing else to change.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

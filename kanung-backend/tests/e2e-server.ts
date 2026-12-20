@@ -5,6 +5,11 @@ import { startTestDatabase } from "./helpers/test-database.js";
 // database, seeded, on port 4100. Never imports dotenv or src/config/env.ts, so the
 // owner's .env and database are never used.
 
+// Prisma loads .env by itself and does not overwrite variables that are already set: blank the
+// Gmail login first, so this server prints emails and never sends real ones.
+process.env.SMTP_USER = "";
+process.env.SMTP_PASS = "";
+
 const PORT = 4100;
 const CLIENT_URL = "http://localhost:5174";
 const JWT_SECRET = "e2e-only-jwt-secret-not-used-anywhere-else";

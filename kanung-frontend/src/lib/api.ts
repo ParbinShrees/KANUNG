@@ -48,7 +48,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (res.ok) return body as T;
 
   const error = (body as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
-  if (res.status === 401 && !SESSION_CHECK_PATHS.includes(path)) onSessionLost?.();
+  // Shop customer accounts have their own session; their 401s never end the staff one.
+  if (res.status === 401 && !SESSION_CHECK_PATHS.includes(path) && !path.startsWith("/api/account/")) onSessionLost?.();
   if (res.status === 403 && error?.code === "PASSWORD_CHANGE_REQUIRED") onPasswordChangeRequired?.();
   throw new ApiError(
     res.status,

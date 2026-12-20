@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { CustomerProvider, useCustomer } from "../auth/CustomerContext.tsx";
 import { cartCount, useCart } from "../lib/cart.ts";
 import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
@@ -22,8 +23,30 @@ function readCachedTheme(): ShopTheme | null {
   }
 }
 
-// Shell for the public storefront pages.
+// Shell for the public storefront pages. The customer session lives here, apart from staff pages.
 export default function ShopLayout() {
+  return (
+    <CustomerProvider>
+      <ShopShell />
+    </CustomerProvider>
+  );
+}
+
+function AccountLink() {
+  const { customer } = useCustomer();
+  if (customer === undefined) return null;
+  return customer ? (
+    <NavLink to="/account" className={link}>
+      Account
+    </NavLink>
+  ) : (
+    <NavLink to="/account/sign-in" className={link}>
+      Sign in
+    </NavLink>
+  );
+}
+
+function ShopShell() {
   const count = cartCount(useCart());
   // The last theme seen is kept in the browser so returning visitors get the right colours at once.
   // shortcut: a first-ever visit still shows the built-in colours until the theme arrives.
@@ -48,6 +71,7 @@ export default function ShopLayout() {
                 {label}
               </NavLink>
             ))}
+            <AccountLink />
             <NavLink to="/cart" className={`${link} text-shop-ink`}>
               Cart{count > 0 && <span className="tabular-nums"> ({count})</span>}
             </NavLink>

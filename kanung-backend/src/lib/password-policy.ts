@@ -20,6 +20,6 @@ export function isCommonPassword(password: string): boolean {
 /** A password a person chooses: 8 to 128 characters, not trimmed, not common. Login keeps min(1). */
 export const newPasswordSchema = z
   .string()
-  .min(8)
-  .max(128)
+  .min(8, "Use at least 8 characters")
+  .max(128, "Use at most 128 characters")
   .refine((password) => !isCommonPassword(password), "This password is too common. Choose another.");
