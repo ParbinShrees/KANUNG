@@ -5,6 +5,7 @@ import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { formatRupees } from "../lib/money.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, ButtonLink, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 interface ProductRow {
   id: string;
@@ -21,6 +22,7 @@ interface ProductRow {
 
 export default function ProductsPage() {
   const [search, setSearch] = useState("");
+  const { t } = useT();
   const [archived, setArchived] = useState(false);
   const [items, setItems] = useState<ProductRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,22 +36,22 @@ export default function ProductsPage() {
           setItems(body.items);
           setError(null);
         })
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load products."));
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load products.")));
     }, 250);
     return () => clearTimeout(timer);
   }, [search, archived]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Products" actions={<ButtonLink to="/admin/products/new">Add product</ButtonLink>} />
+      <PageHeader title={t("Products")} actions={<ButtonLink to="/admin/products/new">{t("Add product")}</ButtonLink>} />
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
-        <Field label="Search" className="w-full max-w-sm">
-          <Input id="product-search" type="search" placeholder="Name, product code or SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Field label={t("Search")} className="w-full max-w-sm">
+          <Input id="product-search" type="search" placeholder={t("Name, product code or SKU")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </Field>
         <label className="flex items-center gap-2 pb-2 text-sm text-shop-muted">
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-4 accent-shop-ink" />
-          Show archived
+          {t("Show archived")}
         </label>
       </div>
 
@@ -59,22 +61,22 @@ export default function ProductsPage() {
         </Notice>
       ) : !items ? (
         <p role="status" className="mt-6 text-shop-muted">
-          Loading products…
+          {t("Loading products…")}
         </p>
       ) : items.length === 0 ? (
         <div className="mt-6">
-          <EmptyState title={search ? "No products match this search." : "No products yet. Add the first one."} />
+          <EmptyState title={search ? t("No products match this search.") : t("No products yet. Add the first one.")} />
         </div>
       ) : (
         <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
-                <th scope="col" className="py-3 pr-4 font-medium">Product</th>
-                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">Code</th>
-                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">Category</th>
-                <th scope="col" className="py-3 pr-4 text-right font-medium">Price</th>
-                <th scope="col" className="py-3 pr-4 text-right font-medium">In stock</th>
-                <th scope="col" className="py-3 font-medium">Status</th>
+                <th scope="col" className="py-3 pr-4 font-medium">{t("Product")}</th>
+                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Code")}</th>
+                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Category")}</th>
+                <th scope="col" className="py-3 pr-4 text-right font-medium">{t("Price")}</th>
+                <th scope="col" className="py-3 pr-4 text-right font-medium">{t("In stock")}</th>
+                <th scope="col" className="py-3 font-medium">{t("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,11 +101,11 @@ export default function ProductsPage() {
                   <td className={`whitespace-nowrap py-2 pr-4 text-right tabular-nums ${p.stock === 0 ? "text-red-700" : ""}`}>
                     {p.stock}
                     <span className="block text-xs text-shop-muted">
-                      {p.variantCount} {p.variantCount === 1 ? "variant" : "variants"}
+                      {p.variantCount === 1 ? t("1 variant") : t("{count} variants", { count: p.variantCount })}
                     </span>
                   </td>
                   <td className="py-2">
-                    <Badge tone={p.status === "ACTIVE" ? "good" : "neutral"}>{STATUS_LABEL[p.status]}</Badge>
+                    <Badge tone={p.status === "ACTIVE" ? "good" : "neutral"}>{t(STATUS_LABEL[p.status])}</Badge>
                   </td>
                 </tr>
               ))}

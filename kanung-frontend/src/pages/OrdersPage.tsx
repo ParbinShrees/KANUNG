@@ -5,6 +5,7 @@ import { formatRupees } from "../lib/money.ts";
 import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, type OrderStatus } from "../lib/orders.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 interface OrderRow {
   id: string;
@@ -29,6 +30,7 @@ const TABS: [OrderStatus | "", string][] = [
 
 export default function OrdersPage() {
   const [params, setParams] = useSearchParams();
+  const { t } = useT();
   const status = params.get("status") ?? "PENDING";
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<OrderRow[] | null>(null);
@@ -42,16 +44,16 @@ export default function OrdersPage() {
           setItems(body.items);
           setError(null);
         })
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load orders."));
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load orders.")));
     }, 250);
     return () => clearTimeout(timer);
   }, [status, search]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Orders" />
+      <PageHeader title={t("Orders")} />
 
-      <nav aria-label="Order status" className="mt-6 flex flex-wrap gap-1 border-b border-shop-line">
+      <nav aria-label={t("Order status")} className="mt-6 flex flex-wrap gap-1 border-b border-shop-line">
         {TABS.map(([value, label]) => (
           <button
             key={label}
@@ -60,13 +62,13 @@ export default function OrdersPage() {
             onClick={() => setParams(value === "PENDING" ? {} : { status: value }, { replace: true })}
             className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${status === value ? "border-shop-ink font-medium" : "border-transparent text-shop-muted hover:text-shop-ink"} ${focusRing}`}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </nav>
 
-      <Field label="Search" className="mt-4 w-full max-w-sm">
-        <Input id="order-search" type="search" placeholder="Order number, name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Field label={t("Search")} className="mt-4 w-full max-w-sm">
+        <Input id="order-search" type="search" placeholder={t("Order number, name or phone")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
 
       {error ? (
@@ -75,22 +77,22 @@ export default function OrdersPage() {
         </Notice>
       ) : !items ? (
         <p role="status" className="mt-6 text-shop-muted">
-          Loading orders…
+          {t("Loading orders…")}
         </p>
       ) : items.length === 0 ? (
         <div className="mt-6">
-          <EmptyState title={search ? "No orders match this search." : "No orders here."} />
+          <EmptyState title={search ? t("No orders match this search.") : t("No orders here.")} />
         </div>
       ) : (
         <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
-                <th scope="col" className="py-3 pr-4 font-medium">Order</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Customer</th>
-                <th scope="col" className="hidden py-3 pr-4 font-medium md:table-cell">Placed</th>
-                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">Payment</th>
-                <th scope="col" className="py-3 pr-4 text-right font-medium">Total</th>
-                <th scope="col" className="py-3 font-medium">Status</th>
+                <th scope="col" className="py-3 pr-4 font-medium">{t("Order")}</th>
+                <th scope="col" className="py-3 pr-4 font-medium">{t("Customer")}</th>
+                <th scope="col" className="hidden py-3 pr-4 font-medium md:table-cell">{t("Placed")}</th>
+                <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Payment")}</th>
+                <th scope="col" className="py-3 pr-4 text-right font-medium">{t("Total")}</th>
+                <th scope="col" className="py-3 font-medium">{t("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -108,10 +110,10 @@ export default function OrdersPage() {
                     </span>
                   </td>
                   <td className="hidden whitespace-nowrap py-3 pr-4 text-shop-muted md:table-cell">{formatDateTime(o.createdAt)}</td>
-                  <td className="hidden py-3 pr-4 text-shop-muted sm:table-cell">{PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod}</td>
+                  <td className="hidden py-3 pr-4 text-shop-muted sm:table-cell">{t(PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod)}</td>
                   <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{formatRupees(o.total)}</td>
                   <td className="py-3">
-                    <Badge tone={ORDER_STATUS_TONE[o.orderStatus]}>{ORDER_STATUS_LABEL[o.orderStatus]}</Badge>
+                    <Badge tone={ORDER_STATUS_TONE[o.orderStatus]}>{t(ORDER_STATUS_LABEL[o.orderStatus])}</Badge>
                   </td>
                 </tr>
               ))}
