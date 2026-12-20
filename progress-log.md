@@ -38,7 +38,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 **Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
-**Not done yet:** the owner's own look at the whole thing, and the layout editor (drag-and-drop, many section types). A free 1-month trial deployment is planned (Next step 13), not started.
+**Not done yet:** the owner's own look at the whole thing, and the layout editor (drag-and-drop, many section types). A free 1-month trial deployment is planned with no card needed (Next step 13); the app side is partly ready.
 
 ## Decisions (made by the owner, 2026-12-12)
 
@@ -47,7 +47,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
-- **Hosting:** for the customer's free 1-month trial, everything runs on one Oracle Cloud Always Free machine (owner, 2026-12-20; see Next step 13). The original plan, kept as the later option: website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
+- **Hosting:** for the customer's free 1-month trial, no card: Render free (app), TiDB Cloud Starter (database), Cloudinary (photos), Apps Script in the shop's Gmail (email), cron-job.org (keep awake) (owner, 2026-12-20; see Next step 13). Oracle Cloud Always Free is the later option once a card is available. The original plan, kept as the later option: website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
 - **Photos:** stored on the hosting's disk, behind a small storage layer.
 - **In-store payment methods:** all of cash, card, wallet (eSewa/Khalti/QR) and bank transfer, each switchable in settings.
 - **Staff login rules:** 8-hour sessions; passwords 8 to 128 characters; admin can reset a password; staff change their own; STAFF does stock in/out only, MANAGER and ADMIN do adjustments; ADMIN and MANAGER can use the POS; CASHIER and ADMIN verify payments.
@@ -88,29 +88,31 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 
 **Free trial deployment (owner, 2026-12-20: "deploy now, free, so the customer can try it for 1 month").** Plan only; nothing is deployed and no accounts are made until the owner says go. Secrets never go in the code, the log or chat.
 
-**Chosen setup: one Oracle Cloud "Always Free" virtual machine running everything.** It is the only free option that keeps all of KANUNG working as it is today:
-- The API, the website, MySQL, uploaded photos and payment proofs all live on one always-on machine with its own disk (up to 200 GB free), so nothing sleeps and nothing is wiped.
-- The 8 PM summary and the order-expiry timer keep running, because the server never stops.
-- Gmail sending works: Oracle blocks port 25 only, not 587, which Gmail's app-password login uses.
-- It stays free after the month, so the trial can simply become the real shop.
+**Owner has no card (2026-12-20), so Oracle Cloud is out for now.** Its plan and `DEPLOY.md` stay in the repo for later (Oracle needs a card to sign up). Parts A and B below are done and still used.
 
-Free-tier limits and risks to know:
-- Sign-up asks for a card to prove identity; the Always Free resources are not charged. Stay on Always Free shapes only.
-- The free ARM machines are sometimes "out of capacity" in a region; if so, use the free AMD micro machine (1 GB memory, enough for a trial with swap turned on) or try again later.
-- Oracle may reclaim an Always Free machine that stays nearly idle for 7 days. A shop with a few visits a day is usually fine; upgrading the account to Pay-As-You-Go stops reclaiming and still costs nothing within the free limits.
-- No domain is included. For the trial use a free address such as `kanung.duckdns.org` (DuckDNS), with free HTTPS from Let's Encrypt. A real `.com` or `.com.np` domain can be pointed at it later.
+**Chosen setup, no card anywhere:** five free services, each signed up with Google or GitHub, no card. Confirm "no card" on each sign-up page; free terms change often.
+- **App and website: Render free web service** (Singapore region, address like `kanung.onrender.com` with free HTTPS). Deployed straight from the public GitHub repo; settings and secrets typed into Render's "Environment" page, never in the code.
+- **Database: TiDB Cloud Starter** (works like MySQL, so Prisma and the existing migrations are reused; about 5 GB free; TLS connection required).
+- **Photos and payment proofs: Cloudinary free** (about 25 GB of storage and traffic a month in total). Payment proofs are stored as private files that only signed-in cashiers and admins can open.
+- **Email: a small Google Apps Script in the shop's Gmail (`kanung0@gmail.com`).** The app sends each email to the script over HTTPS, and the script sends it from that Gmail. Free, still from the real Gmail address, works where Gmail's normal ports are blocked. A secret key in Render's settings stops anyone else from using it.
+- **Keeping it awake: cron-job.org** opens the shop's health page every 10 minutes. The app then never sleeps, so the first customer doesn't wait a minute, and the 8 PM summary and the order-expiry check run as they do today.
 
-Why not the usual free hosts: Render's free plan sleeps after 15 minutes idle (first visitor waits, the 8 PM email doesn't run), wipes uploaded photos on every restart, and blocks Gmail's ports 465 and 587. Aiven's free MySQL shuts down on 21 December 2026. Vercel or Netlify for the website plus a free API host would also split the site across two addresses, which breaks the sign-in cookies.
+Limits to know (all checked 2026-12-20; recheck before signing up):
+- Render free: 750 hours a month, which is just enough for one app running all month (744 hours); 512 MB memory; bandwidth is limited (Render cut it in 2026, so heavy photo traffic goes through Cloudinary, not Render); files written to its disk are lost on every restart (hence Cloudinary); Gmail's normal ports are blocked (hence the Apps Script). If cron-job.org stops, the app sleeps after 15 minutes and wakes in about a minute on the next visit.
+- TiDB Starter: about 5 GB of data and a monthly request allowance; far more than a trial needs. If the allowance runs out, it slows down until the next month.
+- Cloudinary free: about 25 credits a month (1 credit = 1 GB stored or 1 GB served or 1,000 resizes); fine for a few hundred product photos.
+- Apps Script: about 100 emails a day from a normal Gmail account; fine for a trial (one email per sale plus the summary).
+- **Product showcase (step 10a):** removing photo backgrounds with an AI model may not fit in Render's free 512 MB memory. Check it when step 10a is done; if it doesn't fit, cut out the background when the admin uploads (in the admin's browser) instead of on the server.
+- Backups: no automatic copy is included. Once a week, run one `mysqldump` command from the owner's PC to save the database (in the new `DEPLOY.md`).
 
-13. **Free trial deployment, step by step** (one session per part; parts A and B need no Oracle account):
-    - ~~**A. Make the app deployable**~~ Done 2026-12-20 (see Log). **A. Make the app deployable (code, in the repo).** The Node app serves the built React site in production, so shop, admin and API share one address. Production start script (`npm run build`, `prisma migrate deploy`, `npm start`). Check that `JWT_SECRET` is long, cookies are `Secure` in production, `CLIENT_URL` matches the site address, and `UPLOAD_DIR` points outside the app folder. Essential tests only.
-    - ~~**B. Write `DEPLOY.md`**~~ Done 2026-12-20 (see Log). **B. Write `DEPLOY.md`** with exact commands for every step below, and a nightly `mysqldump` backup (keep 7 days) plus a weekly copy of the uploads folder.
-    - **C. Owner: create the Oracle Cloud account** (Always Free, home region Mumbai or Singapore, closest to Nepal) and a free DuckDNS address. Owner does the sign-up and card check themselves.
-    - **D. Create the machine:** Ubuntu, ARM Always Free shape (or AMD micro), SSH key, open ports 80 and 443 in both Oracle's network rules and the machine's firewall.
-    - **E. Install:** Node.js LTS, MySQL 8 (local only, not open to the internet), Caddy (automatic HTTPS), and pm2 to keep the app running and restart it after a reboot.
-    - **F. Deploy:** clone the GitHub repo, create `kanung-backend/.env` on the server by hand (database password, `JWT_SECRET`, Gmail login, `CLIENT_URL=https://<address>`, `TRUST_PROXY=1`), build, migrate, seed once with a real admin email and a strong password typed on the server.
-    - **G. Check on the live address:** shop, checkout (COD and bank transfer), proof upload, admin sign-in, a POS sale, a sale email arriving, "Send a test email", and the next 8 PM summary.
-    - **H. Hand to the customer:** the address, their admin sign-in (they change the password on first sign-in), and the bank details and Email settings filled in. Updating later: `git pull`, build, migrate, restart (in `DEPLOY.md`).
+13. **Free trial deployment, step by step** (one session per part):
+    - ~~**A. Make the app deployable**~~ Done 2026-12-20 (see Log). The Node app serves the built website, so shop, admin and API share one address.
+    - ~~**B. Write `DEPLOY.md`**~~ Done 2026-12-20 (see Log), for Oracle Cloud. Kept for later; part D writes the no-card version.
+    - **C. Code changes for the no-card setup** (in the repo, tests for the main path): (1) photos and payment proofs saved to Cloudinary when its settings are present, to the local folders otherwise (local development unchanged); proofs private, opened through signed links for staff only. (2) Email sent through the Apps Script web address when `MAIL_RELAY_URL` and its secret are set, through Gmail's app password otherwise (as today). (3) Database connection with TLS for TiDB, and run every migration on a throwaway TiDB first. (4) A `render.yaml` so Render knows how to build and start the app. No secrets in any file.
+    - **D. Write `DEPLOY-FREE.md`**: exact clicks for each sign-up, the Apps Script code to paste, the settings to type into Render, the cron-job.org job, the first admin, the live check list, the weekly backup from the PC, and how updates deploy (push to GitHub; Render rebuilds by itself).
+    - **E. Owner: create the five free accounts** (Render with GitHub; TiDB Cloud, Cloudinary and cron-job.org with Google; the Apps Script inside `kanung0@gmail.com`). Owner types every secret into Render themselves; never in chat.
+    - **F. Deploy and check on the live address:** shop, both checkouts, proof upload, admin sign-in, a POS sale, a sale email arriving, "Send a test email", the 8 PM summary, the language switch.
+    - **G. Hand to the customer:** the address, their admin sign-in (they change the password on first sign-in), and bank details and Email settings filled in.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
@@ -282,6 +284,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - `DEPLOY.md`: step by step from the Oracle and DuckDNS sign-up to a live HTTPS shop, with a check list, nightly database backup (7 days) and weekly photo backup (4 weeks), and how to update. Files in `deploy/`: Caddy (HTTPS), pm2 (keeps the app running) and the backup script. No secrets in any file; they are typed on the server.
   - Checked: 62 unit tests pass (3 new: page addresses get the site, asset files are served, unknown API addresses still get the JSON 404); lint, `tsc` and build clean; ran the built site in production mode against the local database for 25 seconds: health, shop pages and the products API all answered on one port.
   - Owner: create the Oracle Cloud and DuckDNS accounts (`DEPLOY.md` steps 1 and 2).
+- Owner has no card, so the Oracle plan is on hold (it needs one to sign up). Researched no-card options and replanned Next step 13 (plan only, no code changed, no accounts): Render free for the app, TiDB Cloud Starter for the database, Cloudinary for photos and proofs, a Google Apps Script in the shop's Gmail to send email over HTTPS (Render's free plan blocks Gmail's ports), and cron-job.org to keep the app awake so the 8 PM summary runs. Limits and the showcase memory risk are listed with the plan.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
