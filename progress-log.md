@@ -213,6 +213,16 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Also fixed: test databases left behind by stopped QA servers slowed Docker until a new one missed its 60-second start limit. I removed the leftovers and raised the limit to 120 seconds.
   - Checked: 258 tests pass (3 new: Nepal time, once a day after the set time even with two checks at once, switched off); lint, `tsc` and build clean. On a throwaway copy, saved a time on the Email page (desktop and phone) and ran the check twice: the summary was printed once. `/unslop` narrowed the time field.
 
+### 2026-12-20
+- Owner added the Gmail login to `kanung-backend/.env`; Gmail accepted it, so sale emails, the daily summary and password resets now really send. The admin's email `admin@kanung.local` is not a real inbox: change it on the Staff page so "Forgot password?" can reach you.
+- **Designed emails (owner asked for a good receipt and summary).** Each sale email is now a receipt:
+  - store name, what happened, a Paid / Not paid yet / Rejected badge, receipt number and Nepal time;
+  - the items with size, colour, SKU, quantity, price and amount, then the total;
+  - details (in store or online, payment, customer, delivery address, cashier) and an "Open the order" button.
+  The daily summary shows the day's total big, six figures (online, in store, items, cost, profit, transfers to check), top products and an "Open Reports" button. Both keep a plain-text version for email apps that can't show HTML. Customer-typed text is escaped.
+  - Fixed: the test suite read the new Gmail login from `.env` and really sent its test email to two fake `example.com` addresses (twice). Tests can no longer send email. Owner: you may see a few "delivery failed" bounces in that Gmail; delete them.
+  - Checked: 260 tests pass (2 new: receipt content in Nepal time, and escaping); lint and `tsc` clean. Viewed the online-order receipt, in-store receipt and today's summary at desktop and phone width. `/unslop` kept the badge on one line and spaced the summary tiles.
+
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
 Updated 2026-12-12 with the owner's decisions. Work through the tasks in order; each one is sized to be a single focused session. Tick the matching Status box above when a task is done, and add a dated entry under "Log". Follow the working rules at the top (no AI attribution, commit and push after every change, use `/unslop` for UI, re-read this log before editing it).

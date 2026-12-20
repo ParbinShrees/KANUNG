@@ -1,5 +1,6 @@
 import type { AlertKind, PaymentMethod, Prisma, Role } from "@prisma/client";
 import { prisma } from "../config/database.js";
+import { badge, button, details, esc, layout, nepalTime, rupees, section, table } from "../lib/email-html.js";
 import { sendMail } from "../lib/mailer.js";
 import { ALERT_KINDS } from "./access.js";
 
@@ -14,7 +15,6 @@ const KIND: Record<AlertKind, { title: string; paid: boolean }> = {
 
 const METHOD: Record<PaymentMethod, string> = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", CASH: "Cash", CARD: "Card", WALLET: "Wallet / QR" };
 
-const rupees = (paisa: number) => `Rs ${(paisa / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const alertSelect = {
   id: true,
@@ -37,24 +37,99 @@ type AlertRow = Prisma.AlertGetPayload<{ select: typeof alertSelect }>;
 
 const shape = (alert: AlertRow) => ({ ...alert, ...KIND[alert.kind] });
 
-function saleEmail(alert: AlertRow, clientUrl: string) {
-  const { title, paid } = KIND[alert.kind];
-  const { order } = alert;
+// The order as the sale email's receipt shows it (more than the bell list needs).
+const receiptSelect = {
+  id: true,
+  orderNumber: true,
+  channel: true,
+  paymentMethod: true,
+  customerName: true,
+  customerPhone: true,
+  customerEmail: true,
+  shippingAddress: true,
+  shippingCity: true,
+  subtotal: true,
+  discount: true,
+  total: true,
+  createdAt: true,
+  cashier: { select: { name: true } },
+  items: { select: { productName: true, sku: true, size: true, color: true, quantity: true, unitPrice: true } },
+} satisfies Prisma.OrderSelect;
+export type ReceiptOrder = Prisma.OrderGetPayload<{ select: typeof receiptSelect }>;
+type Store = { name: string; phone?: string | null; address?: string | null };
+
+const TONE: Record<AlertKind, "good" | "wait" | "bad"> = {
+  ORDER_PLACED: "wait",
+  PROOF_SENT: "wait",
+  PAYMENT_APPROVED: "good",
+  PAYMENT_REJECTED: "bad",
+  COD_PAID: "good",
+  POS_SALE: "good",
+};
+
+/** The sale email: a receipt of the order, with what happened and whether it is paid. */
+export function saleEmail(kind: AlertKind, order: ReceiptOrder, store: Store, clientUrl: string) {
+  const { title, paid } = KIND[kind];
+  const status = kind === "PAYMENT_REJECTED" ? "Rejected" : paid ? "Paid" : "Not paid yet";
+  const when = nepalTime(order.createdAt);
   const customer = order.customerName ? `${order.customerName}${order.customerPhone ? `, ${order.customerPhone}` : ""}` : "Walk-in customer";
-  const lines = order.items.map((i) => `- ${i.quantity} × ${i.productName} (${i.size}, ${i.color}): ${rupees(i.unitPrice * i.quantity)}`);
-  return {
-    subject: `${title}: ${order.orderNumber} (${paid ? "paid" : "not paid yet"})`,
-    text: [
-      `${title}: ${order.orderNumber}`,
-      `Payment: ${METHOD[order.paymentMethod]}, ${paid ? "paid" : "not paid yet"}`,
-      `Customer: ${customer}`,
-      "Items:",
-      ...lines,
-      `Total: ${rupees(order.total)}`,
-      "",
-      `Open the order: ${clientUrl}/admin/orders/${order.id}`,
-    ].join("\n"),
-  };
+  const address = [order.shippingAddress, order.shippingCity].filter(Boolean).join(", ");
+  const link = `${clientUrl}/admin/orders/${order.id}`;
+  const count = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  const totals: [string, string][] = [
+    ...(order.discount > 0 ? ([["Subtotal", rupees(order.subtotal)], ["Discount", `− ${rupees(order.discount)}`]] as [string, string][]) : []),
+    ["Total", rupees(order.total)],
+  ];
+
+  const html = layout({
+    preheader: `${order.orderNumber} · ${rupees(order.total)} · ${status} · ${customer}`,
+    store,
+    heading: title,
+    sub: `Receipt ${order.orderNumber} · ${when}`,
+    aside: badge(status, TONE[kind]),
+    sections: [
+      section(
+        `${count} ${count === 1 ? "item" : "items"}`,
+        table(
+          ["Item", "Qty", "Price", "Amount"],
+          order.items.map((i) => [
+            `${esc(i.productName)}<div style="color:#78716c;font-size:12px;margin-top:2px">${esc(i.size)} · ${esc(i.color)} · ${esc(i.sku)}</div>`,
+            esc(i.quantity),
+            esc(rupees(i.unitPrice)),
+            esc(rupees(i.unitPrice * i.quantity)),
+          ]),
+          totals,
+        ),
+      ),
+      section(
+        "Details",
+        details([
+          ["Sold", order.channel === "IN_STORE" ? "In store" : "Online"],
+          ["Payment", `${METHOD[order.paymentMethod]} · ${status}`],
+          ["Customer", customer],
+          ["Email", order.customerEmail],
+          ["Deliver to", address],
+          ["Cashier", order.cashier?.name],
+        ]),
+      ),
+    ],
+    action: button("Open the order", link),
+  });
+
+  const text = [
+    `${title}: ${order.orderNumber} (${when})`,
+    `Payment: ${METHOD[order.paymentMethod]}, ${status.toLowerCase()}`,
+    `Customer: ${customer}`,
+    ...(address ? [`Deliver to: ${address}`] : []),
+    ...(order.cashier ? [`Cashier: ${order.cashier.name}`] : []),
+    "",
+    ...order.items.map((i) => `${i.quantity} × ${i.productName} (${i.size}, ${i.color})  ${rupees(i.unitPrice)} each  ${rupees(i.unitPrice * i.quantity)}`),
+    ...totals.map(([label, value]) => `${label}: ${value}`),
+    "",
+    `Open the order: ${link}`,
+  ].join("\n");
+
+  return { subject: `${title}: ${order.orderNumber} · ${rupees(order.total)} (${status.toLowerCase()})`, text, html };
 }
 
 export const splitAddresses = (value: string | null | undefined) => (value ?? "").split(",").map((a) => a.trim()).filter(Boolean);
@@ -65,10 +140,15 @@ export const splitAddresses = (value: string | null | undefined) => (value ?? ""
  */
 export async function notifySale(kind: AlertKind, orderId: string): Promise<void> {
   try {
-    const alert = await prisma.alert.create({ data: { kind, orderId }, select: alertSelect });
-    const settings = await prisma.siteSettings.findUnique({ where: { key: "default" }, select: { alertEmails: true, saleEmailsOn: true } });
+    await prisma.alert.create({ data: { kind, orderId } });
+    const settings = await prisma.siteSettings.findUnique({
+      where: { key: "default" },
+      select: { alertEmails: true, saleEmailsOn: true, storeName: true, contactPhone: true, address: true },
+    });
     if (settings && !settings.saleEmailsOn) return;
-    const mail = { to: splitAddresses(settings?.alertEmails), ...saleEmail(alert, process.env.CLIENT_URL ?? "http://localhost:5173") };
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: receiptSelect });
+    const store = { name: settings?.storeName ?? "KANUNG", phone: settings?.contactPhone, address: settings?.address };
+    const mail = { to: splitAddresses(settings?.alertEmails), ...saleEmail(kind, order, store, process.env.CLIENT_URL ?? "http://localhost:5173") };
     // Not awaited: the customer or cashier should not wait for Gmail.
     sendMail(mail).catch((error: unknown) => console.error("Sale email could not be sent:", error));
   } catch (error) {
