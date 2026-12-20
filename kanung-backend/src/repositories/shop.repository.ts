@@ -38,7 +38,7 @@ export async function listShopProducts({ category, search, limit }: { category?:
       name: true,
       brand: true,
       basePrice: true,
-      images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+      images: { select: { url: true, ...showcaseFields }, orderBy: { sortOrder: "asc" }, take: 1 },
       variants: { select: { color: true, price: true, availableQuantity: true } },
     },
   });
@@ -46,6 +46,7 @@ export async function listShopProducts({ category, search, limit }: { category?:
     ...product,
     price: Math.min(basePrice, ...variants.map((v) => v.price ?? basePrice)),
     image: images[0]?.url ?? null,
+    showcase: images[0] ? showcase(images[0]) : null,
     colors: [...new Set(variants.map((v) => v.color))],
     inStock: variants.some((v) => v.availableQuantity > 0),
   }));
@@ -64,7 +65,7 @@ export async function findShopProduct(slug: string) {
       material: true,
       basePrice: true,
       category: { select: { name: true, slug: true } },
-      images: { select: { url: true, alt: true }, orderBy: { sortOrder: "asc" } },
+      images: { select: { url: true, alt: true, ...showcaseFields }, orderBy: { sortOrder: "asc" } },
       variants: {
         select: { id: true, size: true, color: true, sku: true, price: true, availableQuantity: true, lowStockThreshold: true },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -72,6 +73,18 @@ export async function findShopProduct(slug: string) {
     },
   });
   if (!product) return null;
-  const { basePrice, variants, ...rest } = product;
-  return { ...rest, price: basePrice, variants: variants.map((v) => ({ ...v, price: v.price ?? basePrice })) };
+  const { basePrice, variants, images, ...rest } = product;
+  return {
+    ...rest,
+    price: basePrice,
+    images: images.map((img) => ({ url: img.url, alt: img.alt, showcase: showcase(img) })),
+    variants: variants.map((v) => ({ ...v, price: v.price ?? basePrice })),
+  };
+}
+
+const showcaseFields = { cutoutUrl: true, color: true, useCutout: true } as const;
+
+/** The background-removed photo and its colour, unless there is none or the admin turned it off. */
+function showcase(img: { cutoutUrl: string | null; color: string | null; useCutout: boolean }) {
+  return img.useCutout && img.cutoutUrl && img.color ? { url: img.cutoutUrl, color: img.color } : null;
 }

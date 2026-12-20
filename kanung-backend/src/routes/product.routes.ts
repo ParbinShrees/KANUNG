@@ -22,6 +22,19 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || undefined);
 
+const imageUrl = z.string().trim().min(1).max(500);
+// A cut-out is always a WebP this server made in /uploads, so the shop never shows an outside file.
+const cutoutUrl = z.string().regex(/^\/uploads\/[\w-]+\.webp$/, "Upload the photo again");
+const productImage = z.union([
+  imageUrl.transform((url) => ({ url, cutoutUrl: null, color: null, useCutout: true })),
+  z.object({
+    url: imageUrl,
+    cutoutUrl: cutoutUrl.nullable().default(null),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().default(null),
+    useCutout: z.boolean().default(true),
+  }),
+]);
+
 const productBody = z.object({
   name: text(150),
   categoryId: text(64),
@@ -30,7 +43,7 @@ const productBody = z.object({
   price: z.number().int().positive().max(100_000_000), // paisa
   costPrice: z.number().int().min(0).max(100_000_000).default(0),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("ACTIVE"),
-  images: z.array(z.string().trim().min(1).max(500)).max(12).default([]),
+  images: z.array(productImage).max(12).default([]),
   variants: z
     .array(z.object({ size: text(20), color: text(30), openingStock: z.number().int().min(0).max(100_000).default(0) }))
     .min(1, "Add at least one size and colour")

@@ -1,4 +1,7 @@
 import type { Request, Response } from "express";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { makeCutout } from "../lib/cutout.js";
 import { saveImage } from "../lib/upload.js";
 import { findProductsNamed, listCategories, searchProducts } from "../repositories/product.repository.js";
 import { createProductFor, getProduct, updateProductFor, type ProductInput } from "../services/product.service.js";
@@ -33,6 +36,22 @@ export async function updateProductHandler(req: Request, res: Response) {
 /** Saves one photo (raw request body) to the upload folder and answers with its URL path. */
 export function uploadImageHandler(uploadDir: string) {
   return async (req: Request, res: Response) => {
-    res.status(201).json({ url: await saveImage(uploadDir, req) });
+    const url = await saveImage(uploadDir, req);
+    if (req.query.cutout !== "1") return void res.status(201).json({ url });
+    // Product photos: also save a background-removed copy. The original stays; a failed cut-out only means no cut-out.
+    let cutoutUrl: string | null = null;
+    let color: string | null = null;
+    try {
+      const cutout = await makeCutout(req.body as Buffer);
+      if (cutout) {
+        const fileName = `${path.basename(url).replace(/\.\w+$/, "")}-cutout.webp`;
+        await writeFile(path.join(uploadDir, fileName), cutout.image);
+        cutoutUrl = `/uploads/${fileName}`;
+        color = cutout.color;
+      }
+    } catch (err) {
+      console.error("[cutout] background removal failed:", err);
+    }
+    res.status(201).json({ url, cutoutUrl, color });
   };
 }

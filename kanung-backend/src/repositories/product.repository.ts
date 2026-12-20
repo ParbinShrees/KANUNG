@@ -1,3 +1,4 @@
+import type { ImageInput } from "../lib/cutout.js";
 import type { Prisma, ProductStatus } from "@prisma/client";
 import { prisma } from "../config/database.js";
 import type { Db } from "./transaction.js";
@@ -62,7 +63,7 @@ export function findProductById(id: string) {
       status: true,
       basePrice: true,
       categoryId: true,
-      images: { select: { id: true, url: true }, orderBy: { sortOrder: "asc" } },
+      images: { select: { id: true, url: true, cutoutUrl: true, color: true, useCutout: true }, orderBy: { sortOrder: "asc" } },
       variants: {
         select: { id: true, size: true, color: true, sku: true, costPrice: true, stockQuantity: true, availableQuantity: true },
         // Variants of one save share createdAt; the id keeps them in the order they were entered.
@@ -124,7 +125,7 @@ export function createProduct(
     description?: string;
     basePrice: number;
     status: ProductStatus;
-    images: string[];
+    images: ImageInput[];
     variants: NewVariant[];
     userId: string;
   },
@@ -133,7 +134,7 @@ export function createProduct(
   return db.product.create({
     data: {
       ...product,
-      images: { create: images.map((url, sortOrder) => ({ url, sortOrder })) },
+      images: { create: images.map((image, sortOrder) => ({ ...image, sortOrder })) },
       variants: { create: variants.map((variant) => variantCreate(variant, userId)) },
     },
     select: { id: true },
@@ -152,7 +153,7 @@ export async function updateProduct(
     basePrice: number;
     costPrice: number;
     status: ProductStatus;
-    images: string[];
+    images: ImageInput[];
     newVariants: NewVariant[];
     userId: string;
   },
@@ -166,7 +167,7 @@ export async function updateProduct(
       ...product,
       brand: product.brand ?? null,
       description: product.description ?? null,
-      images: { create: images.map((url, sortOrder) => ({ url, sortOrder })) },
+      images: { create: images.map((image, sortOrder) => ({ ...image, sortOrder })) },
       variants: { create: newVariants.map((variant) => variantCreate(variant, userId)) },
     },
   });

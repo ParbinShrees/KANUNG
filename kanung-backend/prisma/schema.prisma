@@ -72,6 +72,10 @@ model ProductImage {
   url       String
   alt       String?
   sortOrder Int     @default(0)
+  // Background-removed WebP made at upload (step 10a), its main colour, and whether the shop shows it.
+  cutoutUrl String?
+  color     String? @db.VarChar(7)
+  useCutout Boolean @default(true)
 
   @@index([productId, sortOrder])
   @@map("productimages")

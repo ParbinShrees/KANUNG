@@ -121,6 +121,30 @@ describe("products", () => {
   });
 });
 
+describe("product photos with a cut-out (step 10a)", () => {
+  const photo = { url: "/uploads/a.jpg", cutoutUrl: "/uploads/a-cutout.webp", color: "#6F0710", useCutout: true };
+
+  it("keeps the cut-out and colour, and the shop shows them only while the switch is on", async () => {
+    const created = await post(product({ status: "ACTIVE", images: [photo, "/uploads/b.jpg"] }));
+    expect(created.status).toBe(201);
+    const shop = () => request(app).get(`/api/shop/products/${created.body.slug}`).then((r) => r.body.images);
+
+    expect(await shop()).toEqual([
+      { url: "/uploads/a.jpg", alt: null, showcase: { url: "/uploads/a-cutout.webp", color: "#6F0710" } },
+      { url: "/uploads/b.jpg", alt: null, showcase: null },
+    ]);
+
+    const put = await request(app).put(`/api/products/${created.body.id}`).set("Cookie", cookie).send(product({ images: [{ ...photo, useCutout: false }] }));
+    expect(put.status).toBe(200);
+    expect(await shop()).toEqual([{ url: "/uploads/a.jpg", alt: null, showcase: null }]);
+  });
+
+  it("refuses a cut-out from anywhere but this server's uploads", async () => {
+    const res = await post(product({ images: [{ ...photo, cutoutUrl: "https://example.com/x.webp" }] }));
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("codes", () => {
   it("counts up product codes and makes slugs", () => {
     expect(nextProductCode(null)).toBe("KAN-000001");

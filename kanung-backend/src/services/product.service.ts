@@ -1,3 +1,4 @@
+import type { ImageInput } from "../lib/cutout.js";
 import type { ProductStatus } from "@prisma/client";
 import { AppError } from "../lib/app-error.js";
 import {
@@ -20,7 +21,7 @@ export interface ProductInput {
   price: number; // paisa
   costPrice: number; // paisa, same for every variant
   status: ProductStatus;
-  images: string[];
+  images: ImageInput[];
   variants: { size: string; color: string; openingStock: number }[];
 }
 
