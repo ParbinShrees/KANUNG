@@ -5,6 +5,7 @@ import { cartCount, useCart } from "../lib/cart.ts";
 import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
 import { themeStyle, type ShopTheme } from "../lib/theme.ts";
+import { LanguageSwitch, useT } from "../i18n/index.tsx";
 
 const link = "rounded px-1 py-1 text-shop-muted transition-colors hover:text-shop-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-shop-primary";
 const NAV = [
@@ -34,20 +35,22 @@ export default function ShopLayout() {
 
 function AccountLink() {
   const { customer } = useCustomer();
+  const { t } = useT();
   if (customer === undefined) return null;
   return customer ? (
     <NavLink to="/account" className={link}>
-      Account
+      {t("Account")}
     </NavLink>
   ) : (
     <NavLink to="/account/sign-in" className={link}>
-      Sign in
+      {t("Sign in")}
     </NavLink>
   );
 }
 
 function ShopShell() {
   const count = cartCount(useCart());
+  const { t } = useT();
   // The last theme seen is kept in the browser so returning visitors get the right colours at once.
   // shortcut: a first-ever visit still shows the built-in colours until the theme arrives.
   const fetched = useShopData<ShopTheme>("/api/shop/theme").data;
@@ -65,17 +68,21 @@ function ShopShell() {
           <Link to="/" className={`font-display text-2xl tracking-wide text-shop-ink ${link}`}>
             {theme?.logoUrl ? <img src={imageSrc(theme.logoUrl)} alt={storeName} className="h-10 w-auto" /> : storeName}
           </Link>
-          <nav aria-label="Shop" className="flex flex-wrap gap-x-3 text-sm sm:gap-x-5">
-            {NAV.map(([label, to]) => (
-              <NavLink key={to} to={to} end className={link}>
-                {label}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <nav aria-label="Shop" className="flex flex-wrap gap-x-3 text-sm sm:gap-x-5">
+              {NAV.map(([label, to]) => (
+                <NavLink key={to} to={to} end className={link}>
+                  {t(label)}
+                </NavLink>
+              ))}
+              <AccountLink />
+              <NavLink to="/cart" className={`${link} text-shop-ink`}>
+                {t("Cart")}
+                {count > 0 && <span className="tabular-nums"> ({count})</span>}
               </NavLink>
-            ))}
-            <AccountLink />
-            <NavLink to="/cart" className={`${link} text-shop-ink`}>
-              Cart{count > 0 && <span className="tabular-nums"> ({count})</span>}
-            </NavLink>
-          </nav>
+            </nav>
+            <LanguageSwitch />
+          </div>
         </div>
       </header>
       <div className="flex-1">
@@ -84,10 +91,10 @@ function ShopShell() {
       <footer className="border-t border-shop-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-shop-muted">
           <p>
-            <span className="font-display text-shop-ink">{storeName}</span> clothing store
+            <span className="font-display text-shop-ink">{storeName}</span> {t("clothing store")}
           </p>
           <Link to="/admin" className={link}>
-            Staff sign in
+            {t("Staff sign in")}
           </Link>
         </div>
       </footer>

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "echo \"No frontend tests yet (added in Task 6 and Task 12)\" && exit 0",
-    "lint": "eslint ."
+    "lint": "eslint . && node scripts/check-nepali.mjs"
   },
   "dependencies": {
     "react": "^19.1.1",
