@@ -38,7 +38,7 @@ Both parts share the same product data, so a stock change in the back office is 
 
 **Working screens (all on MySQL, CI green on the last commit):** staff login and password screens, Staff page, admin Products, Stock (with low-stock on the dashboard), POS with printable receipt, Orders, Payments (bank-transfer approval), Appearance (colours, fonts, logo, banner, announcement, store and bank details), Reports, and the public shop (home, product list, product page, cart, Cash on Delivery and bank-transfer checkout, order tracking).
 
-**Not done yet:** the owner's own look at the whole thing, and the layout editor (drag-and-drop, many section types). Hosting and go-live are deferred until the owner decides to deploy.
+**Not done yet:** the owner's own look at the whole thing, and the layout editor (drag-and-drop, many section types). A free 1-month trial deployment is planned (Next step 13), not started.
 
 ## Decisions (made by the owner, 2026-12-12)
 
@@ -47,7 +47,7 @@ Both parts share the same product data, so a stock change in the back office is 
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
-- **Hosting:** website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
+- **Hosting:** for the customer's free 1-month trial, everything runs on one Oracle Cloud Always Free machine (owner, 2026-12-20; see Next step 13). The original plan, kept as the later option: website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
 - **Photos:** stored on the hosting's disk, behind a small storage layer.
 - **In-store payment methods:** all of cash, card, wallet (eSewa/Khalti/QR) and bank transfer, each switchable in settings.
 - **Staff login rules:** 8-hour sessions; passwords 8 to 128 characters; admin can reset a password; staff change their own; STAFF does stock in/out only, MANAGER and ADMIN do adjustments; ADMIN and MANAGER can use the POS; CASHIER and ADMIN verify payments.
@@ -86,11 +86,35 @@ Same lean rules. Short plan and the `/unslop` audit: `.boss/next-steps/plan.md`.
 
 **Email setup (owner, 2026-12-19).** Steps 4, 5, 7 and 8 send email through the shop's Gmail account (owner gave `kanung0@gmail.com`) using a free Gmail app password over SMTP. No paid email service. **Nothing is hard-coded.** The Gmail login (sending address and app password) lives only in `kanung-backend/.env` (`SMTP_USER`, `SMTP_PASS`), with empty placeholders in `.env.example`; never commit it, never put the app password in the log or chat. **The admin changes the rest in the back office** (owner, 2026-12-19): an "Email" section under settings (admins only) with the address(es) that receive sale emails and the summary (owner, 2026-12-19: mail goes **from** `kanung0@gmail.com` **to** the addresses set here; no default — until one is set, the dashboard shows "Add an address to receive sale emails" and emails are only printed in the server console), switches to turn sale emails and the daily summary on or off, the summary time (default 8 PM Nepal time), and a "Send a test email" button. These are saved in the database, so a change needs no restart and no code. When they are empty, emails are printed in the server console so everything still works locally. The owner creates the app password themselves (Google Account, Security, 2-Step Verification on, App passwords) and pastes it into `.env`; `SETUP_GUIDE.md` gets these steps. The same rule holds for any other key, such as a 3D service key in step 10b.
 
-**Deployment and hosting are deferred (owner, 2026-12-19: "not deploying now").** Do not ask about hosting or start any go-live work until the owner says so. Those items are under "Later".
+**Free trial deployment (owner, 2026-12-20: "deploy now, free, so the customer can try it for 1 month").** Plan only; nothing is deployed and no accounts are made until the owner says go. Secrets never go in the code, the log or chat.
+
+**Chosen setup: one Oracle Cloud "Always Free" virtual machine running everything.** It is the only free option that keeps all of KANUNG working as it is today:
+- The API, the website, MySQL, uploaded photos and payment proofs all live on one always-on machine with its own disk (up to 200 GB free), so nothing sleeps and nothing is wiped.
+- The 8 PM summary and the order-expiry timer keep running, because the server never stops.
+- Gmail sending works: Oracle blocks port 25 only, not 587, which Gmail's app-password login uses.
+- It stays free after the month, so the trial can simply become the real shop.
+
+Free-tier limits and risks to know:
+- Sign-up asks for a card to prove identity; the Always Free resources are not charged. Stay on Always Free shapes only.
+- The free ARM machines are sometimes "out of capacity" in a region; if so, use the free AMD micro machine (1 GB memory, enough for a trial with swap turned on) or try again later.
+- Oracle may reclaim an Always Free machine that stays nearly idle for 7 days. A shop with a few visits a day is usually fine; upgrading the account to Pay-As-You-Go stops reclaiming and still costs nothing within the free limits.
+- No domain is included. For the trial use a free address such as `kanung.duckdns.org` (DuckDNS), with free HTTPS from Let's Encrypt. A real `.com` or `.com.np` domain can be pointed at it later.
+
+Why not the usual free hosts: Render's free plan sleeps after 15 minutes idle (first visitor waits, the 8 PM email doesn't run), wipes uploaded photos on every restart, and blocks Gmail's ports 465 and 587. Aiven's free MySQL shuts down on 21 December 2026. Vercel or Netlify for the website plus a free API host would also split the site across two addresses, which breaks the sign-in cookies.
+
+13. **Free trial deployment, step by step** (one session per part; parts A and B need no Oracle account):
+    - **A. Make the app deployable (code, in the repo).** The Node app serves the built React site in production, so shop, admin and API share one address. Production start script (`npm run build`, `prisma migrate deploy`, `npm start`). Check that `JWT_SECRET` is long, cookies are `Secure` in production, `CLIENT_URL` matches the site address, and `UPLOAD_DIR` points outside the app folder. Essential tests only.
+    - **B. Write `DEPLOY.md`** with exact commands for every step below, and a nightly `mysqldump` backup (keep 7 days) plus a weekly copy of the uploads folder.
+    - **C. Owner: create the Oracle Cloud account** (Always Free, home region Mumbai or Singapore, closest to Nepal) and a free DuckDNS address. Owner does the sign-up and card check themselves.
+    - **D. Create the machine:** Ubuntu, ARM Always Free shape (or AMD micro), SSH key, open ports 80 and 443 in both Oracle's network rules and the machine's firewall.
+    - **E. Install:** Node.js LTS, MySQL 8 (local only, not open to the internet), Caddy (automatic HTTPS), and pm2 to keep the app running and restart it after a reboot.
+    - **F. Deploy:** clone the GitHub repo, create `kanung-backend/.env` on the server by hand (database password, `JWT_SECRET`, Gmail login, `CLIENT_URL=https://<address>`, `TRUST_PROXY=1`), build, migrate, seed once with a real admin email and a strong password typed on the server.
+    - **G. Check on the live address:** shop, checkout (COD and bank transfer), proof upload, admin sign-in, a POS sale, a sale email arriving, "Send a test email", and the next 8 PM summary.
+    - **H. Hand to the customer:** the address, their admin sign-in (they change the password on first sign-in), and the bank details and Email settings filled in. Updating later: `git pull`, build, migrate, restart (in `DEPLOY.md`).
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
-- **Deployment (deferred by the owner, 2026-12-19).** When the owner asks: which hosting company and plan, and can it run a Node.js app (default if not: a small VPS for the API); the Node app serving the React build; `DEPLOY.md` (env vars, `TRUST_PROXY`, HTTPS cookies, `prisma migrate deploy`, uploads folder outside the app, nightly `mysqldump` backup); deploy; then the handover guide (Task 14). Never put hosting passwords in the log or chat.
+- After the free trial: a real domain, moving to the owner's paid hosting if they prefer it, and the handover guide (Task 14).
 - More login hardening: login limit stored in the database (needed if the hosting runs several processes), the type-check of browser test files, the "admin resets to the same password" edge case.
 - More browser tests and wider test coverage; production-only `npm audit` in CI.
 - Go-live checklist (`TRUST_PROXY`, secrets, HTTPS cookies, backups, uploads folder outside the app, the order-expiry timer as a scheduled job if the hosting runs several processes).
@@ -240,6 +264,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Not done (per the plan): tabs, dialogs and toasts as new components, dark mode.
   - Owner: nothing to set up. Every visible word and button name is the same as before.
   - Checked: lint, `tsc` and build clean; browser smoke test passes (it failed once right after I stopped my screenshot copy, then passed 3 times in a row). Backend untouched.
+- Owner wants a free deployment now so the customer can try the shop for 1 month. Planned it as Next step 13 (plan only, nothing deployed): one Oracle Cloud Always Free machine with Node, MySQL, Caddy for HTTPS and a free DuckDNS address, because it keeps uploads, the 8 PM summary and Gmail sending working. Render was ruled out (sleeps, wipes uploads, blocks Gmail's ports) and so was Aiven's free MySQL (shuts down 21 December 2026). Removed the "deployment deferred" note.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
