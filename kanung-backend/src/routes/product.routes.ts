@@ -23,8 +23,10 @@ const optionalText = (max: number) =>
     .transform((value) => value || undefined);
 
 const imageUrl = z.string().trim().min(1).max(500);
-// A cut-out is always a WebP this server made in /uploads, so the shop never shows an outside file.
-const cutoutUrl = z.string().regex(/^\/uploads\/[\w-]+\.webp$/, "Upload the photo again");
+// A cut-out is always a WebP this server made: in /uploads, or on Cloudinary on free hosting (lib/storage.ts).
+const cutoutUrl = z
+  .string()
+  .regex(/^(\/uploads\/[\w-]+|https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[\w/.-]+)\.webp$/, "Upload the photo again");
 const productImage = z.union([
   imageUrl.transform((url) => ({ url, cutoutUrl: null, color: null, useCutout: true })),
   z.object({

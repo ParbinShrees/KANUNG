@@ -139,9 +139,11 @@ describe("product photos with a cut-out (step 10a)", () => {
     expect(await shop()).toEqual([{ url: "/uploads/a.jpg", alt: null, showcase: null }]);
   });
 
-  it("refuses a cut-out from anywhere but this server's uploads", async () => {
+  it("refuses a cut-out from anywhere but our own storage", async () => {
     const res = await post(product({ images: [{ ...photo, cutoutUrl: "https://example.com/x.webp" }] }));
     expect(res.status).toBe(400);
+    const cloudinary = "https://res.cloudinary.com/kanung/image/upload/v1/kanung/photos/a-cutout.webp";
+    expect((await post(product({ name: "Other", images: [{ ...photo, cutoutUrl: cloudinary }] }))).status).toBe(201);
   });
 });
 
