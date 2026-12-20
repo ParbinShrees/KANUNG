@@ -1,16 +1,18 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext.tsx";
 import { primaryButton } from "../lib/ui.ts";
+import { useT } from "../i18n/index.tsx";
 
 // Layout guard for /admin: never shows the login page or protected content before /me answers.
 export default function RequireAuth() {
   const { status, user, refresh } = useAuth();
   const location = useLocation();
+  const { t } = useT();
 
   if (status === "loading") {
     return (
       <p role="status" className="admin-theme p-6 text-shop-muted">
-        Loading…
+        {t("Loading…")}
       </p>
     );
   }
@@ -18,14 +20,14 @@ export default function RequireAuth() {
     return (
       <main className="admin-theme mx-auto max-w-md p-6">
         <p role="alert" className="text-red-700">
-          Cannot reach the server. Check your connection and try again.
+          {t("Cannot reach the server. Check your connection and try again.")}
         </p>
         <button
           type="button"
           onClick={() => void refresh()}
           className={`mt-4 ${primaryButton}`}
         >
-          Retry
+          {t("Retry")}
         </button>
       </main>
     );

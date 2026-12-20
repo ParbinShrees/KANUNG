@@ -4,11 +4,13 @@ import { useAuth } from "../auth/AuthContext.tsx";
 import { MENU } from "../auth/menu.ts";
 import { focusRing, secondaryButton } from "../lib/ui.ts";
 import AlertBell from "./AlertBell.tsx";
+import { LanguageSwitch, useT } from "../i18n/index.tsx";
 
 // Shell for every /admin page. Rendered inside RequireAuth, so a user is always present.
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useT();
   const [leaving, setLeaving] = useState(false);
   if (!user) return null;
 
@@ -30,11 +32,12 @@ export default function AdminLayout() {
           </NavLink>
           <div className="flex items-center gap-4">
             <p className="hidden text-sm text-shop-ink sm:block">
-              {user.name} <span className="ml-1 text-shop-muted">{role}</span>
+              {user.name} <span className="ml-1 text-shop-muted">{t(role)}</span>
             </p>
+            <LanguageSwitch />
             {(user.areas.includes("orders") || user.areas.includes("payments")) && <AlertBell />}
             <Link to="/admin/password" className={secondaryButton}>
-              Change password
+              {t("Change password")}
             </Link>
             <button
               type="button"
@@ -42,11 +45,11 @@ export default function AdminLayout() {
               disabled={leaving}
               className={secondaryButton}
             >
-              Sign out
+              {t("Sign out")}
             </button>
           </div>
         </div>
-        <nav aria-label="Back office" className="mx-auto max-w-6xl px-6 pb-3">
+        <nav aria-label={t("Back office")} className="mx-auto max-w-6xl px-6 pb-3">
           <ul className="flex flex-wrap gap-1">
             {MENU.filter((item) => user.areas.includes(item.area)).map((item) => (
               <li key={item.path}>
@@ -56,7 +59,7 @@ export default function AdminLayout() {
                     `block rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? "bg-shop-panel font-medium text-shop-ink ring-1 ring-shop-line" : "text-shop-muted hover:bg-shop-panel hover:text-shop-ink"} ${focusRing}`
                   }
                 >
-                  {item.label}
+                  {t(item.label)}
                 </NavLink>
               </li>
             ))}

@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
 import { inputClass } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
+import { useT } from "../i18n/index.tsx";
 
 type Field = "currentPassword" | "newPassword" | "confirm";
 type FieldErrors = Partial<Record<Field, string>>;
@@ -12,6 +13,7 @@ type FieldErrors = Partial<Record<Field, string>>;
 export default function ChangePasswordPage() {
   const { user, changePassword } = useAuth();
   const navigate = useNavigate();
+  const { t } = useT();
   const [form, setForm] = useState<Record<Field, string>>({ currentPassword: "", newPassword: "", confirm: "" });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
@@ -20,10 +22,10 @@ export default function ChangePasswordPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const missing: FieldErrors = {};
-    if (!form.currentPassword) missing.currentPassword = "Enter your current password.";
-    if (!form.newPassword) missing.newPassword = "Enter a new password.";
+    if (!form.currentPassword) missing.currentPassword = t("Enter your current password.");
+    if (!form.newPassword) missing.newPassword = t("Enter a new password.");
     // The server never sees the confirmation; the match is checked only here.
-    if (form.confirm !== form.newPassword) missing.confirm = "The passwords do not match.";
+    if (form.confirm !== form.newPassword) missing.confirm = t("The passwords do not match.");
     setFieldErrors(missing);
     setError(null);
     if (Object.keys(missing).length > 0) return;
@@ -42,7 +44,7 @@ export default function ChangePasswordPage() {
         if (!fromApi.currentPassword && !fromApi.newPassword) setError(err.message);
       } else {
         // Includes 429 RATE_LIMITED, whose message tells the user to wait.
-        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        setError(err instanceof Error ? err.message : t("Something went wrong. Please try again."));
       }
     } finally {
       setSubmitting(false);
@@ -83,21 +85,21 @@ export default function ChangePasswordPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title="Change password" />
+      <PageHeader title={t("Change password")} />
       {user?.mustChangePassword && (
         <Notice tone="info" className="mt-4 max-w-md">
-          Choose a new password before you continue.
+          {t("Choose a new password before you continue.")}
         </Notice>
       )}
       <form onSubmit={handleSubmit} noValidate className="mt-6 max-w-md space-y-4">
         {/* Lets password managers file the new password under the right account. */}
         <input type="text" autoComplete="username" value={user?.email ?? ""} readOnly hidden />
-        {field("currentPassword", "Current password", "current-password")}
-        {field("newPassword", "New password", "new-password", "8 to 128 characters")}
-        {field("confirm", "Confirm new password", "new-password")}
+        {field("currentPassword", t("Current password"), "current-password")}
+        {field("newPassword", t("New password"), "new-password", t("8 to 128 characters"))}
+        {field("confirm", t("Confirm new password"), "new-password")}
         <div aria-live="assertive">{error && <Notice tone="error">{error}</Notice>}</div>
         <Button type="submit" disabled={submitting}>
-          {submitting ? "Saving…" : "Change password"}
+          {submitting ? t("Saving…") : t("Change password")}
         </Button>
       </form>
     </main>

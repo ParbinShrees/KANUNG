@@ -5,6 +5,7 @@ import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime } from "../lib/orders.ts";
 import { focusRing } from "../lib/ui.ts";
+import { useT } from "../i18n/index.tsx";
 
 interface Alert {
   id: string;
@@ -26,6 +27,7 @@ const CHECK_EVERY_MS = 60_000;
 // Sale and payment alerts for the signed-in role, in the back-office header.
 export default function AlertBell() {
   const { user } = useAuth();
+  const { t } = useT();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -77,7 +79,7 @@ export default function AlertBell() {
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        aria-label={unread > 0 ? `Sale alerts, ${unread} new` : "Sale alerts"}
+        aria-label={unread > 0 ? t("Sale alerts, {count} new", { count: unread }) : t("Sale alerts")}
         className={`relative flex size-9 items-center justify-center rounded-lg border border-shop-line text-shop-muted transition-colors hover:bg-shop-panel ${focusRing}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -93,13 +95,13 @@ export default function AlertBell() {
 
       {open && (
         <div className="fixed inset-x-4 top-28 z-20 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-xl border border-shop-line bg-white shadow-lg">
-          <p className="border-b border-shop-line px-4 py-3 text-sm font-medium">Sale alerts</p>
+          <p className="border-b border-shop-line px-4 py-3 text-sm font-medium">{t("Sale alerts")}</p>
           {error && alerts.length === 0 ? (
             <p role="alert" className="px-4 py-6 text-sm text-red-700">
-              Could not load alerts. Try again in a minute.
+              {t("Could not load alerts. Try again in a minute.")}
             </p>
           ) : alerts.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-shop-muted">No sales yet. New orders and payments show up here.</p>
+            <p className="px-4 py-6 text-sm text-shop-muted">{t("No sales yet. New orders and payments show up here.")}</p>
           ) : (
             <ul className="max-h-[70vh] divide-y divide-shop-line overflow-y-auto">
               {alerts.map((alert) => (
@@ -111,13 +113,13 @@ export default function AlertBell() {
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-medium text-shop-ink">
-                        {alert.unread && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-shop-primary align-middle" aria-label="New" />}
-                        {alert.title}
+                        {alert.unread && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-shop-primary align-middle" aria-label={t("New")} />}
+                        {t(alert.title)}
                       </span>
-                      <span className={`shrink-0 text-xs ${alert.paid ? "text-emerald-700" : "text-amber-700"}`}>{alert.paid ? "Paid" : "Not paid yet"}</span>
+                      <span className={`shrink-0 text-xs ${alert.paid ? "text-emerald-700" : "text-amber-700"}`}>{alert.paid ? t("Paid") : t("Not paid yet")}</span>
                     </span>
                     <span className="mt-0.5 block text-shop-muted">
-                      <span className="font-mono text-xs">{alert.order.orderNumber}</span> · {alert.order.customerName ?? "Walk-in customer"} ·{" "}
+                      <span className="font-mono text-xs">{alert.order.orderNumber}</span> · {alert.order.customerName ?? t("Walk-in customer")} ·{" "}
                       <span className="tabular-nums">{formatRupees(alert.order.total)}</span>
                     </span>
                     <span className="mt-0.5 block truncate text-shop-muted">

@@ -4,12 +4,14 @@ import { useAuth } from "../auth/AuthContext.tsx";
 import { ApiError } from "../lib/api.ts";
 import { inputClass } from "../lib/ui.ts";
 import { Button, Notice } from "../components/ui.tsx";
+import { LanguageSwitch, useT } from "../i18n/index.tsx";
 
 type FieldErrors = { email?: string; password?: string };
 
 export default function LoginPage() {
   const { status, login, notice } = useAuth();
   const location = useLocation();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -30,7 +32,7 @@ export default function LoginPage() {
   if (status === "loading") {
     return (
       <p role="status" className="p-6 text-shop-muted">
-        Loading…
+        {t("Loading…")}
       </p>
     );
   }
@@ -42,8 +44,8 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const missing: FieldErrors = {};
-    if (!email.trim()) missing.email = "Enter your email.";
-    if (!password) missing.password = "Enter your password.";
+    if (!email.trim()) missing.email = t("Enter your email.");
+    if (!password) missing.password = t("Enter your password.");
     setFieldErrors(missing);
     setError(null);
     if (missing.email || missing.password) return;
@@ -64,7 +66,7 @@ export default function LoginPage() {
         }
         setFieldErrors(fromApi);
       } else {
-        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        setError(err instanceof Error ? err.message : t("Something went wrong. Please try again."));
       }
     } finally {
       setSubmitting(false);
@@ -74,8 +76,11 @@ export default function LoginPage() {
   return (
     <main className="admin-theme flex min-h-screen items-center justify-center bg-shop-bg px-4 py-12 text-shop-ink">
       <div className="w-full max-w-sm rounded-2xl border border-shop-line bg-white p-8">
-      <p className="text-base font-semibold text-shop-ink">KANUNG</p>
-      <h1 className="mt-2 text-2xl font-semibold">Staff sign in</h1>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-base font-semibold text-shop-ink">KANUNG</p>
+        <LanguageSwitch />
+      </div>
+      <h1 className="mt-2 text-2xl font-semibold">{t("Staff sign in")}</h1>
       {notice && !error && (
         <Notice tone="info" className="mt-4">
           {notice}
@@ -84,7 +89,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-shop-ink">
-            Email
+            {t("Email")}
           </label>
           <input
             id="email"
@@ -104,7 +109,7 @@ export default function LoginPage() {
         </div>
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-shop-ink">
-            Password
+            {t("Password")}
           </label>
           <input
             id="password"
@@ -135,12 +140,12 @@ export default function LoginPage() {
           type="submit"
           disabled={submitting || waitSeconds > 0} className="w-full"
         >
-          {submitting ? "Signing in…" : "Sign in"}
+          {submitting ? t("Signing in…") : t("Sign in")}
         </Button>
       </form>
       <p className="mt-6">
         <Link to="/admin/forgot-password" className="text-sm text-shop-muted underline underline-offset-2 hover:text-shop-ink">
-          Forgot password?
+          {t("Forgot password?")}
         </Link>
       </p>
       </div>
