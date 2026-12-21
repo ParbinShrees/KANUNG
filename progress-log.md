@@ -43,13 +43,13 @@ Both parts share the same product data, so a stock change in the back office is 
 ## Decisions (made by the owner, 2026-12-12)
 
 - **Tech stack:** React (frontend) and Node.js (backend). Database is **MySQL** (moved from MongoDB, 2026-12-13, Task 13).
-- **Checkout payment methods (online):** Cash on Delivery (COD), Bank Transfer, and eSewa and Khalti once their keys are set (owner, 2026-12-21; step 14). A bank-transfer order is not complete until a cashier verifies the payment and approves it.
+- **Checkout payment methods (online):** Cash on Delivery, Bank Transfer and Fonepay (the shop's own QR). No eSewa, Khalti or cards (owner, 2026-12-21; steps 19 and 20). A bank-transfer or Fonepay order is not complete until a cashier verifies the payment and approves it.
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
 - **Hosting:** for the customer's free 1-month trial, no card: Render free (app), TiDB Cloud Starter (database), Cloudinary (photos), Apps Script in the shop's Gmail (email), cron-job.org (keep awake) (owner, 2026-12-20; see Next step 13). Oracle Cloud Always Free is the later option once a card is available. The original plan, kept as the later option: website and Node.js backend run on the owner's web hosting plan; production database is **MySQL** on that hosting. Local development now also uses MySQL (via a local server or Docker for tests); connecting to the real hosting account is still a go-live step (no hosting access yet).
 - **Photos:** stored on the hosting's disk, behind a small storage layer.
-- **In-store payment methods:** all of cash, card, wallet (eSewa/Khalti/QR) and bank transfer, each switchable in settings.
+- **In-store payment methods:** cash, Fonepay and bank transfer (owner, 2026-12-21; step 20).
 - **Staff login rules:** 8-hour sessions; passwords 8 to 128 characters; admin can reset a password; staff change their own; STAFF does stock in/out only, MANAGER and ADMIN do adjustments; ADMIN and MANAGER can use the POS; CASHIER and ADMIN verify payments.
 - **Boss documents** in `.boss/` are committed to GitHub.
 - **Prisma 6.19**: the MySQL move removes the reason it was pinned (Prisma 7 has no MongoDB support), but upgrading it is a separate, deferred change (see Later); its 4 dev-only audit warnings stay accepted until then.
@@ -116,17 +116,28 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
 
 ### Next features (owner, 2026-12-21; Claude in VS Code builds these, in this order)
 
-Step 14 is built; the rest is not started. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
+**Order now (owner, 2026-12-21): 19, 20, 21, then 15, 16, 17, 18.** The shop takes only bank transfer, Fonepay and cash: no eSewa, no Khalti, no cards. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
 
-14. **Built 2026-12-21 (see Log); a real test-mode try of each is still open.** **eSewa and Khalti payments (first).** At online checkout the customer picks eSewa or Khalti, pays on that provider's page and comes back to a paid order. Cash on Delivery and bank transfer stay.
-    - Flow: place the order (stock held as now), send the customer to the provider, and on return the server checks the payment with the provider before marking it paid. Then the order is confirmed, the held stock goes out, and the bell and sale email say "paid". Nobody has to approve it.
-    - Never trust the return address alone: only the provider's own status check counts, and the amount and order must match. Coming back twice or refreshing must not count the payment twice.
-    - Failed, cancelled or closed page: the order stays unpaid with a "Pay again" button until its stock hold ends. Before the expiry timer cancels an unpaid eSewa/Khalti order, check with the provider once more. If money arrives for an order already cancelled, flag it for staff; never drop it silently.
-    - **eSewa** (ePay v2, https://developer.esewa.com.np/pages/Epay): a form post signed with HMAC-SHA256 (base64) over `total_amount,transaction_uuid,product_code` in that order; a new `transaction_uuid` for each try (letters, numbers and hyphens only); amounts in rupees; only status `COMPLETE` is paid. The test product code, key and login are on their "Test credentials" page.
-    - **Khalti** (KPG-2, https://docs.khalti.com/khalti-epayment): the server calls `/epayment/initiate/`, sends the customer to `payment_url`, then calls `/epayment/lookup/` with the `pidx`; amounts in paisa, at least Rs 10; only `Completed` is paid. A new merchant account is limited to Rs 200 per payment until its KYC is approved.
-    - **Keys:** only in `kanung-backend/.env` and Render's Environment page (for example `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `KHALTI_SECRET_KEY`, and a test/live switch). Never in the code, this log or chat. Add empty names to `.env.example`, and to `render.yaml` as `sync: false`. A method shows at checkout only when its keys are set, so the shop keeps working without them.
-    - Tests: a paid return, a wrong amount refused, the same return twice, a cancelled payment. Then one real try of each in the providers' test mode.
-    - Owner: open merchant accounts with eSewa and Khalti (they ask for business papers), then type the live keys into Render.
+14. ~~**eSewa and Khalti payments**~~ Built 2026-12-21, then dropped by the owner the same day (the shop has no eSewa or Khalti account). Step 19 removes it. Do not test it or set keys.
+19. **Remove eSewa and Khalti completely (first).** Take out what step 14 added (commits `28e3802`, `7b919dc`, `269dac1`): server code and routes, the timer check, checkout and order-page screens, back-office tries and alerts, Nepali words, tests, the settings in `.env.example` and `render.yaml`, and the "eSewa and Khalti" part of `DEPLOY-FREE.md` and `DEPLOY.md`. Mark `.boss/online-payments/plan.md` as dropped.
+    - Remove by hand or with a careful revert: keep this log and anything later work uses. Cash on Delivery, bank transfer, order expiry and POS must work as before.
+    - **Database:** the step 14 migration has already run on the live TiDB, so never edit or delete that migration file. Add a new migration that drops `onlinepayments` and the unused values. First confirm no order or payment uses them (the keys were never set, so there should be none); if any row does, stop and ask the owner. Try it on a throwaway TiDB first. Push the code removal first and the database change after that deploy is live, so the running shop never looks for a table that is gone.
+    - Owner, after it is live: delete `PAYMENTS_MODE`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` in Render's Environment page if they are listed there.
+20. **Fonepay QR, bank transfer and cash.**
+    - Checkout offers three ways: **Fonepay**, **Bank transfer** and **Cash on delivery**. No Fonepay account link or key: the admin uploads the shop's own Fonepay QR picture next to the bank details (Appearance), and can replace or remove it. Fonepay shows only when a QR is uploaded.
+    - After ordering with Fonepay, the order page shows the QR large enough to scan, a "Save QR" button for people paying on the same phone, the exact amount and the order number to write in the remarks. Then the screenshot upload that bank transfer already has, and the same approval under Payments. The queue shows which way was used. Bank transfer stays as it is.
+    - Staff must check the money in the bank or Fonepay app before approving; a screenshot alone can be faked. Say so on the Payments page.
+    - Cash on delivery already works: staff press "Delivered, cash collected" and the order becomes paid. Keep it, and check that it is clear.
+    - In-store sales (POS): offer Cash, Fonepay and Bank transfer; hide Card and Wallet / QR. Old sales with those keep showing correctly.
+    - Tests: a Fonepay order from proof to approval and to rejection, Fonepay hidden without a QR, a cash order marked paid.
+21. **Bulk import of products (needed before the shop's launch).** An "Import products" page for admins and managers.
+    - **Sheet:** download a ready Excel template with an example; upload `.xlsx` or `.csv`. One row per size and colour: item code, name, category, brand, description, size, colour, sale price, cost price, stock, low-stock level. Rows with the same item code become one product. Prices in rupees. The item code is the owner's own (such as `TSH-001`) and is kept with the product, unique and searchable.
+    - **Photos:** choose or drop a whole folder. Files are matched by item code: `TSH-001.jpg`, and `TSH-001-2.jpg` for more photos. Ignore upper and lower case. List photos without an item and items without a photo.
+    - **Check first, then add:** show a preview with every mistake by row number (missing price, unknown category, repeated size and colour, code already in the shop). Nothing is saved until the person presses "Add"; rows with mistakes are never half-saved. Unknown categories can be created from the preview.
+    - Every item is added as **Draft**, with stock recorded as opening stock. A "Publish" button for several chosen drafts at once. Importing the same sheet twice must not make copies or add stock again: codes already in the shop are skipped and listed.
+    - Render free has little memory: read the sheet in small parts, send photos one at a time with a progress count, shrink big phone photos in the browser first, and let failed photos be retried without starting over. Pick a maintained Excel library.
+    - Tests: a good sheet, a sheet with mistakes saves nothing wrong, the same sheet twice, photo matching. Try it with about 100 items.
+    - Not in this step: AI-written names and descriptions (would need a paid key; ask the owner first).
 15. **Product showcase: already built as step 10a** (see Log), waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
 16. **Discount codes and sales.** The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
 17. **Order tracking.** The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
@@ -147,7 +158,7 @@ Step 14 is built; the rest is not started. One slice per session, same lean rule
 - Stock: stock-count corrections (adjustments) for managers, edit a variant's low-stock level, history filters.
 - Appearance: deleting a saved theme, several banner images, favicon, several schedules for the same theme.
 - Reports: split by payment method, a date-range picker, CSV export, a daily cash-drawer summary per cashier.
-- Layout editor, bulk product import, barcode label printing, returns and exchanges at the counter.
+- Layout editor, barcode label printing, returns and exchanges at the counter.
 - Upgrading past Prisma 6.19 (Prisma 7 now becomes possible with MySQL).
 - Layout editor with drag-and-drop and many section types.
 
@@ -331,6 +342,7 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Not tried: `rc.esewa.com.np`, `rc-epay.esewa.com.np` and `dev.khalti.com` did not answer from this PC all session. A stand-in giving the documented answers was used for the click-through instead (paid, closed page, cancelled, unclear, wrong amount), so the eSewa signature and Khalti key are unproven.
   - Owner: follow "eSewa and Khalti" in `DEPLOY-FREE.md`: test keys first (one try of each), then merchant accounts and live keys.
   - Checked: 288 backend tests (9 new), lint, `tsc`, build, smoke test. Left for later: refunds from the back office, changing the payment method of a placed order.
+- **Owner dropped eSewa and Khalti:** the shop takes only bank transfer, Fonepay and cash. The open test-mode try above is cancelled. New steps 19 (remove it), 20 (Fonepay QR, bank transfer, cash) and 21 (bulk import) come before step 15. Plan only, no code changed.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
