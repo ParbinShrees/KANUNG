@@ -119,7 +119,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
 **Order now (owner, 2026-12-21): 19, 20, 21, then 15, 16, 17, 18.** The shop takes only bank transfer, Fonepay and cash: no eSewa, no Khalti, no cards. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
 
 14. ~~**eSewa and Khalti payments**~~ Built 2026-12-21, then dropped by the owner the same day (the shop has no eSewa or Khalti account). Step 19 removes it. Do not test it or set keys.
-19. **Remove eSewa and Khalti completely (first).** Take out what step 14 added (commits `28e3802`, `7b919dc`, `269dac1`): server code and routes, the timer check, checkout and order-page screens, back-office tries and alerts, Nepali words, tests, the settings in `.env.example` and `render.yaml`, and the "eSewa and Khalti" part of `DEPLOY-FREE.md` and `DEPLOY.md`. Mark `.boss/online-payments/plan.md` as dropped.
+19. ~~**Remove eSewa and Khalti completely**~~ Done 2026-12-21 (see Log). Take out what step 14 added (commits `28e3802`, `7b919dc`, `269dac1`): server code and routes, the timer check, checkout and order-page screens, back-office tries and alerts, Nepali words, tests, the settings in `.env.example` and `render.yaml`, and the "eSewa and Khalti" part of `DEPLOY-FREE.md` and `DEPLOY.md`. Mark `.boss/online-payments/plan.md` as dropped.
     - Remove by hand or with a careful revert: keep this log and anything later work uses. Cash on Delivery, bank transfer, order expiry and POS must work as before.
     - **Database:** the step 14 migration has already run on the live TiDB, so never edit or delete that migration file. Add a new migration that drops `onlinepayments` and the unused values. First confirm no order or payment uses them (the keys were never set, so there should be none); if any row does, stop and ask the owner. Try it on a throwaway TiDB first. Push the code removal first and the database change after that deploy is live, so the running shop never looks for a table that is gone.
     - Owner, after it is live: delete `PAYMENTS_MODE`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` in Render's Environment page if they are listed there.
@@ -343,6 +343,11 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: follow "eSewa and Khalti" in `DEPLOY-FREE.md`: test keys first (one try of each), then merchant accounts and live keys.
   - Checked: 288 backend tests (9 new), lint, `tsc`, build, smoke test. Left for later: refunds from the back office, changing the payment method of a placed order.
 - **Owner dropped eSewa and Khalti:** the shop takes only bank transfer, Fonepay and cash. The open test-mode try above is cancelled. New steps 19 (remove it), 20 (Fonepay QR, bank transfer, cash) and 21 (bulk import) come before step 15. Plan only, no code changed.
+- **Step 19 done, eSewa and Khalti removed.** Checkout offers Cash on delivery and Bank transfer again; the back office, bell, emails, Nepali words, settings and guides no longer mention them. The code is the same as before step 14.
+  - Two pushes, as asked: the code first (`c1a6a26`), then, once that was live, a new migration that drops `onlinepayments` and the unused values. The old migration file is untouched.
+  - No order used them: the live shop had no keys, so it refused such orders, and the local database had none. The migration also changes the orders first, so it stops before dropping anything if one exists (tried on a throwaway TiDB, with and without such an order).
+  - Checked: 279 backend tests, lint, `tsc`, build, smoke test; checkout and order page at 1280 and 390 width.
+  - Owner: delete `PAYMENTS_MODE`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` in Render's Environment page if they are listed.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
