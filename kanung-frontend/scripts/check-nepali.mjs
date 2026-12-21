@@ -18,7 +18,8 @@ const known = new Set();
 for (const m of readFileSync(join(root, "i18n", "ne.ts"), "utf8").matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:/gm)) known.add(JSON.parse(m[1]));
 
 const missing = new Map();
-const call = /\bt\(\s*("(?:[^"\\]|\\.)*")/g;
+// wrong("…") lists a mistake in lib/importSheet.ts; the import page passes it to t().
+const call = /\b(?:t|wrong)\(\s*("(?:[^"\\]|\\.)*")/g;
 for (const file of files) {
   for (const m of readFileSync(file, "utf8").matchAll(call)) {
     const text = JSON.parse(m[1]);

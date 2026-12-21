@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { formatRupees } from "../lib/money.ts";
 import { focusRing } from "../lib/ui.ts";
-import { Badge, ButtonLink, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
+import { Badge, Button, ButtonLink, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
 
 interface ProductRow {
@@ -24,26 +24,66 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const { t } = useT();
   const [archived, setArchived] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const drafts = params.has("drafts");
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [publishing, setPublishing] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [reload, setReload] = useState(0);
   const [items, setItems] = useState<ProductRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Small delay so typing does not send a request per key.
     const timer = setTimeout(() => {
-      const query = new URLSearchParams({ ...(search.trim() && { search: search.trim() }), ...(archived && { archived: "true" }) });
+      const query = new URLSearchParams({ ...(search.trim() && { search: search.trim() }), ...(archived && { archived: "true" }), ...(drafts && { drafts: "true" }) });
       apiFetch<{ items: ProductRow[] }>(`/api/products?${query}`)
         .then((body) => {
           setItems(body.items);
+          setChosen(new Set()); // only what is on the page can be published
           setError(null);
         })
         .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load products.")));
     }, 250);
     return () => clearTimeout(timer);
-  }, [search, archived, t]);
+  }, [search, archived, drafts, reload, t]);
+
+  const shownDrafts = (items ?? []).filter((p) => p.status === "DRAFT").map((p) => p.id);
+
+  function choose(id: string, on: boolean) {
+    const next = new Set(chosen);
+    if (on) next.add(id);
+    else next.delete(id);
+    setChosen(next);
+  }
+
+  async function publish() {
+    setPublishing(true);
+    setNotice(null);
+    try {
+      const { published } = await apiFetch<{ published: number }>("/api/products/publish", { method: "POST", body: JSON.stringify({ ids: [...chosen] }) });
+      setNotice({ tone: "success", text: t("{count} products are now on the website.", { count: published }) });
+      setReload((n) => n + 1);
+    } catch (err) {
+      setNotice({ tone: "error", text: err instanceof Error ? err.message : t("That did not work. Please try again.") });
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
-      <PageHeader title={t("Products")} actions={<ButtonLink to="/admin/products/new">{t("Add product")}</ButtonLink>} />
+      <PageHeader
+        title={t("Products")}
+        actions={
+          <>
+            <ButtonLink to="/admin/products/import" variant="secondary">
+              {t("Import products")}
+            </ButtonLink>
+            <ButtonLink to="/admin/products/new">{t("Add product")}</ButtonLink>
+          </>
+        }
+      />
 
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <Field label={t("Search")} className="w-full max-w-sm">
@@ -53,7 +93,33 @@ export default function ProductsPage() {
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="size-4 accent-shop-ink" />
           {t("Show archived")}
         </label>
+        <label className="flex items-center gap-2 pb-2 text-sm text-shop-muted">
+          <input type="checkbox" checked={drafts} onChange={(e) => setParams(e.target.checked ? { drafts: "1" } : {}, { replace: true })} className="size-4 accent-shop-ink" />
+          {t("Drafts only")}
+        </label>
       </div>
+
+      {notice && (
+        <Notice tone={notice.tone} className="mt-4">
+          {notice.text}
+        </Notice>
+      )}
+      {shownDrafts.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={shownDrafts.every((id) => chosen.has(id))}
+              onChange={(e) => setChosen(new Set(e.target.checked ? shownDrafts : []))}
+              className="size-4 accent-shop-ink"
+            />
+            {t("Choose all {count} drafts below", { count: shownDrafts.length })}
+          </label>
+          <Button type="button" size="sm" disabled={chosen.size === 0 || publishing} onClick={() => void publish()}>
+            {publishing ? t("Publishing…") : t("Publish {count}", { count: chosen.size })}
+          </Button>
+        </div>
+      )}
 
       {error ? (
         <Notice tone="error" className="mt-6">
@@ -71,6 +137,7 @@ export default function ProductsPage() {
         <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
+                {shownDrafts.length > 0 && <td className="w-8" />}
                 <th scope="col" className="py-3 pr-4 font-medium">{t("Product")}</th>
                 <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Code")}</th>
                 <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Category")}</th>
@@ -82,6 +149,13 @@ export default function ProductsPage() {
             <tbody>
               {items.map((p) => (
                 <tr key={p.id} className="border-b border-shop-line align-middle">
+                  {shownDrafts.length > 0 && (
+                    <td className="py-2 pr-3">
+                      {p.status === "DRAFT" && (
+                        <input type="checkbox" aria-label={t("Choose {name}", { name: p.name })} checked={chosen.has(p.id)} onChange={(e) => choose(p.id, e.target.checked)} className="block size-4 accent-shop-ink" />
+                      )}
+                    </td>
+                  )}
                   <th scope="row" className="min-w-48 py-2 pr-4 font-normal">
                     <Link to={`/admin/products/${p.id}`} className={`flex items-center gap-3 rounded-lg hover:underline ${focusRing}`}>
                       {p.image ? (

@@ -2,12 +2,15 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/config/database.js";
 import { nextProductCode, slugify } from "../src/services/product.service.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
+
+// The background-removal model may be installed on this PC; loading it takes longer than these tests should.
+vi.mock("../src/lib/cutout.js", () => ({ makeCutout: async () => null }));
 
 let uploadDir: string;
 let app: ReturnType<typeof createApp>;
@@ -118,6 +121,80 @@ describe("products", () => {
 
     const text = await request(app).post("/api/uploads").set("Cookie", cookie).set("Content-Type", "text/plain").send("hi");
     expect(text.status).toBe(400);
+  });
+});
+
+describe("bulk import (step 21)", () => {
+  const send = (path: string, body: object, as = cookie) => request(app).post(`/api${path}`).set("Cookie", as).send(body);
+  const item = (overrides: object = {}) => ({
+    code: "tsh-001",
+    name: "Plain Tee",
+    categoryId,
+    price: 99_900,
+    costPrice: 50_000,
+    variants: [
+      { size: "M", color: "Black", openingStock: 4, costPrice: 50_000, lowStockThreshold: 2 },
+      { size: "XXL", color: "Black", openingStock: 0, price: 119_900, costPrice: 60_000 },
+    ],
+    ...overrides,
+  });
+
+  it("adds an item as a draft under the owner's code, and the same item twice adds nothing", async () => {
+    const first = await send("/products/import", item());
+    expect(first.status).toBe(201);
+    expect(await prisma.product.findFirstOrThrow({ include: { variants: { orderBy: { size: "asc" } } } })).toMatchObject({
+      productCode: "TSH-001",
+      status: "DRAFT",
+      variants: [
+        { size: "M", price: null, costPrice: 50_000, stockQuantity: 4, availableQuantity: 4, lowStockThreshold: 2 },
+        { size: "XXL", price: 119_900, costPrice: 60_000, stockQuantity: 0, lowStockThreshold: 5 },
+      ],
+    });
+    expect((await send("/products/import", item())).status).toBe(409);
+    expect(await prisma.product.count()).toBe(1);
+    expect(await prisma.stockMovement.findMany()).toMatchObject([{ reason: "OPENING", quantity: 4 }]);
+    expect((await request(app).get("/api/products").query({ search: "tsh-001" }).set("Cookie", cookie)).body.items).toHaveLength(1);
+    // The system's own codes go on as before.
+    expect((await post(product())).body.productCode).toBe("KAN-000001");
+
+    // Editing without touching the cost keeps each size's own cost.
+    const edit = { ...product({ costPrice: 50_000 }), variants: item().variants.map(({ size, color }) => ({ size, color })) };
+    await request(app).put(`/api/products/${first.body.id}`).set("Cookie", cookie).send(edit).expect(200);
+    expect((await prisma.variant.findFirstOrThrow({ where: { size: "XXL" } })).costPrice).toBe(60_000);
+  });
+
+  it("saves nothing of an item with a mistake, and is closed to cashiers", async () => {
+    const twice = { size: "M", color: "black", openingStock: 1 };
+    for (const bad of [{ price: 0 }, { categoryId: "nope" }, { code: "KAN-000009" }, { variants: [twice, { ...twice, color: "Black" }] }]) {
+      expect((await send("/products/import", item(bad))).status).toBe(400);
+    }
+    expect([await prisma.product.count(), await prisma.variant.count(), await prisma.stockMovement.count()]).toEqual([0, 0, 0]);
+    const cashier = await loginAs(app, await createStaffUser({ role: "CASHIER" }));
+    expect((await send("/products/import", item(), cashier)).status).toBe(403);
+  });
+
+  it("puts each photo in its own place once, then publishes chosen drafts", async () => {
+    const { id } = (await send("/products/import", item())).body;
+    const photo = (position: number) =>
+      request(app).post(`/api/products/${id}/photos`).query({ position }).set("Cookie", cookie).set("Content-Type", "image/jpeg").send(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]));
+    expect((await photo(1)).status).toBe(201);
+    expect((await photo(0)).status).toBe(201);
+    expect((await photo(1)).body).toEqual({ added: false });
+    const known = (await send("/products/import/check", { codes: ["TSH-001", "TSH-999"] })).body.items;
+    expect(known).toMatchObject([{ id, code: "TSH-001" }]);
+    expect(known[0].photos.sort()).toEqual([0, 1]);
+
+    const live = (await post(product({ status: "ARCHIVED" }))).body.id;
+    expect((await send("/products/publish", { ids: [id, live] })).body).toEqual({ published: 1 });
+    expect((await prisma.product.findUniqueOrThrow({ where: { id } })).status).toBe("ACTIVE");
+  });
+
+  it("makes a missing category once, under a main group", async () => {
+    const add = () => send("/categories", { name: "Sarees", parentId: categoryId });
+    const first = await add();
+    expect(first.body).toMatchObject({ name: "Sarees", slug: "t-shirts-sarees", parentId: categoryId });
+    expect((await add()).body.id).toBe(first.body.id);
+    expect((await send("/categories", { name: "Silk", parentId: first.body.id })).status).toBe(400);
   });
 });
 

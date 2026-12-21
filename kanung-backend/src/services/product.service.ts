@@ -11,9 +11,11 @@ import {
   updateProduct,
   type NewVariant,
 } from "../repositories/product.repository.js";
-import { inTransaction, type Db } from "../repositories/transaction.js";
+import { hasCode, inTransaction, type Db } from "../repositories/transaction.js";
 
 export interface ProductInput {
+  /** The owner's own item code, from a bulk import; otherwise the next KAN- code is used. */
+  code?: string;
   name: string;
   categoryId: string;
   brand?: string;
@@ -22,9 +24,10 @@ export interface ProductInput {
   costPrice: number; // paisa, same for every variant
   status: ProductStatus;
   images: ImageInput[];
-  variants: { size: string; color: string; openingStock: number }[];
+  variants: { size: string; color: string; openingStock: number; price?: number; costPrice?: number; lowStockThreshold?: number }[];
 }
 
+const codeTaken = (code: string) => new AppError(409, "CONFLICT", `${code} is already in the shop.`);
 const notFound = () => new AppError(404, "NOT_FOUND", "Product not found.");
 
 /** KAN-000006 -> KAN-000007. */
@@ -86,7 +89,8 @@ export async function createProductFor(userId: string, input: ProductInput) {
   assertDistinctVariants(input.variants);
   const { id } = await inTransaction(async (db) => {
     // shortcut: two products saved at the same instant can pick the same code; the unique index refuses the second. Fine for one shop.
-    const productCode = nextProductCode(await lastProductCode(db));
+    const productCode = input.code ?? nextProductCode(await lastProductCode(db));
+    if (input.code && (await db.product.count({ where: { productCode } })) > 0) throw codeTaken(productCode);
     const skus = buildSkus(productCode, input.variants, new Set(await skusStartingWith(db, productCode)));
     return createProduct(db, {
       productCode,
@@ -98,9 +102,13 @@ export async function createProductFor(userId: string, input: ProductInput) {
       basePrice: input.price,
       status: input.status,
       images: input.images,
-      variants: input.variants.map((variant, i): NewVariant => ({ ...variant, sku: skus[i], costPrice: input.costPrice })),
+      variants: input.variants.map((variant, i): NewVariant => ({ ...variant, sku: skus[i], costPrice: variant.costPrice ?? input.costPrice })),
       userId,
     });
+  }).catch((error: unknown) => {
+    // Two imports of the same sheet at the same moment: the unique index lets only one in.
+    if (input.code && hasCode(error, "P2002")) throw codeTaken(input.code);
+    throw error;
   });
   return getProduct(id);
 }
@@ -122,7 +130,7 @@ export async function updateProductFor(userId: string, id: string, input: Produc
       brand: input.brand,
       description: input.description,
       basePrice: input.price,
-      costPrice: input.costPrice,
+      costPrice: input.costPrice === current.variants[0]?.costPrice ? undefined : input.costPrice,
       status: input.status,
       images: input.images,
       newVariants: added.map((variant, i) => ({ ...variant, sku: skus[i], costPrice: input.costPrice })),
@@ -136,4 +144,21 @@ export async function getProduct(id: string) {
   const product = await findProductById(id);
   if (!product) throw notFound();
   return product;
+}
+
+/** Adds a category from the import preview, or answers with the one that is already there. */
+export async function addCategory(name: string, parentId?: string) {
+  const select = { id: true, name: true, slug: true, parentId: true } as const;
+  return inTransaction(async (db) => {
+    const parent = parentId ? await db.category.findUnique({ where: { id: parentId } }) : null;
+    // The shop shows two levels: a main group and its categories.
+    if (parentId && (!parent || parent.parentId)) throw new AppError(400, "VALIDATION_ERROR", "Choose a main group for this category.");
+    const same = await db.category.findFirst({ where: { name, parentId: parent?.id ?? null }, select });
+    if (same) return same;
+    const base = [parent?.slug, slugify(name)].filter(Boolean).join("-");
+    const taken = new Set((await db.category.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } })).map((c) => c.slug));
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    return db.category.create({ data: { name, slug, parentId: parent?.id }, select });
+  });
 }

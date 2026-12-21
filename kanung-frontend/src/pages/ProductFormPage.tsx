@@ -34,7 +34,7 @@ interface Product {
   basePrice: number;
   categoryId: string;
   images: Photo[];
-  variants: (Variant & { costPrice: number })[];
+  variants: (Variant & { costPrice: number; price: number | null })[];
 }
 
 /** A photo as saved: the original, its background-removed copy and main colour, and whether the shop uses the copy. */
@@ -426,9 +426,13 @@ export default function ProductFormPage() {
                 <tbody>
                   {grid.map(({ size, color, existing }) => {
                     const k = key(size, color);
+                    const ownPrice = product?.variants.find((v) => v.id === existing?.id)?.price; // a size imported with its own price
                     return (
                       <tr key={k} className="border-b border-shop-line">
-                        <td className="py-2 pr-4">{size}</td>
+                        <td className="py-2 pr-4">
+                          {size}
+                          {ownPrice != null && <span className="ml-2 text-xs tabular-nums text-shop-muted">{formatRupees(ownPrice)}</span>}
+                        </td>
                         <td className="py-2 pr-4">{color}</td>
                         <td className="py-2 pr-4 font-mono text-xs text-shop-muted">{existing?.sku ?? t("New")}</td>
                         <td className="py-2 text-right tabular-nums">

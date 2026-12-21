@@ -130,7 +130,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - Cash on delivery already works: staff press "Delivered, cash collected" and the order becomes paid. Keep it, and check that it is clear.
     - In-store sales (POS): offer Cash, Fonepay and Bank transfer; hide Card and Wallet / QR. Old sales with those keep showing correctly.
     - Tests: a Fonepay order from proof to approval and to rejection, Fonepay hidden without a QR, a cash order marked paid.
-21. **Bulk import of products (needed before the shop's launch).** An "Import products" page for admins and managers.
+21. ~~**Bulk import of products (needed before the shop's launch)**~~ Done 2026-12-21 (see Log). An "Import products" page for admins and managers.
     - **Sheet:** download a ready Excel template with an example; upload `.xlsx` or `.csv`. One row per size and colour: item code, name, category, brand, description, size, colour, sale price, cost price, stock, low-stock level. Rows with the same item code become one product. Prices in rupees. The item code is the owner's own (such as `TSH-001`) and is kept with the product, unique and searchable.
     - **Photos:** choose or drop a whole folder. Files are matched by item code: `TSH-001.jpg`, and `TSH-001-2.jpg` for more photos. Ignore upper and lower case. List photos without an item and items without a photo.
     - **Check first, then add:** show a preview with every mistake by row number (missing price, unknown category, repeated size and colour, code already in the shop). Nothing is saved until the person presses "Add"; rows with mistakes are never half-saved. Unknown categories can be created from the preview.
@@ -355,6 +355,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - POS offers Cash, Fonepay and Bank transfer; old Card and Wallet / QR sales still show their name. Bell and email titles now say "Payment proof sent / approved / rejected" for both ways.
   - Owner: upload your real Fonepay QR in Appearance, scan it from the order page and pay a small amount once. Only a made-up picture was tested here.
   - Checked: 280 backend tests (1 new), migrations on a throwaway TiDB, lint, `tsc`, build, smoke test; the whole path clicked through at 1280 and 390 width, English and Nepali.
+- **Step 21 done, bulk import of products** (plan: `.boss/bulk-import/plan.md`).
+  - Products has "Import products" (admins and managers): download the Excel template, choose the filled sheet (.xlsx or .csv) and a folder of photos. Every mistake is listed by row; missing categories can be created there. Nothing is saved until "Add"; items with a mistake are left out whole.
+  - Items come in as drafts with opening stock. The same sheet again adds nothing: codes already in the shop are skipped and listed. Big photos are shrunk in the browser and sent one by one; "Try the rest again" sends only what failed.
+  - Products also has "Drafts only", tick boxes and "Publish". A size with its own price shows it on the product page.
+  - Owner: try 5 to 10 real items first, check them, then import the rest and publish. Save iPhone HEIC photos as JPEG.
+  - Not built: changing existing products from a sheet, AI texts. On a PC with the background model each photo takes some seconds longer; Render has no model.
+  - Checked: 284 backend and 4 new frontend tests (`npm test` runs them now), lint, `tsc`, build, smoke test; 100 items and 94 photos on a throwaway copy with a dropped connection, a broken photo and the same sheet twice, at 1280 and 390 width, English and Nepali. No database change.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

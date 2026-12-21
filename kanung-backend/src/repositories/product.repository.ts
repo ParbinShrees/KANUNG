@@ -14,9 +14,9 @@ export function categoryExists(id: string) {
 }
 
 /** Admin list: search by name, product code or SKU. Archived products only when asked for. */
-export async function searchProducts({ search, includeArchived }: { search?: string; includeArchived: boolean }) {
+export async function searchProducts({ search, includeArchived, draftsOnly }: { search?: string; includeArchived: boolean; draftsOnly: boolean }) {
   const where: Prisma.ProductWhereInput = {
-    ...(!includeArchived && { status: { not: "ARCHIVED" } }),
+    ...(draftsOnly ? { status: "DRAFT" } : !includeArchived && { status: { not: "ARCHIVED" } }),
     ...(search && {
       OR: [
         { name: { contains: search } },
@@ -65,7 +65,7 @@ export function findProductById(id: string) {
       categoryId: true,
       images: { select: { id: true, url: true, cutoutUrl: true, color: true, useCutout: true }, orderBy: { sortOrder: "asc" } },
       variants: {
-        select: { id: true, size: true, color: true, sku: true, costPrice: true, stockQuantity: true, availableQuantity: true },
+        select: { id: true, size: true, color: true, sku: true, price: true, costPrice: true, stockQuantity: true, availableQuantity: true },
         // Variants of one save share createdAt; the id keeps them in the order they were entered.
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
@@ -109,7 +109,9 @@ export interface NewVariant {
   size: string;
   color: string;
   sku: string;
+  price?: number; // only when it differs from the product's price
   costPrice: number;
+  lowStockThreshold?: number;
   openingStock: number;
 }
 
@@ -151,7 +153,7 @@ export async function updateProduct(
     brand?: string;
     description?: string;
     basePrice: number;
-    costPrice: number;
+    costPrice?: number; // set only when it was changed, so sizes imported with their own cost keep it
     status: ProductStatus;
     images: ImageInput[];
     newVariants: NewVariant[];
@@ -160,7 +162,7 @@ export async function updateProduct(
 ) {
   const { images, newVariants, userId, costPrice, ...product } = data;
   await db.productImage.deleteMany({ where: { productId: id } });
-  await db.variant.updateMany({ where: { productId: id }, data: { costPrice } });
+  if (costPrice !== undefined) await db.variant.updateMany({ where: { productId: id }, data: { costPrice } });
   await db.product.update({
     where: { id },
     data: {
@@ -187,3 +189,14 @@ function variantCreate({ openingStock, ...variant }: NewVariant, userId: string)
 export function skusStartingWith(db: Db, prefix: string) {
   return db.variant.findMany({ where: { sku: { startsWith: prefix } }, select: { sku: true } }).then((rows) => rows.map((r) => r.sku));
 }
+
+// ---- Bulk import (step 21) ----
+
+/** Which of these item codes the shop already has, with the photo places already filled (0 is the main photo). */
+export async function findByCodes(codes: string[]) {
+  const rows = await prisma.product.findMany({ where: { productCode: { in: codes } }, select: { id: true, productCode: true, images: { select: { sortOrder: true } } } });
+  return rows.map((p) => ({ id: p.id, code: p.productCode.toUpperCase(), photos: p.images.map((i) => i.sortOrder) }));
+}
+
+/** Puts chosen drafts on the website; products that are not drafts are left alone. */
+export const publishDrafts = (ids: string[]) => prisma.product.updateMany({ where: { id: { in: ids }, status: "DRAFT" }, data: { status: "ACTIVE" } }).then((r) => r.count);
