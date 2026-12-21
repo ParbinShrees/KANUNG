@@ -43,7 +43,7 @@ Both parts share the same product data, so a stock change in the back office is 
 ## Decisions (made by the owner, 2026-12-12)
 
 - **Tech stack:** React (frontend) and Node.js (backend). Database is **MySQL** (moved from MongoDB, 2026-12-13, Task 13).
-- **Checkout payment methods (online):** Cash on Delivery (COD) and Bank Transfer. A bank-transfer order is not complete until a cashier verifies the payment and approves it.
+- **Checkout payment methods (online):** Cash on Delivery (COD) and Bank Transfer. eSewa and Khalti are to be added (owner, 2026-12-21; Next step 14). A bank-transfer order is not complete until a cashier verifies the payment and approves it.
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
@@ -113,6 +113,24 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - ~~**E. Owner: create the five free accounts**~~ Done 2026-12-20 (see Log); live at https://kanung.onrender.com. **E. Owner: create the five free accounts** (Render with GitHub; TiDB Cloud, Cloudinary and cron-job.org with Google; the Apps Script inside `kanung0@gmail.com`). Owner types every secret into Render themselves; never in chat.
     - **F. Deploy and check on the live address:** shop, both checkouts, proof upload, admin sign-in, a POS sale, a sale email arriving, "Send a test email", the 8 PM summary, the language switch.
     - **G. Hand to the customer:** the address, their admin sign-in (they change the password on first sign-in), and bank details and Email settings filled in.
+
+### Next features (owner, 2026-12-21; Claude in VS Code builds these, in this order)
+
+Not started. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
+
+14. **eSewa and Khalti payments (first).** At online checkout the customer picks eSewa or Khalti, pays on that provider's page and comes back to a paid order. Cash on Delivery and bank transfer stay.
+    - Flow: place the order (stock held as now), send the customer to the provider, and on return the server checks the payment with the provider before marking it paid. Then the order is confirmed, the held stock goes out, and the bell and sale email say "paid". Nobody has to approve it.
+    - Never trust the return address alone: only the provider's own status check counts, and the amount and order must match. Coming back twice or refreshing must not count the payment twice.
+    - Failed, cancelled or closed page: the order stays unpaid with a "Pay again" button until its stock hold ends. Before the expiry timer cancels an unpaid eSewa/Khalti order, check with the provider once more. If money arrives for an order already cancelled, flag it for staff; never drop it silently.
+    - **eSewa** (ePay v2, https://developer.esewa.com.np/pages/Epay): a form post signed with HMAC-SHA256 (base64) over `total_amount,transaction_uuid,product_code` in that order; a new `transaction_uuid` for each try (letters, numbers and hyphens only); amounts in rupees; only status `COMPLETE` is paid. The test product code, key and login are on their "Test credentials" page.
+    - **Khalti** (KPG-2, https://docs.khalti.com/khalti-epayment): the server calls `/epayment/initiate/`, sends the customer to `payment_url`, then calls `/epayment/lookup/` with the `pidx`; amounts in paisa, at least Rs 10; only `Completed` is paid. A new merchant account is limited to Rs 200 per payment until its KYC is approved.
+    - **Keys:** only in `kanung-backend/.env` and Render's Environment page (for example `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `KHALTI_SECRET_KEY`, and a test/live switch). Never in the code, this log or chat. Add empty names to `.env.example`, and to `render.yaml` as `sync: false`. A method shows at checkout only when its keys are set, so the shop keeps working without them.
+    - Tests: a paid return, a wrong amount refused, the same return twice, a cancelled payment. Then one real try of each in the providers' test mode.
+    - Owner: open merchant accounts with eSewa and Khalti (they ask for business papers), then type the live keys into Render.
+15. **Product showcase: already built as step 10a** (see Log), waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
+16. **Discount codes and sales.** The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
+17. **Order tracking.** The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
+18. **Low-stock alerts by email.** The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
