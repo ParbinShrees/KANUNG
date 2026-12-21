@@ -149,22 +149,25 @@ export async function releaseReservations(orderId: string, now: Date = new Date(
  * or bank transfer verified by a cashier): stock goes out with reason SALE.
  */
 export async function commitReservations(input: { orderId: string; userId?: string; now?: Date }): Promise<StockMovement[]> {
+  return inTransaction((db) => commitHeldStock(db, input));
+}
+
+/** The body of commitReservations, for callers that already run a transaction (an online payment). */
+export async function commitHeldStock(db: Db, input: { orderId: string; userId?: string; now?: Date }): Promise<StockMovement[]> {
   const { orderId, userId, now = new Date() } = input;
-  return inTransaction(async (db) => {
-    const reservations = await findActiveReservations(db, orderId);
-    if (reservations.length === 0) {
-      throw new StockError("NO_ACTIVE_RESERVATION", `Order ${orderId} holds no stock (it may have expired).`, { orderId });
-    }
-    const movements: StockMovement[] = [];
-    for (const { id, variantId, quantity } of reservations) {
-      if (!(await endReservation(db, id, "CONSUMED", now))) continue;
-      await applyChange(db, variantId, { stock: -quantity, reserved: -quantity }, { minReserved: quantity });
-      movements.push(
-        await createMovement(db, { variantId, type: "OUT", reason: "SALE", quantity: -quantity, userId, refOrderId: orderId }),
-      );
-    }
-    return movements;
-  });
+  const reservations = await findActiveReservations(db, orderId);
+  if (reservations.length === 0) {
+    throw new StockError("NO_ACTIVE_RESERVATION", `Order ${orderId} holds no stock (it may have expired).`, { orderId });
+  }
+  const movements: StockMovement[] = [];
+  for (const { id, variantId, quantity } of reservations) {
+    if (!(await endReservation(db, id, "CONSUMED", now))) continue;
+    await applyChange(db, variantId, { stock: -quantity, reserved: -quantity }, { minReserved: quantity });
+    movements.push(
+      await createMovement(db, { variantId, type: "OUT", reason: "SALE", quantity: -quantity, userId, refOrderId: orderId }),
+    );
+  }
+  return movements;
 }
 
 /**

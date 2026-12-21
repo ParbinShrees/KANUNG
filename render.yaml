@@ -33,3 +33,12 @@ services:
         sync: false
       - key: MAIL_RELAY_SECRET
         sync: false
+      # eSewa and Khalti: leave empty to keep them off. PAYMENTS_MODE is "live" for real money, otherwise test.
+      - key: PAYMENTS_MODE
+        sync: false
+      - key: ESEWA_PRODUCT_CODE
+        sync: false
+      - key: ESEWA_SECRET_KEY
+        sync: false
+      - key: KHALTI_SECRET_KEY
+        sync: false

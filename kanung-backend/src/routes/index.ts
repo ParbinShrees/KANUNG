@@ -24,7 +24,7 @@ export function apiRouter(deps: { pingDatabase: () => Promise<void>; uploadDir: 
   router.use(staffRouter(auth));
   router.use(stockRouter(auth));
   router.use(posRouter(auth));
-  router.use(orderRouter({ ...auth, proofDir: deps.proofDir }));
+  router.use(orderRouter({ ...auth, proofDir: deps.proofDir, clientUrl: deps.clientUrl }));
   router.use(appearanceRouter(auth));
   router.use(reportRouter(auth));
   router.use(alertRouter(auth));
