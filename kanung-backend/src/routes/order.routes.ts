@@ -36,7 +36,7 @@ const checkoutBody = z.object({
     .transform((value) => value || undefined),
   shippingAddress: text(300, "Enter your delivery address"),
   shippingCity: text(100, "Enter your city"),
-  paymentMethod: z.enum(["COD", "BANK_TRANSFER"]).default("COD"),
+  paymentMethod: z.enum(["COD", "BANK_TRANSFER", "FONEPAY"]).default("COD"),
 });
 
 const customerOrder = {

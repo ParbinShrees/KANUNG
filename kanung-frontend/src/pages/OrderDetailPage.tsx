@@ -72,8 +72,10 @@ export default function OrderDetailPage() {
     );
   }
 
-  // A bank transfer order is confirmed by verifying its payment under Payments, not here.
-  const next = order.paymentMethod === "BANK_TRANSFER" && order.orderStatus === "PENDING" ? undefined : NEXT[order.orderStatus];
+  // Only cash orders are confirmed and paid here; bank transfers and Fonepay are verified under Payments.
+  const cash = order.paymentMethod === "COD";
+  const next: [Action, string, string] | undefined =
+    !cash && order.orderStatus === "PENDING" ? undefined : !cash && order.orderStatus === "SHIPPED" ? ["deliver", "Mark as delivered", "Marked as delivered."] : NEXT[order.orderStatus];
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
@@ -163,7 +165,7 @@ export default function OrderDetailPage() {
           {order.paymentProofs.map((proof) => (
             <div key={proof.id} className="mt-3 flex gap-3">
               <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded ${focusRing}`}>
-                <img src={imageSrc(proof.imageUrl)} alt={t("Transfer proof")} className="h-16 w-12 rounded bg-shop-panel object-cover" />
+                <img src={imageSrc(proof.imageUrl)} alt={t("Payment proof")} className="h-16 w-12 rounded bg-shop-panel object-cover" />
               </a>
               <p className="text-shop-muted">
                 {t("Ref")} <span className="font-mono text-shop-ink">{proof.bankReference}</span>
@@ -177,7 +179,7 @@ export default function OrderDetailPage() {
               </p>
             </div>
           ))}
-          {order.paymentMethod === "BANK_TRANSFER" && order.paymentStatus === "AWAITING_VERIFICATION" && (
+          {order.paymentStatus === "AWAITING_VERIFICATION" && (
             <Link to="/admin/payments" className={`mt-3 inline-block rounded underline underline-offset-4 ${focusRing}`}>
               {t("Verify under Payments")}
             </Link>

@@ -111,7 +111,7 @@ export default function EmailSettingsPage() {
           <legend className="text-sm font-medium text-shop-ink">{t("Daily summary")}</legend>
           <label className="flex items-center gap-2 text-sm text-shop-ink">
             <input type="checkbox" checked={dailySummaryOn} onChange={(e) => setDailySummaryOn(e.target.checked)} className="accent-shop-ink" />
-            {t("Email me a summary every day: sales, cost, profit, top products and transfers waiting")}
+            {t("Email me a summary every day: sales, cost, profit, top products and payments waiting")}
           </label>
           <div className="w-40">
             <label htmlFor="summary-time" className="block text-sm text-shop-ink">

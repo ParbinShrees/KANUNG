@@ -6,14 +6,14 @@ import { ALERT_KINDS } from "./access.js";
 
 const KIND: Record<AlertKind, { title: string; paid: boolean }> = {
   ORDER_PLACED: { title: "New online order", paid: false },
-  PROOF_SENT: { title: "Bank transfer proof sent", paid: false },
-  PAYMENT_APPROVED: { title: "Bank transfer approved", paid: true },
-  PAYMENT_REJECTED: { title: "Bank transfer rejected", paid: false },
+  PROOF_SENT: { title: "Payment proof sent", paid: false },
+  PAYMENT_APPROVED: { title: "Payment approved", paid: true },
+  PAYMENT_REJECTED: { title: "Payment rejected", paid: false },
   COD_PAID: { title: "Cash on delivery collected", paid: true },
   POS_SALE: { title: "In-store sale", paid: true },
 };
 
-const METHOD: Record<PaymentMethod, string> = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", CASH: "Cash", CARD: "Card", WALLET: "Wallet / QR" };
+const METHOD: Record<PaymentMethod, string> = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", FONEPAY: "Fonepay", CASH: "Cash", CARD: "Card", WALLET: "Wallet / QR" };
 
 
 const alertSelect = {

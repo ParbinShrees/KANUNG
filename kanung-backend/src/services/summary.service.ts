@@ -39,7 +39,7 @@ export async function dailySummaryEmail(date: string, store: Store = { name: "KA
           ["Items sold", String(sales.itemsSold)],
           ["Cost", rupees(sales.cost)],
           ["Profit", rupees(sales.profit)],
-          ["Transfers to check", String(waiting)],
+          ["Payments to check", String(waiting)],
         ]) + (missing ? `<div style="margin-top:4px;color:#92400e;font-size:12px">${esc(missing)}</div>` : ""),
       ),
       section(
@@ -69,7 +69,7 @@ export async function dailySummaryEmail(date: string, store: Store = { name: "KA
     "Top products today:",
     ...(top.length ? top.map((p) => `- ${p.productName} (${p.productCode}): ${p.quantity} sold, ${rupees(p.revenue)}`) : ["- No sales yet"]),
     "",
-    `Bank transfers waiting to be checked: ${waiting}`,
+    `Payments waiting to be checked: ${waiting}`,
     "",
     `Reports: ${reports}`,
   ].join("\n");

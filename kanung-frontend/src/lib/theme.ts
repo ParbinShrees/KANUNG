@@ -22,6 +22,7 @@ export interface ShopTheme {
   bannerUrl: string | null;
   announcementText: string | null;
   storeName: string;
+  fonepay: boolean; // the shop has a Fonepay QR, so checkout offers it
   layout: LayoutSection[];
 }
 

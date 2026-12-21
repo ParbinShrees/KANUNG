@@ -1,4 +1,4 @@
-import type { OrderStatus, Prisma } from "@prisma/client";
+import type { OrderStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
 import { findOrdersWithExpiredReservations } from "../repositories/stock.repository.js";
@@ -53,13 +53,19 @@ export interface CheckoutInput {
   customerEmail?: string;
   shippingAddress: string;
   shippingCity: string;
-  paymentMethod: "COD" | "BANK_TRANSFER";
+  paymentMethod: "COD" | "BANK_TRANSFER" | "FONEPAY";
 }
 
-/** Places an online order (COD or bank transfer): the order and the stock hold, all or nothing. */
+/** Paid outside the shop: the customer sends a screenshot and a cashier checks the money before the order is confirmed. */
+const needsProof = (method: PaymentMethod) => method === "BANK_TRANSFER" || method === "FONEPAY";
+
+/** Places an online order (cash on delivery, bank transfer or Fonepay): the order and the stock hold, all or nothing. */
 export async function placeOrder(input: CheckoutInput, customerId?: string) {
   const { items, ...customer } = input;
   const placed = await inTransaction(async (db) => {
+    if (input.paymentMethod === "FONEPAY" && !(await db.siteSettings.findFirst({ where: { key: "default", fonepayQrUrl: { not: null } } }))) {
+      throw new AppError(409, "CONFLICT", "Fonepay is not available right now. Please choose another way to pay.");
+    }
     const { lines, total } = await snapshotLines(db, items, true);
     const order = await db.order.create({
       data: { ...customer, customerId, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
@@ -139,8 +145,8 @@ export async function changeOrderStatus(id: string, action: OrderAction, userId:
   if (order.channel !== "ONLINE" || order.orderStatus !== from) {
     throw new AppError(409, "CONFLICT", `This order is ${order.orderStatus.toLowerCase()}, so it cannot be changed that way. Reload to see its status.`);
   }
-  if (action === "confirm" && order.paymentMethod === "BANK_TRANSFER") {
-    throw new AppError(409, "CONFLICT", "A bank transfer order is confirmed when its payment is verified under Payments.");
+  if (action === "confirm" && needsProof(order.paymentMethod)) {
+    throw new AppError(409, "CONFLICT", "This order is confirmed when its payment is verified under Payments.");
   }
   if (action === "confirm") await commitReservations({ orderId: id, userId });
   if (action === "cancel") await releaseReservations(id);
@@ -151,7 +157,7 @@ export async function changeOrderStatus(id: string, action: OrderAction, userId:
   return getOrder(id);
 }
 
-// ---- Customer side: order page and bank transfer proof ----
+// ---- Customer side: order page and payment proof ----
 
 const digits = (phone: string) => phone.replace(/\D/g, "");
 
@@ -171,38 +177,39 @@ export async function getCustomerOrder(orderNumber: string, phone: string) {
   const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt } = await findCustomerOrder(orderNumber, phone);
   const order = { orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt };
   const [settings, hold] = await Promise.all([
-    prisma.siteSettings.findUnique({ where: { key: "default" }, select: { bankName: true, bankAccountName: true, bankAccountNumber: true } }),
+    prisma.siteSettings.findUnique({ where: { key: "default" }, select: { bankName: true, bankAccountName: true, bankAccountNumber: true, fonepayQrUrl: true } }),
     prisma.stockReservation.findFirst({ where: { orderId: id, status: "ACTIVE" }, select: { expiresAt: true } }),
   ]);
-  return { ...order, payBy: hold?.expiresAt ?? null, bank: settings ?? { bankName: null, bankAccountName: null, bankAccountNumber: null } };
+  return { ...order, payBy: hold?.expiresAt ?? null, bank: settings ?? { bankName: null, bankAccountName: null, bankAccountNumber: null, fonepayQrUrl: null } };
 }
 
 /** Saves the customer's transfer screenshot and puts the order in the cashier's queue. */
 export async function submitPaymentProof(input: { orderNumber: string; phone: string; reference: string; imageUrl: string }) {
   const order = await findCustomerOrder(input.orderNumber, input.phone);
-  if (order.paymentMethod !== "BANK_TRANSFER" || order.orderStatus !== "PENDING" || order.paymentStatus !== "UNPAID") {
-    throw new AppError(409, "CONFLICT", "This order is not waiting for a bank transfer.");
+  if (!needsProof(order.paymentMethod) || order.orderStatus !== "PENDING" || order.paymentStatus !== "UNPAID") {
+    throw new AppError(409, "CONFLICT", "This order is not waiting for a payment.");
   }
   await inTransaction(async (db) => {
     const moved = await db.order.updateMany({ where: { id: order.id, paymentStatus: "UNPAID", orderStatus: "PENDING" }, data: { paymentStatus: "AWAITING_VERIFICATION" } });
-    if (moved.count === 0) throw new AppError(409, "CONFLICT", "This order is not waiting for a bank transfer.");
+    if (moved.count === 0) throw new AppError(409, "CONFLICT", "This order is not waiting for a payment.");
     await db.paymentProof.create({ data: { orderId: order.id, imageUrl: input.imageUrl, bankReference: input.reference, amount: order.total } });
   });
   await notifySale("PROOF_SENT", order.id);
   return getCustomerOrder(input.orderNumber, input.phone);
 }
 
-// ---- Cashier side: verify bank transfers ----
+// ---- Cashier side: verify bank transfers and Fonepay payments ----
 
 export function listPaymentQueue() {
   return prisma.order.findMany({
-    where: { channel: "ONLINE", paymentMethod: "BANK_TRANSFER", paymentStatus: "AWAITING_VERIFICATION" },
+    where: { channel: "ONLINE", paymentStatus: "AWAITING_VERIFICATION" },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
       orderNumber: true,
       customerName: true,
       customerPhone: true,
+      paymentMethod: true,
       total: true,
       createdAt: true,
       paymentProofs: { orderBy: { uploadedAt: "desc" }, take: 1, select: { id: true, imageUrl: true, bankReference: true, amount: true, uploadedAt: true } },

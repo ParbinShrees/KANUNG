@@ -123,7 +123,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - Remove by hand or with a careful revert: keep this log and anything later work uses. Cash on Delivery, bank transfer, order expiry and POS must work as before.
     - **Database:** the step 14 migration has already run on the live TiDB, so never edit or delete that migration file. Add a new migration that drops `onlinepayments` and the unused values. First confirm no order or payment uses them (the keys were never set, so there should be none); if any row does, stop and ask the owner. Try it on a throwaway TiDB first. Push the code removal first and the database change after that deploy is live, so the running shop never looks for a table that is gone.
     - Owner, after it is live: delete `PAYMENTS_MODE`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` in Render's Environment page if they are listed there.
-20. **Fonepay QR, bank transfer and cash.**
+20. ~~**Fonepay QR, bank transfer and cash**~~ Done 2026-12-21 (see Log).
     - Checkout offers three ways: **Fonepay**, **Bank transfer** and **Cash on delivery**. No Fonepay account link or key: the admin uploads the shop's own Fonepay QR picture next to the bank details (Appearance), and can replace or remove it. Fonepay shows only when a QR is uploaded.
     - After ordering with Fonepay, the order page shows the QR large enough to scan, a "Save QR" button for people paying on the same phone, the exact amount and the order number to write in the remarks. Then the screenshot upload that bank transfer already has, and the same approval under Payments. The queue shows which way was used. Bank transfer stays as it is.
     - Staff must check the money in the bank or Fonepay app before approving; a screenshot alone can be faked. Say so on the Payments page.
@@ -348,6 +348,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - No order used them: the live shop had no keys, so it refused such orders, and the local database had none. The migration also changes the orders first, so it stops before dropping anything if one exists (tried on a throwaway TiDB, with and without such an order).
   - Checked: 279 backend tests, lint, `tsc`, build, smoke test; checkout and order page at 1280 and 390 width.
   - Owner: delete `PAYMENTS_MODE`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` in Render's Environment page if they are listed.
+- **Step 20 done, Fonepay QR, bank transfer and cash** (plan: `.boss/fonepay-qr/plan.md`).
+  - Appearance has a "Fonepay" part under Bank details: upload, replace or remove the shop's QR. Checkout offers Fonepay only while one is saved.
+  - The order page shows the QR large, "Save QR", the exact amount and the order number for the remarks, then the same screenshot form as bank transfer. Payments shows which way was used and warns that a screenshot can be faked.
+  - Cash works as before. Fixed on the way: a delivered bank-transfer order offered "Delivered, cash collected"; only cash orders say that now, others say "Mark as delivered".
+  - POS offers Cash, Fonepay and Bank transfer; old Card and Wallet / QR sales still show their name. Bell and email titles now say "Payment proof sent / approved / rejected" for both ways.
+  - Owner: upload your real Fonepay QR in Appearance, scan it from the order page and pay a small amount once. Only a made-up picture was tested here.
+  - Checked: 280 backend tests (1 new), migrations on a throwaway TiDB, lint, `tsc`, build, smoke test; the whole path clicked through at 1280 and 390 width, English and Nepali.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

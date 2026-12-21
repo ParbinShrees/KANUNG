@@ -4,6 +4,7 @@ import { useCustomer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { cartTotal, clearCart, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
+import { useShopTheme } from "../lib/theme.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 import { PageHeader } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -17,6 +18,12 @@ const FIELDS = [
 ] as const;
 type Field = (typeof FIELDS)[number][0];
 
+const METHODS = [
+  ["COD", "Cash on delivery", "Pay in cash when your order arrives."],
+  ["FONEPAY", "Fonepay", "We show our QR next; scan it in your bank app and send a screenshot."],
+  ["BANK_TRANSFER", "Bank transfer", "We show our bank details next; send a screenshot of your transfer."],
+] as const;
+
 export default function CheckoutPage() {
   const lines = useCart();
   const { t } = useT();
@@ -25,7 +32,8 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [payment, setPayment] = useState<"COD" | "BANK_TRANSFER">("COD");
+  const [payment, setPayment] = useState<(typeof METHODS)[number][0]>("COD");
+  const fonepay = useShopTheme()?.fonepay ?? false;
   const { customer } = useCustomer();
   // A signed-in customer starts with their saved details; anything they type wins.
   useEffect(() => {
@@ -107,12 +115,7 @@ export default function CheckoutPage() {
           ))}
           <fieldset className="pt-2">
             <legend className="text-sm font-medium">{t("Payment")}</legend>
-            {(
-              [
-                ["COD", "Cash on delivery", "Pay in cash when your order arrives."],
-                ["BANK_TRANSFER", "Bank transfer", "We show our bank details next; send a screenshot of your transfer."],
-              ] as const
-            ).map(([value, label, hint]) => (
+            {METHODS.filter(([value]) => value !== "FONEPAY" || fonepay).map(([value, label, hint]) => (
               <label key={value} className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg bg-white px-4 py-3 ring-1 ring-shop-line has-[:checked]:ring-2 has-[:checked]:ring-shop-primary">
                 <input type="radio" name="payment" value={value} checked={payment === value} onChange={() => setPayment(value)} className="mt-1 accent-shop-primary" />
                 <span>

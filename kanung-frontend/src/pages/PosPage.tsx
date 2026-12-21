@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
+import { PAYMENT_LABEL } from "../lib/orders.ts";
 import { focusRing, inputClass } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -34,11 +35,9 @@ interface Sale {
 
 const METHODS = [
   ["CASH", "Cash"],
-  ["CARD", "Card"],
-  ["WALLET", "Wallet / QR"],
+  ["FONEPAY", "Fonepay"],
   ["BANK_TRANSFER", "Bank transfer"],
 ] as const;
-const METHOD_LABEL: Record<string, string> = Object.fromEntries(METHODS);
 
 export default function PosPage() {
   const { t } = useT();
@@ -220,7 +219,7 @@ export default function PosPage() {
           </p>
           <fieldset className="mt-6">
             <legend className="text-sm font-medium text-shop-ink">{t("Paid by")}</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               {METHODS.map(([value, label]) => (
                 <button
                   key={value}
@@ -315,7 +314,7 @@ function Receipt({ sale, onNew }: { sale: Sale; onNew: () => void }) {
         </p>
         <p className="mt-1 flex justify-between">
           <span>Paid by</span>
-          <span>{METHOD_LABEL[sale.paymentMethod] ?? sale.paymentMethod}</span>
+          <span>{PAYMENT_LABEL[sale.paymentMethod] ?? sale.paymentMethod}</span>
         </p>
         <p className="mt-4 text-center font-sans text-shop-muted">Thank you for shopping with us</p>
       </article>

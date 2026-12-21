@@ -19,8 +19,7 @@ const saleBody = z.object({
     .array(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(1000) }))
     .min(1, "Add at least one item")
     .max(100),
-  // shortcut: all four in-store methods are allowed; switches in store settings come with the settings screen.
-  paymentMethod: z.enum(["CASH", "CARD", "WALLET", "BANK_TRANSFER"]),
+  paymentMethod: z.enum(["CASH", "FONEPAY", "BANK_TRANSFER"]),
   customerName: optionalText(100),
   customerPhone: optionalText(30),
 });

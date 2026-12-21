@@ -2,29 +2,31 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime } from "../lib/orders.ts";
+import { formatDateTime, PAYMENT_LABEL } from "../lib/orders.ts";
+import { imageSrc } from "../lib/products.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 import { useT, type T } from "../i18n/index.tsx";
 
 interface CustomerOrder {
   orderNumber: string;
-  paymentMethod: "COD" | "BANK_TRANSFER";
+  paymentMethod: "COD" | "BANK_TRANSFER" | "FONEPAY";
   paymentStatus: "UNPAID" | "AWAITING_VERIFICATION" | "VERIFIED" | "REJECTED" | "PAID";
   orderStatus: string;
   total: number;
   createdAt: string;
   payBy: string | null;
-  bank: { bankName: string | null; bankAccountName: string | null; bankAccountNumber: string | null };
+  bank: { bankName: string | null; bankAccountName: string | null; bankAccountNumber: string | null; fonepayQrUrl: string | null };
 }
 
 // What the customer is told, by order and payment status.
 function statusText(o: CustomerOrder, t: T): string {
-  if (o.orderStatus === "CANCELLED") return o.paymentStatus === "REJECTED" ? t("Cancelled: we could not match your transfer. Call us if you have paid.") : t("Cancelled");
+  if (o.orderStatus === "CANCELLED") return o.paymentStatus === "REJECTED" ? t("Cancelled: we could not find your payment. Call us if you have paid.") : t("Cancelled");
   if (o.orderStatus === "SHIPPED") return t("On its way to you");
   if (o.orderStatus === "DELIVERED" || o.orderStatus === "COMPLETED") return t("Delivered");
   if (o.orderStatus === "CONFIRMED") return t("Confirmed, being packed");
-  if (o.paymentMethod === "BANK_TRANSFER") {
-    return o.paymentStatus === "AWAITING_VERIFICATION" ? t("Waiting for payment verification") : t("Waiting for your bank transfer");
+  if (o.paymentMethod !== "COD") {
+    if (o.paymentStatus === "AWAITING_VERIFICATION") return t("Waiting for payment verification");
+    return o.paymentMethod === "FONEPAY" ? t("Waiting for your Fonepay payment") : t("Waiting for your bank transfer");
   }
   return t("Placed, we will call you to confirm");
 }
@@ -89,7 +91,7 @@ export default function OrderPage() {
         {order && (
           <>
             <p className="mt-2 text-shop-muted">
-              {formatRupees(order.total)} · {order.paymentMethod === "COD" ? t("Cash on delivery") : t("Bank transfer")} · {t("placed {date}", { date: formatDateTime(order.createdAt) })}
+              {formatRupees(order.total)} · {t(PAYMENT_LABEL[order.paymentMethod])} · {t("placed {date}", { date: formatDateTime(order.createdAt) })}
             </p>
             <p role="status" className="mt-6 rounded-lg bg-shop-panel px-4 py-3">
               {statusText(order, t)}
@@ -99,8 +101,8 @@ export default function OrderPage() {
                 {t("We will call {phone} to confirm, then send it to you. Please have {amount} ready to pay in cash when it arrives.", { phone, amount: formatRupees(order.total) })}
               </p>
             )}
-            {order.paymentMethod === "BANK_TRANSFER" && order.paymentStatus === "UNPAID" && order.orderStatus === "PENDING" && (
-              <BankTransfer order={order} phone={phone} onSent={setOrder} />
+            {order.paymentMethod !== "COD" && order.paymentStatus === "UNPAID" && order.orderStatus === "PENDING" && (
+              <SendPayment order={order} phone={phone} onSent={setOrder} />
             )}
           </>
         )}
@@ -113,18 +115,31 @@ export default function OrderPage() {
   );
 }
 
-function BankTransfer({ order, phone, onSent }: { order: CustomerOrder; phone: string; onSent: (order: CustomerOrder) => void }) {
+/** Downloads the QR picture, for people who pay in the bank app on this same phone. */
+async function saveQr(src: string) {
+  try {
+    const url = URL.createObjectURL(await (await fetch(src)).blob());
+    const link = Object.assign(document.createElement("a"), { href: url, download: "fonepay-qr" });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  } catch {
+    window.open(src, "_blank", "noopener"); // the picture opens instead; it can be saved from there
+  }
+}
+
+function SendPayment({ order, phone, onSent }: { order: CustomerOrder; phone: string; onSent: (order: CustomerOrder) => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const { bank } = order;
+  const fonepay = order.paymentMethod === "FONEPAY";
   const { t } = useT();
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file) return setError(t("Choose the screenshot or photo of your transfer."));
-    if (!reference.trim()) return setError(t("Enter the transaction reference from your bank."));
+    if (!file) return setError(t("Choose the screenshot or photo of your payment."));
+    if (!reference.trim()) return setError(t("Enter the transaction reference from your bank or app."));
     setSending(true);
     setError(null);
     try {
@@ -139,9 +154,35 @@ function BankTransfer({ order, phone, onSent }: { order: CustomerOrder; phone: s
   return (
     <section aria-labelledby="pay-heading" className="mt-8">
       <h2 id="pay-heading" className="font-display text-xl">
-        {t("Pay by bank transfer")}
+        {fonepay ? t("Pay with Fonepay") : t("Pay by bank transfer")}
       </h2>
-      {bank.bankAccountNumber ? (
+      {fonepay ? (
+        bank.fonepayQrUrl ? (
+          <div className="mt-4 rounded-xl border border-shop-line bg-white p-5">
+            <div className="flex flex-wrap gap-6">
+              <div className="w-full sm:w-72">
+                <img src={imageSrc(bank.fonepayQrUrl)} alt={t("Fonepay QR code")} className="w-full rounded-lg" />
+                <button type="button" onClick={() => void saveQr(imageSrc(bank.fonepayQrUrl!))} className={`${buttonClass("secondary")} mt-3 w-full`}>
+                  {t("Save QR")}
+                </button>
+              </div>
+              <dl className="min-w-44 flex-1 space-y-4">
+                <div>
+                  <dt className="text-sm text-shop-muted">{t("Pay exactly")}</dt>
+                  <dd className="text-2xl tabular-nums">{formatRupees(order.total)}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-shop-muted">{t("Write in the remarks")}</dt>
+                  <dd className="font-mono text-lg">{order.orderNumber}</dd>
+                </div>
+              </dl>
+            </div>
+            <p className="mt-4 text-sm text-shop-muted">{t("Scan the QR in your bank or wallet app. On this phone, save the QR and open it from the app's scan screen.")}</p>
+          </div>
+        ) : (
+          <p className="mt-4">{t("Call us for the QR code, then send your proof below.")}</p>
+        )
+      ) : bank.bankAccountNumber ? (
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-shop-line bg-white p-5">
           <dt className="text-shop-muted">{t("Bank")}</dt>
           <dd>{bank.bankName}</dd>
@@ -165,7 +206,7 @@ function BankTransfer({ order, phone, onSent }: { order: CustomerOrder; phone: s
       <form onSubmit={send} noValidate className="mt-6 max-w-md space-y-4">
         <div>
           <label htmlFor="proof-file" className="block text-sm font-medium">
-            {t("Screenshot or photo of the transfer")}
+            {t("Screenshot or photo of the payment")}
           </label>
           <input
             id="proof-file"

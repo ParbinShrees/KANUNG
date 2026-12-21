@@ -123,13 +123,13 @@ export async function listThemes(): Promise<FullTheme[]> {
   return themes.map((theme) => toFullTheme(theme, live?.id ?? ""));
 }
 
-const storeSelect = { storeName: true, contactPhone: true, address: true, bankName: true, bankAccountName: true, bankAccountNumber: true } satisfies Prisma.SiteSettingsSelect;
-const storeFallback = { storeName: "KANUNG", contactPhone: null, address: null, bankName: null, bankAccountName: null, bankAccountNumber: null };
+const storeSelect = { storeName: true, contactPhone: true, address: true, bankName: true, bankAccountName: true, bankAccountNumber: true, fonepayQrUrl: true } satisfies Prisma.SiteSettingsSelect;
+const storeFallback = { storeName: "KANUNG", contactPhone: null, address: null, bankName: null, bankAccountName: null, bankAccountNumber: null, fonepayQrUrl: null };
 
 /** What the storefront needs to draw itself. */
 export async function getShopTheme() {
-  const [theme, settings] = await Promise.all([currentTheme(), prisma.siteSettings.findUnique({ where: { key: "default" }, select: { storeName: true } })]);
-  return { ...shape(theme), themeName: theme?.name ?? "Default", storeName: settings?.storeName ?? "KANUNG" };
+  const [theme, settings] = await Promise.all([currentTheme(), prisma.siteSettings.findUnique({ where: { key: "default" }, select: { storeName: true, fonepayQrUrl: true } })]);
+  return { ...shape(theme), themeName: theme?.name ?? "Default", storeName: settings?.storeName ?? "KANUNG", fonepay: Boolean(settings?.fonepayQrUrl) };
 }
 
 export async function getAppearance() {

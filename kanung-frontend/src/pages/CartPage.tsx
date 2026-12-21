@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import ProductVisual from "../components/ProductVisual.tsx";
 import { cartTotal, setCartQuantity, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
+import { useShopTheme } from "../lib/theme.ts";
 import { buttonClass } from "../lib/ui.ts";
 import { PageHeader } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -12,6 +13,7 @@ const stepper =
 export default function CartPage() {
   const lines = useCart();
   const { t } = useT();
+  const theme = useShopTheme();
 
   if (lines.length === 0) {
     return (
@@ -74,7 +76,7 @@ export default function CartPage() {
             <span className="text-shop-muted">{t("Subtotal")}</span>
             <span className="text-2xl tabular-nums">{formatRupees(cartTotal(lines))}</span>
           </p>
-          <p className="mt-2 text-sm text-shop-muted">{t("Pay cash on delivery or by bank transfer.")}</p>
+          <p className="mt-2 text-sm text-shop-muted">{theme?.fonepay ? t("Pay cash on delivery, with Fonepay or by bank transfer.") : t("Pay cash on delivery or by bank transfer.")}</p>
           <Link to="/checkout" className={`${buttonClass("primary", "lg")} mt-6 w-full`}>
             {t("Checkout")}
           </Link>

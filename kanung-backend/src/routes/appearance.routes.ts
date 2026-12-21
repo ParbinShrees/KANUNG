@@ -30,6 +30,7 @@ const storeBody = z.object({
   bankName: optional(100),
   bankAccountName: optional(100),
   bankAccountNumber: optional(40),
+  fonepayQrUrl: uploadUrl,
 });
 
 const activation = z

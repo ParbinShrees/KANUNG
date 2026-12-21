@@ -8,7 +8,7 @@ import { PeriodCard, type Report } from "./ReportsPage.tsx";
 import type { StockVariant } from "./StockPage.tsx";
 import { useT } from "../i18n/index.tsx";
 
-// Back-office home, open to every signed-in role: bank transfers waiting for those who verify
+// Back-office home, open to every signed-in role: payments waiting for those who verify
 // payments, low stock for those who handle stock (every role has at least one of the two).
 export default function AdminPage() {
   const { user } = useAuth();
@@ -102,7 +102,7 @@ function PendingPayments() {
   return (
     <Card labelledBy="payments-heading">
       <h2 id="payments-heading" className="text-base font-medium">
-        {t("Bank transfers")}
+        {t("Payments to verify")}
       </h2>
       {error ? (
         <Notice tone="error" className="mt-3">
@@ -113,7 +113,7 @@ function PendingPayments() {
           {t("Loading…")}
         </p>
       ) : count === 0 ? (
-        <p className="mt-2 text-shop-muted">{t("No transfers waiting to be checked.")}</p>
+        <p className="mt-2 text-shop-muted">{t("No payments waiting to be checked.")}</p>
       ) : (
         <p className="mt-2">
           <span className="text-3xl font-medium tabular-nums">{count}</span> {t("waiting to be checked.")}{" "}

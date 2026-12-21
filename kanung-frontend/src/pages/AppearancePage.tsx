@@ -29,7 +29,9 @@ interface Store {
   bankName: string | null;
   bankAccountName: string | null;
   bankAccountNumber: string | null;
+  fonepayQrUrl: string | null;
 }
+type ImageKey = "logoUrl" | "bannerUrl" | "fonepayQrUrl";
 type Mode = "off" | "on" | "scheduled";
 type Activation = { mode: "off" } | { mode: "on" } | { mode: "scheduled"; startsAt: string; endsAt: string };
 
@@ -92,7 +94,7 @@ export default function AppearancePage() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [uploading, setUploading] = useState<"logoUrl" | "bannerUrl" | null>(null);
+  const [uploading, setUploading] = useState<ImageKey | null>(null);
 
   function selectTheme(list: FullTheme[], id: string) {
     const theme = list.find((th) => th.id === id);
@@ -125,6 +127,8 @@ export default function AppearancePage() {
 
   const setTheme = (patch: Partial<FullTheme>) => setDraft({ ...draft, ...patch });
   const setStoreField = (key: keyof Store, value: string) => setStore({ ...store, [key]: value });
+  // The logo and banner belong to the theme; the QR belongs to the store.
+  const setImage = (key: ImageKey, url: string | null) => (key === "fonepayQrUrl" ? setStore({ ...store, fonepayQrUrl: url }) : setTheme({ [key]: url }));
 
   async function createTheme() {
     const name = newName.trim();
@@ -147,13 +151,13 @@ export default function AppearancePage() {
     }
   }
 
-  async function upload(key: "logoUrl" | "bannerUrl", file: File | undefined) {
+  async function upload(key: ImageKey, file: File | undefined) {
     if (!file) return;
     setUploading(key);
     setNotice(null);
     try {
       const { url } = await apiFetch<{ url: string }>("/api/uploads", { method: "POST", body: file, headers: { "Content-Type": file.type } });
-      setTheme({ [key]: url });
+      setImage(key, url);
     } catch (err) {
       setNotice({ tone: "error", text: err instanceof Error ? err.message : t("The photo could not be uploaded.") });
     } finally {
@@ -195,18 +199,18 @@ export default function AppearancePage() {
     }
   }
 
-  const imageField = (key: "logoUrl" | "bannerUrl", label: string, hint: string) => (
+  const imageField = (key: ImageKey, label: string, hint: string, value: string | null, size: string) => (
     <div>
       <p className="text-sm font-medium text-shop-ink">{t(label)}</p>
       <p className="text-sm text-shop-muted">{t(hint)}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        {draft[key] && <img src={imageSrc(draft[key])} alt="" className={`rounded-md bg-shop-panel object-cover ${key === "logoUrl" ? "h-10 w-auto" : "h-16 w-24"}`} />}
+        {value && <img src={imageSrc(value)} alt="" className={`rounded-md bg-shop-panel ${size}`} />}
         <label className={`${secondaryButton} cursor-pointer`}>
-          {uploading === key ? t("Uploading…") : draft[key] ? t("Replace") : t("Upload")}
+          {uploading === key ? t("Uploading…") : value ? t("Replace") : t("Upload")}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void upload(key, e.target.files?.[0])} />
         </label>
-        {draft[key] && (
-          <button type="button" onClick={() => setTheme({ [key]: null })} className={`rounded text-sm text-red-700 underline ${focusRing}`}>
+        {value && (
+          <button type="button" onClick={() => setImage(key, null)} className={`rounded text-sm text-red-700 underline ${focusRing}`}>
             {t("Remove")}
           </button>
         )}
@@ -322,8 +326,8 @@ export default function AppearancePage() {
           </Section>
 
           <Section title="Logo and banner">
-            {imageField("logoUrl", "Logo", "Shown in the shop header instead of the store name. A wide PNG with a clear background works best.")}
-            {imageField("bannerUrl", "Home page banner", "The large picture on the home page. Without one, the home page shows your products' colours.")}
+            {imageField("logoUrl", "Logo", "Shown in the shop header instead of the store name. A wide PNG with a clear background works best.", draft.logoUrl, "h-10 w-auto object-cover")}
+            {imageField("bannerUrl", "Home page banner", "The large picture on the home page. Without one, the home page shows your products' colours.", draft.bannerUrl, "h-16 w-24 object-cover")}
             <div>
               <label htmlFor="announcement" className="block text-sm font-medium text-shop-ink">
                 {t("Announcement")}
@@ -419,6 +423,10 @@ export default function AppearancePage() {
                 <input id={key} value={store[key] ?? ""} onChange={(e) => setStoreField(key, e.target.value)} className={inputClass} />
               </div>
             ))}
+          </Section>
+
+          <Section title="Fonepay" hint="Checkout offers Fonepay only while a QR is saved here.">
+            {imageField("fonepayQrUrl", "Your shop's Fonepay QR", "Save the QR picture from your Fonepay or bank app and upload it. Scan it once yourself to be sure it opens your shop.", store.fonepayQrUrl, "size-40 object-contain")}
           </Section>
 
           <div className="sticky bottom-0 -mx-6 border-t border-shop-line bg-shop-bg/95 px-6 py-4">

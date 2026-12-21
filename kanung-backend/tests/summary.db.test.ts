@@ -34,7 +34,7 @@ describe("daily summary", () => {
     expect(mail.to).toEqual(["owner@example.com"]);
     expect(mail.subject).toBe("KANUNG daily summary 2026-12-19: Rs 0");
     expect(mail.text).toContain("Profit: Rs 0");
-    expect(mail.text).toContain("Bank transfers waiting to be checked: 0");
+    expect(mail.text).toContain("Payments waiting to be checked: 0");
 
     // Later checks the same day, even two at once, send nothing more.
     expect(await Promise.all([sendDailySummaryIfDue(at("15:00")), sendDailySummaryIfDue(at("15:00"))])).toEqual([false, false]);

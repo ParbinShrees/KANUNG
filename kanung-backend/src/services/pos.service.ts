@@ -7,7 +7,7 @@ import { newOrderNumber, snapshotLines } from "./order.service.js";
 import { notifySale } from "./alert.service.js";
 import { applyChange } from "./stock.service.js";
 
-export type PosPaymentMethod = Extract<PaymentMethod, "CASH" | "CARD" | "WALLET" | "BANK_TRANSFER">;
+export type PosPaymentMethod = Extract<PaymentMethod, "CASH" | "FONEPAY" | "BANK_TRANSFER">;
 
 export interface SaleInput {
   items: { variantId: string; quantity: number }[];

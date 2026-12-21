@@ -81,7 +81,7 @@ describe("Cash on Delivery orders", () => {
 
 describe("Bank transfer orders", () => {
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  const placeTransfer = () => request(app).post("/api/shop/orders").send({ ...customer, paymentMethod: "BANK_TRANSFER", items: [{ variantId: shirt, quantity: 1 }] });
+  const placeTransfer = (paymentMethod = "BANK_TRANSFER") => request(app).post("/api/shop/orders").send({ ...customer, paymentMethod, items: [{ variantId: shirt, quantity: 1 }] });
   const sendProof = (orderNumber: string, phone = "980-000-0000") =>
     request(app).post(`/api/shop/orders/${orderNumber}/proof`).query({ phone, reference: "TXN-123" }).set("Content-Type", "image/png").send(png);
   let cashier: string;
@@ -122,6 +122,26 @@ describe("Bank transfer orders", () => {
     expect((await decide(placed.body.id, "approve")).body).toMatchObject({ paymentStatus: "VERIFIED", orderStatus: "CONFIRMED" });
     expect(await variant()).toMatchObject({ stockQuantity: 2, reservedQuantity: 0, availableQuantity: 2 });
     expect((await decide(placed.body.id, "reject")).status).toBe(409);
+  });
+
+  it("Fonepay needs an uploaded QR, then goes from proof to approval or rejection like a bank transfer", async () => {
+    expect((await placeTransfer("FONEPAY")).status).toBe(409);
+    expect((await request(app).get("/api/shop/theme")).body.fonepay).toBe(false);
+    const fonepayQrUrl = "/uploads/fonepay-qr.png";
+    await prisma.siteSettings.upsert({ where: { key: "default" }, update: { fonepayQrUrl }, create: { key: "default", storeName: "KANUNG", fonepayQrUrl } });
+    expect((await request(app).get("/api/shop/theme")).body.fonepay).toBe(true);
+
+    const [good, bad] = [await placeTransfer("FONEPAY"), await placeTransfer("FONEPAY")];
+    const seen = await sendProof(good.body.orderNumber);
+    expect(seen.body).toMatchObject({ paymentMethod: "FONEPAY", paymentStatus: "AWAITING_VERIFICATION", bank: { fonepayQrUrl } });
+    await sendProof(bad.body.orderNumber);
+    expect((await act(good.body.id, "confirm")).status).toBe(409);
+    const queue = await request(app).get("/api/payments").set("Cookie", cashier);
+    expect(queue.body.items.map((o: { paymentMethod: string }) => o.paymentMethod)).toEqual(["FONEPAY", "FONEPAY"]);
+
+    expect((await decide(good.body.id, "approve")).body).toMatchObject({ paymentStatus: "VERIFIED", orderStatus: "CONFIRMED" });
+    expect((await decide(bad.body.id, "reject")).body).toMatchObject({ paymentStatus: "REJECTED", orderStatus: "CANCELLED" });
+    expect(await variant()).toMatchObject({ stockQuantity: 2, reservedQuantity: 0, availableQuantity: 2 });
   });
 
   it("reject cancels the order; expiry cancels unpaid orders but not ones waiting for the cashier", async () => {

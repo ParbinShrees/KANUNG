@@ -2,7 +2,7 @@ import { prisma } from "../config/database.js";
 import { findLowStock } from "../repositories/stock.repository.js";
 
 // Revenue counts once money is confirmed: in-store sales are paid at once; an online order
-// counts once it is delivered (COD) or its bank transfer is verified.
+// counts once it is delivered (COD) or its bank transfer or Fonepay payment is verified.
 const PAID = ["PAID", "VERIFIED"] as const;
 
 export function startOfToday(): Date {
@@ -98,9 +98,9 @@ export async function stockPosition() {
   return { stockValue, lowStockCount: low.length, outOfStockCount: outOfStock };
 }
 
-/** How many bank transfers are waiting for a cashier right now. */
+/** How many bank transfers and Fonepay payments are waiting for a cashier right now. */
 export function pendingVerifications() {
-  return prisma.order.count({ where: { channel: "ONLINE", paymentMethod: "BANK_TRANSFER", paymentStatus: "AWAITING_VERIFICATION" } });
+  return prisma.order.count({ where: { channel: "ONLINE", paymentStatus: "AWAITING_VERIFICATION" } });
 }
 
 export async function buildReport() {

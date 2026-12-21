@@ -189,6 +189,7 @@ enum PaymentMethod {
   CASH
   CARD
   WALLET
+  FONEPAY
 }
 
 enum PaymentStatus {
@@ -361,6 +362,8 @@ model SiteSettings {
   bankName          String?
   bankAccountName   String?
   bankAccountNumber String?
+  // The shop's own Fonepay QR picture. Checkout offers Fonepay only when it is set.
+  fonepayQrUrl      String?
   // How long an unpaid online order keeps its stock reserved (Task 3).
   reservationHours  Int      @default(48)
   // Email settings page: comma-separated addresses that get sale emails; none until the admin sets one.

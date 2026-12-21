@@ -52,7 +52,8 @@ describe("POS sales", () => {
     const movements = await prisma.stockMovement.findMany({ where: { refOrderId: order.id } });
     expect(movements.map((m) => m.reason)).toEqual(["SALE", "SALE"]);
 
-    expect((await sell({ paymentMethod: "CARD", items: [{ variantId: shirt, quantity: 1 }] })).body.orderNumber).toBe("POS-000002");
+    expect((await sell({ paymentMethod: "FONEPAY", items: [{ variantId: shirt, quantity: 1 }] })).body.orderNumber).toBe("POS-000002");
+    expect((await sell({ paymentMethod: "CARD", items: [{ variantId: shirt, quantity: 1 }] })).status).toBe(400);
   });
 
   it("saves nothing when one line lacks stock", async () => {
