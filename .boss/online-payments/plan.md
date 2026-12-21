@@ -1,5 +1,7 @@
 # Step 14: eSewa and Khalti payments (short plan)
 
+**Dropped by the owner on 2026-12-21 and removed in step 19. Kept only as a record; do not build from it.**
+
 Goal: the customer picks eSewa or Khalti at checkout, pays on that provider's page and comes back to a paid, confirmed order.
 Cash on Delivery and bank transfer stay as they are.
 

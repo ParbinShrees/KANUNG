@@ -7,7 +7,6 @@ import { validate } from "../middleware/validate.js";
 import { currentCustomer } from "./account.routes.js";
 import { ACCESS } from "../services/access.js";
 import { saveImage } from "../lib/upload.js";
-import { paymentsLive, walletsOn } from "../lib/wallets.js";
 import { proofUrl } from "../lib/storage.js";
 import {
   changeOrderStatus,
@@ -16,7 +15,6 @@ import {
   getOrder,
   listOrders,
   listPaymentQueue,
-  payOrder,
   placeOrder,
   submitPaymentProof,
   type CheckoutInput,
@@ -38,7 +36,7 @@ const checkoutBody = z.object({
     .transform((value) => value || undefined),
   shippingAddress: text(300, "Enter your delivery address"),
   shippingCity: text(100, "Enter your city"),
-  paymentMethod: z.enum(["COD", "BANK_TRANSFER", "ESEWA", "KHALTI"]).default("COD"),
+  paymentMethod: z.enum(["COD", "BANK_TRANSFER"]).default("COD"),
 });
 
 const customerOrder = {
@@ -51,12 +49,9 @@ const idParams = z.object({ id: z.string().min(1) });
 // Cashiers check proofs on Payments; admins and managers see them on the order page.
 const PROOF_ROLES = [...new Set([...ACCESS.payments, ...ACCESS.orders])];
 
-export function orderRouter(config: AuthConfig & { proofDir: string; clientUrl: string }): Router {
+export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
   const router = Router();
   // Public: the storefront checkout.
-  router.get("/shop/wallets", (_req: Request, res: Response) => {
-    res.json({ wallets: walletsOn(), testMode: !paymentsLive() });
-  });
   router.post("/shop/orders", validate({ body: checkoutBody }), async (req: Request, res: Response) => {
     // The account comes only from the customer's own cookie, never from the request body.
     const customer = await currentCustomer(req, config.jwtSecret);
@@ -65,10 +60,6 @@ export function orderRouter(config: AuthConfig & { proofDir: string; clientUrl: 
   router.get("/shop/orders/:orderNumber", validate(customerOrder), async (_req: Request, res: Response) => {
     const { orderNumber } = res.locals.params as { orderNumber: string };
     res.json(await getCustomerOrder(orderNumber, (res.locals.query as { phone: string }).phone));
-  });
-  router.post("/shop/orders/:orderNumber/pay", validate(customerOrder), async (_req: Request, res: Response) => {
-    const { orderNumber } = res.locals.params as { orderNumber: string };
-    res.json(await payOrder(orderNumber, (res.locals.query as { phone: string }).phone, config.clientUrl.replace(/\/$/, "")));
   });
   // The transfer screenshot is the raw body; phone and reference ride in the query string.
   router.post(

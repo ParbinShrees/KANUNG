@@ -9,9 +9,6 @@ import { startTestDatabase } from "./helpers/test-database.js";
 // Gmail login first, so this server prints emails and never sends real ones.
 process.env.SMTP_USER = "";
 process.env.SMTP_PASS = "";
-// Never real money, and never the owner's keys; test keys can be passed in to try a payment by hand.
-process.env.PAYMENTS_MODE = "test";
-for (const key of ["ESEWA_PRODUCT_CODE", "ESEWA_SECRET_KEY", "KHALTI_SECRET_KEY"]) process.env[key] ??= "";
 
 const PORT = 4100;
 const CLIENT_URL = "http://localhost:5174";

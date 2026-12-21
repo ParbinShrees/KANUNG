@@ -16,8 +16,8 @@ export const ACCESS = {
 
 export type Area = keyof typeof ACCESS;
 
-// Which sale alerts each role sees in the back-office bell: managers follow orders, cashiers bank transfers.
-const ORDER_ALERTS = ["ORDER_PLACED", "COD_PAID", "POS_SALE", "ONLINE_PAID", "PAYMENT_PROBLEM"] as const satisfies readonly AlertKind[];
+// Which sale alerts each role sees in the back-office bell: managers follow orders, cashiers payments.
+const ORDER_ALERTS = ["ORDER_PLACED", "COD_PAID", "POS_SALE"] as const satisfies readonly AlertKind[];
 const PAYMENT_ALERTS = ["PROOF_SENT", "PAYMENT_APPROVED", "PAYMENT_REJECTED"] as const satisfies readonly AlertKind[];
 export const ALERT_KINDS: Record<Role, readonly AlertKind[]> = {
   ADMIN: [...ORDER_ALERTS, ...PAYMENT_ALERTS],

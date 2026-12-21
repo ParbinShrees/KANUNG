@@ -1,11 +1,9 @@
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
-import { isWallet, KHALTI_MIN, walletsOn, type Wallet } from "../lib/wallets.js";
 import { findOrdersWithExpiredReservations } from "../repositories/stock.repository.js";
 import { inTransaction, type Db } from "../repositories/transaction.js";
 import { notifySale } from "./alert.service.js";
-import { checkOrderPayments, startWalletPayment } from "./online-payment.service.js";
 import { commitReservations, holdStock, releaseReservations } from "./stock.service.js";
 
 type Items = { variantId: string; quantity: number }[];
@@ -55,17 +53,14 @@ export interface CheckoutInput {
   customerEmail?: string;
   shippingAddress: string;
   shippingCity: string;
-  paymentMethod: "COD" | "BANK_TRANSFER" | Wallet;
+  paymentMethod: "COD" | "BANK_TRANSFER";
 }
 
-/** Places an online order: the order and the stock hold, all or nothing. */
+/** Places an online order (COD or bank transfer): the order and the stock hold, all or nothing. */
 export async function placeOrder(input: CheckoutInput, customerId?: string) {
   const { items, ...customer } = input;
-  const method = input.paymentMethod;
-  if (isWallet(method) && !walletsOn().includes(method)) throw new AppError(400, "VALIDATION_ERROR", "This way to pay is not available. Please choose another.");
   const placed = await inTransaction(async (db) => {
     const { lines, total } = await snapshotLines(db, items, true);
-    if (method === "KHALTI" && total < KHALTI_MIN) throw new AppError(400, "VALIDATION_ERROR", "Khalti takes payments of Rs 10 or more. Please choose another way to pay.");
     const order = await db.order.create({
       data: { ...customer, customerId, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
       select: { id: true, orderNumber: true, total: true, paymentMethod: true },
@@ -96,7 +91,6 @@ const orderDetail = {
   updatedAt: true,
   cashier: { select: { name: true } },
   paymentProofs: { orderBy: { uploadedAt: "desc" }, select: { id: true, imageUrl: true, bankReference: true, amount: true, uploadedAt: true, verifiedAt: true, rejectionReason: true, verifiedBy: { select: { name: true } } } },
-  onlinePayments: { orderBy: { createdAt: "desc" }, select: { id: true, provider: true, amount: true, status: true, transactionId: true, createdAt: true } },
   items: { select: { id: true, productName: true, productCode: true, sku: true, size: true, color: true, quantity: true, unitPrice: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -148,9 +142,6 @@ export async function changeOrderStatus(id: string, action: OrderAction, userId:
   if (action === "confirm" && order.paymentMethod === "BANK_TRANSFER") {
     throw new AppError(409, "CONFLICT", "A bank transfer order is confirmed when its payment is verified under Payments.");
   }
-  if (action === "confirm" && isWallet(order.paymentMethod)) {
-    throw new AppError(409, "CONFLICT", "An eSewa or Khalti order is confirmed by itself when the customer has paid.");
-  }
   if (action === "confirm") await commitReservations({ orderId: id, userId });
   if (action === "cancel") await releaseReservations(id);
   const data: Prisma.OrderUpdateManyMutationInput = { orderStatus: to };
@@ -177,34 +168,13 @@ async function findCustomerOrder(orderNumber: string, phone: string) {
 }
 
 export async function getCustomerOrder(orderNumber: string, phone: string) {
-  let found = await findCustomerOrder(orderNumber, phone);
-  // Back from eSewa or Khalti, or a refresh: only the provider's own answer counts, never the return address.
-  let paymentUnclear = false;
-  if (isWallet(found.paymentMethod) && found.paymentStatus === "UNPAID") {
-    paymentUnclear = await checkOrderPayments(found.id);
-    found = await findCustomerOrder(orderNumber, phone);
-  }
-  const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt } = found;
+  const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt } = await findCustomerOrder(orderNumber, phone);
   const order = { orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt };
-  const [settings, hold, tries, toCheck] = await Promise.all([
+  const [settings, hold] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { key: "default" }, select: { bankName: true, bankAccountName: true, bankAccountNumber: true } }),
     prisma.stockReservation.findFirst({ where: { orderId: id, status: "ACTIVE" }, select: { expiresAt: true } }),
-    prisma.onlinePayment.count({ where: { orderId: id } }),
-    prisma.onlinePayment.count({ where: { orderId: id, status: "REVIEW" } }),
   ]);
-  return { ...order, paymentTried: tries > 0, paymentUnclear, moneyToCheck: toCheck > 0, payBy: hold?.expiresAt ?? null, bank: settings ?? { bankName: null, bankAccountName: null, bankAccountNumber: null } };
-}
-
-/** Starts a try at paying an unpaid eSewa or Khalti order. Earlier tries are checked first, so nobody pays twice. */
-export async function payOrder(orderNumber: string, phone: string, clientUrl: string) {
-  const { payBy, paymentUnclear, moneyToCheck } = await getCustomerOrder(orderNumber, phone);
-  const order = await findCustomerOrder(orderNumber, phone);
-  if (!isWallet(order.paymentMethod) || order.orderStatus !== "PENDING" || order.paymentStatus !== "UNPAID" || !payBy || payBy <= new Date()) {
-    throw new AppError(409, "CONFLICT", "This order is not waiting for a payment.");
-  }
-  if (moneyToCheck) throw new AppError(409, "CONFLICT", "We received a payment that we need to check. We will call you; please do not pay again.");
-  if (paymentUnclear) throw new AppError(409, "CONFLICT", "We are still checking your last payment. Please wait a few minutes before paying again.");
-  return startWalletPayment(order, order.paymentMethod, clientUrl);
+  return { ...order, payBy: hold?.expiresAt ?? null, bank: settings ?? { bankName: null, bankAccountName: null, bankAccountNumber: null } };
 }
 
 /** Saves the customer's transfer screenshot and puts the order in the cashier's queue. */
@@ -265,16 +235,13 @@ export async function decidePayment(id: string, decision: "approve" | "reject", 
 
 /**
  * Cancels online orders whose stock hold ran out before staff confirmed them or the customer
- * paid or sent payment proof. Orders whose proof waits for the cashier keep their hold. eSewa and Khalti are
- * asked once more first; while they cannot answer, the order waits, for up to a day. Runs on a timer.
+ * sent payment proof. Orders whose proof waits for the cashier keep their hold. Runs on a timer.
  */
 export async function cancelExpiredOrders(now: Date = new Date()): Promise<string[]> {
   const cancelled: string[] = [];
-  const waitedADay = new Set(await findOrdersWithExpiredReservations(new Date(now.getTime() - 24 * 3_600_000)));
   for (const orderId of await findOrdersWithExpiredReservations(now)) {
-    if ((await checkOrderPayments(orderId)) && !waitedADay.has(orderId)) continue;
     const claimed = await prisma.order.updateMany({
-      where: { id: orderId, orderStatus: "PENDING", paymentStatus: "UNPAID" },
+      where: { id: orderId, orderStatus: "PENDING", paymentStatus: { not: "AWAITING_VERIFICATION" } },
       data: { orderStatus: "CANCELLED" },
     });
     if (claimed.count === 0) continue;

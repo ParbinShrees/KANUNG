@@ -2,7 +2,6 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/database.js";
 import { pingDatabase } from "./repositories/health.repository.js";
-import { checkOpenPayments } from "./services/online-payment.service.js";
 import { cancelExpiredOrders } from "./services/order.service.js";
 import { sendDailySummaryIfDue } from "./services/summary.service.js";
 
@@ -27,11 +26,10 @@ async function shutdown() {
   process.exit(0);
 }
 
-// Finds eSewa and Khalti payments whose customer never came back, then cancels online orders whose stock
-// hold ran out (unpaid orders, unconfirmed COD).
+// Cancels online orders whose stock hold ran out (unpaid bank transfers, unconfirmed COD).
 // shortcut: an in-process timer; fine for one server, use a scheduled job if the hosting runs several.
 const expiryTimer = setInterval(() => {
-  checkOpenPayments().then(() => cancelExpiredOrders()).catch((err: unknown) => console.error("Order expiry check failed", err));
+  cancelExpiredOrders().catch((err: unknown) => console.error("Order expiry check failed", err));
 }, 5 * 60_000);
 expiryTimer.unref();
 

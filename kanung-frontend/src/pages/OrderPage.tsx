@@ -2,34 +2,27 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, PAYMENT_LABEL } from "../lib/orders.ts";
-import { isWallet, openPayPage, recallPhone, rememberPhone, startPayment } from "../lib/pay.ts";
+import { formatDateTime } from "../lib/orders.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 import { useT, type T } from "../i18n/index.tsx";
 
 interface CustomerOrder {
   orderNumber: string;
-  paymentMethod: "COD" | "BANK_TRANSFER" | "ESEWA" | "KHALTI";
+  paymentMethod: "COD" | "BANK_TRANSFER";
   paymentStatus: "UNPAID" | "AWAITING_VERIFICATION" | "VERIFIED" | "REJECTED" | "PAID";
   orderStatus: string;
   total: number;
   createdAt: string;
   payBy: string | null;
-  paymentTried: boolean; // the customer has been sent to eSewa or Khalti at least once
-  paymentUnclear: boolean; // the provider could not say yet whether money moved
-  moneyToCheck: boolean; // money came in that staff must sort out
   bank: { bankName: string | null; bankAccountName: string | null; bankAccountNumber: string | null };
 }
 
 // What the customer is told, by order and payment status.
 function statusText(o: CustomerOrder, t: T): string {
-  if (o.moneyToCheck) return t("We received a payment that we need to check by hand. We will call you. Please don't pay again.");
   if (o.orderStatus === "CANCELLED") return o.paymentStatus === "REJECTED" ? t("Cancelled: we could not match your transfer. Call us if you have paid.") : t("Cancelled");
   if (o.orderStatus === "SHIPPED") return t("On its way to you");
   if (o.orderStatus === "DELIVERED" || o.orderStatus === "COMPLETED") return t("Delivered");
-  if (o.orderStatus === "CONFIRMED") return isWallet(o.paymentMethod) ? t("Paid and confirmed, being packed") : t("Confirmed, being packed");
-  if (o.paymentUnclear) return t("We are still checking your payment with {wallet}. Please don't pay again; check back in a few minutes.", { wallet: t(PAYMENT_LABEL[o.paymentMethod]) });
-  if (isWallet(o.paymentMethod)) return o.paymentTried ? t("Not paid. The payment was not finished.") : t("Not paid yet");
+  if (o.orderStatus === "CONFIRMED") return t("Confirmed, being packed");
   if (o.paymentMethod === "BANK_TRANSFER") {
     return o.paymentStatus === "AWAITING_VERIFICATION" ? t("Waiting for payment verification") : t("Waiting for your bank transfer");
   }
@@ -43,34 +36,23 @@ export default function OrderPage() {
   const { orderNumber = "" } = useParams();
   const { t } = useT();
   const state = useLocation().state as { phone?: string; placed?: boolean } | null;
-  const knownPhone = state?.phone ?? recallPhone(orderNumber);
-  const [phone, setPhone] = useState(knownPhone);
+  const [phone, setPhone] = useState(state?.phone ?? "");
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(knownPhone));
 
   const load = useCallback(
     (forPhone: string) => {
       setError(null);
-      setLoading(true);
       apiFetch<CustomerOrder>(`/api/shop/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(forPhone)}`)
         .then(setOrder)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load your order.")))
-        .finally(() => setLoading(false));
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t("Could not load your order.")));
     },
     [orderNumber, t],
   );
 
   useEffect(() => {
-    if (knownPhone) load(knownPhone);
-  }, [knownPhone, load]);
-
-  // The browser's Back button can restore this page as it was before the customer left to pay.
-  useEffect(() => {
-    const refresh = (event: PageTransitionEvent) => event.persisted && window.location.reload();
-    window.addEventListener("pageshow", refresh);
-    return () => window.removeEventListener("pageshow", refresh);
-  }, []);
+    if (state?.phone) load(state.phone);
+  }, [state?.phone, load]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-16">
@@ -81,12 +63,7 @@ export default function OrderPage() {
           {t("Order number")} <span className="font-mono">{orderNumber}</span>
         </p>
 
-        {!order && loading && (
-          <p role="status" className="mt-6 text-shop-muted">
-            {t("Loading order…")}
-          </p>
-        )}
-        {!order && !loading && (
+        {!order && (
           <form
             onSubmit={(e: FormEvent<HTMLFormElement>) => {
               e.preventDefault();
@@ -112,7 +89,7 @@ export default function OrderPage() {
         {order && (
           <>
             <p className="mt-2 text-shop-muted">
-              {formatRupees(order.total)} · {t(PAYMENT_LABEL[order.paymentMethod])} · {t("placed {date}", { date: formatDateTime(order.createdAt) })}
+              {formatRupees(order.total)} · {order.paymentMethod === "COD" ? t("Cash on delivery") : t("Bank transfer")} · {t("placed {date}", { date: formatDateTime(order.createdAt) })}
             </p>
             <p role="status" className="mt-6 rounded-lg bg-shop-panel px-4 py-3">
               {statusText(order, t)}
@@ -125,9 +102,6 @@ export default function OrderPage() {
             {order.paymentMethod === "BANK_TRANSFER" && order.paymentStatus === "UNPAID" && order.orderStatus === "PENDING" && (
               <BankTransfer order={order} phone={phone} onSent={setOrder} />
             )}
-            {isWallet(order.paymentMethod) && order.paymentStatus === "UNPAID" && order.orderStatus === "PENDING" && !order.moneyToCheck && (
-              <WalletPayment order={order} phone={phone} busy={loading} onCheck={() => load(phone)} />
-            )}
           </>
         )}
 
@@ -136,49 +110,6 @@ export default function OrderPage() {
         </Link>
       </div>
     </main>
-  );
-}
-
-function WalletPayment({ order, phone, busy, onCheck }: { order: CustomerOrder; phone: string; busy: boolean; onCheck: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
-  const { t } = useT();
-  const wallet = t(PAYMENT_LABEL[order.paymentMethod]);
-
-  async function pay() {
-    setOpening(true);
-    setError(null);
-    try {
-      const page = await startPayment(order.orderNumber, phone);
-      rememberPhone(order.orderNumber, phone);
-      openPayPage(page);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("That did not work. Please try again."));
-      setOpening(false);
-      onCheck(); // it may have been paid or cancelled meanwhile
-    }
-  }
-
-  return (
-    <div className="mt-6">
-      {order.paymentUnclear ? (
-        <button type="button" onClick={onCheck} disabled={busy} className={primary}>
-          {busy ? t("Checking…") : t("Check again")}
-        </button>
-      ) : (
-        <>
-          <button type="button" onClick={() => void pay()} disabled={opening || busy} className={primary}>
-            {opening ? t("Opening {wallet}…", { wallet }) : order.paymentTried ? t("Pay again with {wallet}", { wallet }) : t("Pay with {wallet}", { wallet })}
-          </button>
-          {order.payBy && (
-            <p className="mt-3 text-sm text-shop-muted">{t("Please pay by {date}, or the order is cancelled and the items go back on sale.", { date: formatDateTime(order.payBy) })}</p>
-          )}
-        </>
-      )}
-      <div aria-live="assertive" className="mt-4">
-        {error && <p className={errorBox}>{error}</p>}
-      </div>
-    </div>
   );
 }
 

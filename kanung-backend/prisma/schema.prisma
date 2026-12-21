@@ -189,8 +189,6 @@ enum PaymentMethod {
   CASH
   CARD
   WALLET
-  ESEWA
-  KHALTI
 }
 
 enum PaymentStatus {
@@ -235,7 +233,6 @@ model Order {
   cashier         User?              @relation("OrderCashier", fields: [cashierId], references: [id])
   items           OrderItem[]
   paymentProofs   PaymentProof[]
-  onlinePayments  OnlinePayment[]
   stockMovements  StockMovement[]
   reservations    StockReservation[]
   alerts          Alert[]
@@ -247,31 +244,6 @@ model Order {
   @@index([customerPhone])
   @@index([customerId])
   @@map("orders")
-}
-
-enum OnlinePaymentStatus {
-  STARTED // the customer was sent to the provider; no final answer yet
-  PAID
-  FAILED // cancelled, expired or refunded at the provider
-  REVIEW // money arrived, but for a cancelled or already paid order, or the wrong amount
-}
-
-// One try at paying an order through eSewa or Khalti. The id is eSewa's transaction_uuid.
-model OnlinePayment {
-  id            String              @id @default(cuid())
-  orderId       String
-  order         Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  provider      PaymentMethod
-  amount        Int // paisa
-  pidx          String?             @unique // Khalti's payment id
-  transactionId String?
-  status        OnlinePaymentStatus @default(STARTED)
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-
-  @@index([orderId])
-  @@index([status, createdAt])
-  @@map("onlinepayments")
 }
 
 // Snapshot of what was sold, so later product edits never change past orders.
@@ -412,8 +384,6 @@ enum AlertKind {
   PAYMENT_REJECTED
   COD_PAID
   POS_SALE
-  ONLINE_PAID
-  PAYMENT_PROBLEM // money arrived that could not be matched to a payable order
 }
 
 model Alert {

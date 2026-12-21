@@ -122,8 +122,6 @@ PROOF_DIR=/var/lib/kanung/payment-proofs
 WEB_DIR=../kanung-frontend/dist
 SMTP_USER=<the shop's Gmail address>
 SMTP_PASS=<the Gmail app password, no spaces>
-# Optional: eSewa and Khalti, see "eSewa and Khalti" in DEPLOY-FREE.md
-# PAYMENTS_MODE, ESEWA_PRODUCT_CODE, ESEWA_SECRET_KEY, KHALTI_SECRET_KEY
 SEED_ADMIN_EMAIL=
 SEED_ADMIN_PASSWORD=
 ```

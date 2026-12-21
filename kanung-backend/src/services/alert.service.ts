@@ -11,11 +11,9 @@ const KIND: Record<AlertKind, { title: string; paid: boolean }> = {
   PAYMENT_REJECTED: { title: "Bank transfer rejected", paid: false },
   COD_PAID: { title: "Cash on delivery collected", paid: true },
   POS_SALE: { title: "In-store sale", paid: true },
-  ONLINE_PAID: { title: "Online payment received", paid: true },
-  PAYMENT_PROBLEM: { title: "Payment needs a check", paid: false },
 };
 
-const METHOD: Record<PaymentMethod, string> = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", CASH: "Cash", CARD: "Card", WALLET: "Wallet / QR", ESEWA: "eSewa", KHALTI: "Khalti" };
+const METHOD: Record<PaymentMethod, string> = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", CASH: "Cash", CARD: "Card", WALLET: "Wallet / QR" };
 
 
 const alertSelect = {
@@ -67,17 +65,12 @@ const TONE: Record<AlertKind, "good" | "wait" | "bad"> = {
   PAYMENT_REJECTED: "bad",
   COD_PAID: "good",
   POS_SALE: "good",
-  ONLINE_PAID: "good",
-  PAYMENT_PROBLEM: "bad",
 };
-
-const PROBLEM_NOTE =
-  "Money arrived for an order that was already cancelled or paid, or the amount was wrong. Check it in your eSewa or Khalti account, then refund the customer or call them.";
 
 /** The sale email: a receipt of the order, with what happened and whether it is paid. */
 export function saleEmail(kind: AlertKind, order: ReceiptOrder, store: Store, clientUrl: string) {
   const { title, paid } = KIND[kind];
-  const status = kind === "PAYMENT_REJECTED" ? "Rejected" : kind === "PAYMENT_PROBLEM" ? "Needs a check" : paid ? "Paid" : "Not paid yet";
+  const status = kind === "PAYMENT_REJECTED" ? "Rejected" : paid ? "Paid" : "Not paid yet";
   const when = nepalTime(order.createdAt);
   const customer = order.customerName ? `${order.customerName}${order.customerPhone ? `, ${order.customerPhone}` : ""}` : "Walk-in customer";
   const address = [order.shippingAddress, order.shippingCity].filter(Boolean).join(", ");
@@ -113,7 +106,6 @@ export function saleEmail(kind: AlertKind, order: ReceiptOrder, store: Store, cl
         details([
           ["Sold", order.channel === "IN_STORE" ? "In store" : "Online"],
           ["Payment", `${METHOD[order.paymentMethod]} · ${status}`],
-          ["What to do", kind === "PAYMENT_PROBLEM" ? PROBLEM_NOTE : null],
           ["Customer", customer],
           ["Email", order.customerEmail],
           ["Deliver to", address],
@@ -127,7 +119,6 @@ export function saleEmail(kind: AlertKind, order: ReceiptOrder, store: Store, cl
   const text = [
     `${title}: ${order.orderNumber} (${when})`,
     `Payment: ${METHOD[order.paymentMethod]}, ${status.toLowerCase()}`,
-    ...(kind === "PAYMENT_PROBLEM" ? [PROBLEM_NOTE] : []),
     `Customer: ${customer}`,
     ...(address ? [`Deliver to: ${address}`] : []),
     ...(order.cashier ? [`Cashier: ${order.cashier.name}`] : []),
