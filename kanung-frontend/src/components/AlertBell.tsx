@@ -9,6 +9,7 @@ import { useT } from "../i18n/index.tsx";
 
 interface Alert {
   id: string;
+  kind: string;
   title: string;
   paid: boolean;
   unread: boolean;
@@ -116,7 +117,7 @@ export default function AlertBell() {
                         {alert.unread && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-shop-primary align-middle" aria-label={t("New")} />}
                         {t(alert.title)}
                       </span>
-                      <span className={`shrink-0 text-xs ${alert.paid ? "text-emerald-700" : "text-amber-700"}`}>{alert.paid ? t("Paid") : t("Not paid yet")}</span>
+                      <span className={`shrink-0 text-xs ${alert.paid ? "text-emerald-700" : "text-amber-700"}`}>{alert.paid ? t("Paid") : alert.kind === "PAYMENT_PROBLEM" ? t("Needs a check") : t("Not paid yet")}</span>
                     </span>
                     <span className="mt-0.5 block text-shop-muted">
                       <span className="font-mono text-xs">{alert.order.orderNumber}</span> · {alert.order.customerName ?? t("Walk-in customer")} ·{" "}

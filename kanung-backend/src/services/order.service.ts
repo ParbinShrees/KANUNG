@@ -197,11 +197,12 @@ export async function getCustomerOrder(orderNumber: string, phone: string) {
 
 /** Starts a try at paying an unpaid eSewa or Khalti order. Earlier tries are checked first, so nobody pays twice. */
 export async function payOrder(orderNumber: string, phone: string, clientUrl: string) {
-  const { payBy, paymentUnclear } = await getCustomerOrder(orderNumber, phone);
+  const { payBy, paymentUnclear, moneyToCheck } = await getCustomerOrder(orderNumber, phone);
   const order = await findCustomerOrder(orderNumber, phone);
   if (!isWallet(order.paymentMethod) || order.orderStatus !== "PENDING" || order.paymentStatus !== "UNPAID" || !payBy || payBy <= new Date()) {
     throw new AppError(409, "CONFLICT", "This order is not waiting for a payment.");
   }
+  if (moneyToCheck) throw new AppError(409, "CONFLICT", "We received a payment that we need to check. We will call you; please do not pay again.");
   if (paymentUnclear) throw new AppError(409, "CONFLICT", "We are still checking your last payment. Please wait a few minutes before paying again.");
   return startWalletPayment(order, order.paymentMethod, clientUrl);
 }

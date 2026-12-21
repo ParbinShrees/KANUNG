@@ -43,7 +43,7 @@ Both parts share the same product data, so a stock change in the back office is 
 ## Decisions (made by the owner, 2026-12-12)
 
 - **Tech stack:** React (frontend) and Node.js (backend). Database is **MySQL** (moved from MongoDB, 2026-12-13, Task 13).
-- **Checkout payment methods (online):** Cash on Delivery (COD) and Bank Transfer. eSewa and Khalti are to be added (owner, 2026-12-21; Next step 14). A bank-transfer order is not complete until a cashier verifies the payment and approves it.
+- **Checkout payment methods (online):** Cash on Delivery (COD), Bank Transfer, and eSewa and Khalti once their keys are set (owner, 2026-12-21; step 14). A bank-transfer order is not complete until a cashier verifies the payment and approves it.
 - **In-store sales:** walk-in customers who buy in the shop are recorded as a separate transaction type (in-store / point of sale).
 - **Stock model:** tracked per variant (product + size + color), with a unique code per product and per variant so products with the same name are never mixed up.
 - **Appearance:** the admin can change the store layout, theme and text colors from the back office without code changes, and can create custom themes for days, occasions and seasons.
@@ -116,9 +116,9 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
 
 ### Next features (owner, 2026-12-21; Claude in VS Code builds these, in this order)
 
-Not started. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
+Step 14 is built; the rest is not started. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
 
-14. **eSewa and Khalti payments (first).** At online checkout the customer picks eSewa or Khalti, pays on that provider's page and comes back to a paid order. Cash on Delivery and bank transfer stay.
+14. **Built 2026-12-21 (see Log); a real test-mode try of each is still open.** **eSewa and Khalti payments (first).** At online checkout the customer picks eSewa or Khalti, pays on that provider's page and comes back to a paid order. Cash on Delivery and bank transfer stay.
     - Flow: place the order (stock held as now), send the customer to the provider, and on return the server checks the payment with the provider before marking it paid. Then the order is confirmed, the held stock goes out, and the bell and sale email say "paid". Nobody has to approve it.
     - Never trust the return address alone: only the provider's own status check counts, and the amount and order must match. Coming back twice or refreshing must not count the payment twice.
     - Failed, cancelled or closed page: the order stays unpaid with a "Pay again" button until its stock hold ends. Before the expiry timer cancels an unpaid eSewa/Khalti order, check with the provider once more. If money arrives for an order already cancelled, flag it for staff; never drop it silently.
@@ -322,6 +322,15 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Design check on a throwaway copy with real photos (shoe, T-shirt), desktop and phone. Checked: 271 backend tests (3 new), lint, `tsc`, build, smoke test.
   - Not done: 10b (paid 3D); old photos are not processed again (re-upload to get a cut-out). A model photo of a person keeps the person (the model cuts out everything in front); flat product photos work best, and the box turns it off.
   - **Step 10a is ready for the owner's review.**
+
+### 2026-12-21
+- **Step 14 built, eSewa and Khalti payments** (plan: `.boss/online-payments/plan.md`). **One check is still open: a real try of each in the providers' test mode.**
+  - Shop: checkout offers eSewa and Khalti when their keys are set, sends the customer to pay, and the order page then shows "Paid and confirmed". An unfinished payment shows "Pay again" with the date the hold ends. English and Nepali.
+  - Back office: nobody approves these orders. The order page lists each try with its reference; the bell and email say "Online payment received", or "Payment needs a check" when money doesn't fit the order.
+  - The live shop looks the same until keys are set. The database change only adds; it was tried on a throwaway TiDB first.
+  - Not tried: `rc.esewa.com.np`, `rc-epay.esewa.com.np` and `dev.khalti.com` did not answer from this PC all session. A stand-in giving the documented answers was used for the click-through instead (paid, closed page, cancelled, unclear, wrong amount), so the eSewa signature and Khalti key are unproven.
+  - Owner: follow "eSewa and Khalti" in `DEPLOY-FREE.md`: test keys first (one try of each), then merchant accounts and live keys.
+  - Checked: 288 backend tests (9 new), lint, `tsc`, build, smoke test. Left for later: refunds from the back office, changing the payment method of a placed order.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

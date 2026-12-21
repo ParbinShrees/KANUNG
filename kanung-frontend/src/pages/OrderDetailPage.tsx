@@ -22,6 +22,7 @@ interface Order {
   total: number;
   createdAt: string;
   paymentProofs: { id: string; imageUrl: string; bankReference: string | null; uploadedAt: string; verifiedAt: string | null; rejectionReason: string | null; verifiedBy: { name: string } | null }[];
+  onlinePayments: { id: string; provider: string; amount: number; status: "STARTED" | "PAID" | "FAILED" | "REVIEW"; transactionId: string | null; createdAt: string }[];
   items: { id: string; productName: string; sku: string; size: string; color: string; quantity: number; unitPrice: number }[];
 }
 
@@ -33,6 +34,8 @@ const NEXT: Partial<Record<OrderStatus, [Action, string, string]>> = {
   CONFIRMED: ["ship", "Mark as shipped", "Marked as shipped."],
   SHIPPED: ["deliver", "Delivered, cash collected", "Marked as delivered and paid."],
 };
+
+const TRY_LABEL = { STARTED: "Not finished", PAID: "Paid", FAILED: "Did not go through", REVIEW: "Needs a check" } as const;
 
 export default function OrderDetailPage() {
   const { t } = useT();
@@ -72,8 +75,10 @@ export default function OrderDetailPage() {
     );
   }
 
-  // A bank transfer order is confirmed by verifying its payment under Payments, not here.
-  const next = order.paymentMethod === "BANK_TRANSFER" && order.orderStatus === "PENDING" ? undefined : NEXT[order.orderStatus];
+  // Only cash orders are confirmed here: a bank transfer is verified under Payments, eSewa and Khalti confirm by themselves.
+  const cash = order.paymentMethod === "COD";
+  const next: [Action, string, string] | undefined =
+    !cash && order.orderStatus === "PENDING" ? undefined : !cash && order.orderStatus === "SHIPPED" ? ["deliver", "Mark as delivered", "Marked as delivered."] : NEXT[order.orderStatus];
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
@@ -160,6 +165,22 @@ export default function OrderDetailPage() {
           <p className="mt-1 text-shop-muted">
             {t(PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod)} · {t(PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus)}
           </p>
+          {order.onlinePayments.map((attempt) => (
+            <p key={attempt.id} className="mt-3 text-shop-muted">
+              <Badge tone={attempt.status === "PAID" ? "good" : attempt.status === "REVIEW" ? "bad" : "neutral"}>{t(TRY_LABEL[attempt.status])}</Badge>{" "}
+              <span className="tabular-nums">{formatRupees(attempt.amount)}</span> · {formatDateTime(attempt.createdAt)}
+              {attempt.transactionId && (
+                <span className="mt-1 block">
+                  {t("Ref")} <span className="break-all font-mono text-shop-ink">{attempt.transactionId}</span>
+                </span>
+              )}
+              {attempt.status === "REVIEW" && (
+                <span className="mt-1 block text-shop-ink">
+                  {t("This money came in after the order was cancelled or already paid, or the amount did not match. Check it in your {wallet} merchant account, then call the customer.", { wallet: t(PAYMENT_LABEL[attempt.provider]) })}
+                </span>
+              )}
+            </p>
+          ))}
           {order.paymentProofs.map((proof) => (
             <div key={proof.id} className="mt-3 flex gap-3">
               <a href={imageSrc(proof.imageUrl)} target="_blank" rel="noreferrer" className={`shrink-0 rounded ${focusRing}`}>

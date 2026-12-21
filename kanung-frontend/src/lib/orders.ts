@@ -23,6 +23,8 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, "neutral" | "good" | "wait" 
 export const PAYMENT_LABEL: Record<string, string> = {
   COD: "Cash on delivery",
   BANK_TRANSFER: "Bank transfer",
+  ESEWA: "eSewa",
+  KHALTI: "Khalti",
   CASH: "Cash",
   CARD: "Card",
   WALLET: "Wallet / QR",

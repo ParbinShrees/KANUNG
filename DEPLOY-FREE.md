@@ -108,6 +108,21 @@ The app then never sleeps: customers don't wait for it to wake, and the 8 PM sum
 - [ ] **Email settings**: add the address that receives sale emails, press **Send a test email**, and see it arrive from kanung0@gmail.com
 - [ ] A sale email arrives for the orders above, and the 8 PM summary arrives that evening
 
+## eSewa and Khalti (optional)
+
+Each one shows at checkout only when its keys are set on the service's **Environment** page in Render. Type them there yourself; never put them in a file or a chat.
+
+| Setting | Value |
+| --- | --- |
+| `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET_KEY` | from eSewa |
+| `KHALTI_SECRET_KEY` | the **secret** key from Khalti |
+| `PAYMENTS_MODE` | empty for test mode, `live` for real money |
+
+1. **Try it in test mode first.** Leave `PAYMENTS_MODE` empty. For eSewa, use the test product code, key and login on https://developer.esewa.com.np/pages/Test-credentials (the key is printed there and on their Epay page with a small difference; if eSewa says the signature is wrong, use the other one). For Khalti, make a test merchant at https://test-admin.khalti.com; the test logins are on https://docs.khalti.com/khalti-epayment. Checkout then says "Test mode: no real money is taken." Test orders become paid orders, so do this when no customers are using the shop.
+2. Place one order with each and pay. You should come back to "Paid and confirmed, being packed", and the bell should say "Online payment received".
+3. **Go live.** Open merchant accounts with eSewa and Khalti, replace the test values with the live ones and set `PAYMENTS_MODE` to `live` in the same save. The mode covers both, so clear the keys of one that is not live yet. Khalti limits a new account to Rs 200 per payment until your KYC is approved.
+4. If the bell says "Payment needs a check", open the order: money arrived that does not fit it (for example, after it was cancelled). Check it in your merchant account and call the customer. Refunds are made in the merchant account, not here.
+
 ## Backups (once a week, from your PC)
 
 The free database has no backup included. With Docker Desktop running, in PowerShell:
