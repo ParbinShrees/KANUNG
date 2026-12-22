@@ -138,7 +138,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - Render free has little memory: read the sheet in small parts, send photos one at a time with a progress count, shrink big phone photos in the browser first, and let failed photos be retried without starting over. Pick a maintained Excel library.
     - Tests: a good sheet, a sheet with mistakes saves nothing wrong, the same sheet twice, photo matching. Try it with about 100 items.
     - Not in this step: AI-written names and descriptions (would need a paid key; ask the owner first).
-15. **Product showcase: already built as step 10a** (see Log), waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
+15. ~~**Product showcase: browser cut-outs**~~ Done 2026-12-22 (see Log). Was: already built as step 10a, waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
 16. **Discount codes and sales.** The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
 17. **Order tracking.** The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
 18. **Low-stock alerts by email.** The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
@@ -362,6 +362,15 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: try 5 to 10 real items first, check them, then import the rest and publish. Save iPhone HEIC photos as JPEG.
   - Not built: changing existing products from a sheet, AI texts. On a PC with the background model each photo takes some seconds longer; Render has no model.
   - Checked: 284 backend and 4 new frontend tests (`npm test` runs them now), lint, `tsc`, build, smoke test; 100 items and 94 photos on a throwaway copy with a dropped connection, a broken photo and the same sheet twice, at 1280 and 390 width, English and Nepali. No database change.
+### 2026-12-22
+
+- **Step 15 done, photo cut-outs made in the admin's browser** (plan: `.boss/browser-cutout/plan.md`).
+  - Adding photos on a product, and photos sent by Import products, now get their background removed in the admin's own browser, so it works on Render free too. The server no longer does it.
+  - Model: the same IS-Net (Apache-2.0, commercial use allowed), as a 46 MB copy on the repository's `bg-model-1` release; the build downloads and checks it. Each browser downloads it once.
+  - About 10 to 20 seconds a photo on a PC; phones are slower. If it fails or takes over 2 minutes, the original photo is kept, as before.
+  - Owner: on the live shop, add one photo to a product on your PC and one on your phone, and check the cut-out. Only an emulated phone was tested here. Each admin's browser downloads 46 MB from Render the first time.
+  - Not built: paid 3D. The old 180 MB model in `kanung-backend/models/` is no longer used and can be deleted.
+  - Checked: 282 backend and 8 frontend tests, lint, `tsc`, build, smoke test; product form and import with cut-outs, a blocked model (original kept) and the production build, at 1280 and 390 width, English and Nepali. No database change.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

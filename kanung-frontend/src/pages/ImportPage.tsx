@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { matchPhotos, possibleCodes, readCsv, readSheet, type SheetCategory } from "../lib/importSheet.ts";
 import { formatRupees } from "../lib/money.ts";
-import { droppedFiles, shrinkPhoto } from "../lib/photoFiles.ts";
+import { droppedFiles, removeBackground, shrinkPhoto } from "../lib/photoFiles.ts";
 import { buttonClass, focusRing } from "../lib/ui.ts";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader, Select, Table } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -172,7 +172,11 @@ export default function ImportPage() {
             const photo = await shrinkPhoto(file).catch(() => {
               throw new Error(t("This photo could not be opened. Save it again as JPEG."));
             });
-            await apiFetch(`/api/products/${now.get(code)!.id}/photos?position=${position}`, { method: "POST", body: photo, headers: { "Content-Type": photo.type } });
+            const upload = (body: Blob, query = "") => apiFetch<{ url: string }>(`/api/${query ? `products/${now.get(code)!.id}/photos?${query}` : "uploads"}`, { method: "POST", body, headers: { "Content-Type": body.type } });
+            // Cut out here in the browser; when that fails the photo still goes in, and the shop shows it as it is.
+            const cutout = await removeBackground(photo);
+            const cutoutUrl = cutout && (await upload(cutout.image).then((r) => r.url, () => null));
+            await upload(photo, new URLSearchParams({ position: String(position), ...(cutout && cutoutUrl && { cutoutUrl, color: cutout.color }) }).toString());
             photosSent++;
           } catch (err) {
             failed(file.name, err);

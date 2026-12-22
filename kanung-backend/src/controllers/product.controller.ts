@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
 import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
-import { storeFile } from "../lib/storage.js";
-import path from "node:path";
-import { makeCutout } from "../lib/cutout.js";
 import { saveImage } from "../lib/upload.js";
 import { findByCodes, findProductsNamed, listCategories, publishDrafts, searchProducts } from "../repositories/product.repository.js";
 import { addCategory, createProductFor, getProduct, updateProductFor, type ProductInput } from "../services/product.service.js";
@@ -35,29 +32,10 @@ export async function updateProductHandler(req: Request, res: Response) {
   res.json(await updateProductFor(res.locals.user.id, (res.locals.params as { id: string }).id, req.body as ProductInput));
 }
 
-/** Saves a product photo and a background-removed copy. The original stays; a failed cut-out only means no cut-out. */
-async function saveProductPhoto(uploadDir: string, req: Request) {
-  const url = await saveImage(uploadDir, req);
-  let cutoutUrl: string | null = null;
-  let color: string | null = null;
-  try {
-    const cutout = await makeCutout(req.body as Buffer);
-    if (cutout) {
-      const fileName = `${path.basename(url).replace(/\.\w+$/, "")}-cutout.webp`;
-      // Same storage as the photo: the upload folder, or Cloudinary on free hosting (lib/storage.ts).
-      cutoutUrl = await storeFile({ kind: "photo", fileName, data: cutout.image, dir: uploadDir }, "/uploads");
-      color = cutout.color;
-    }
-  } catch (err) {
-    console.error("[cutout] background removal failed:", err);
-  }
-  return { url, cutoutUrl, color };
-}
-
 /** Saves one photo (raw request body) to the upload folder and answers with its URL path. */
 export function uploadImageHandler(uploadDir: string) {
   return async (req: Request, res: Response) => {
-    res.status(201).json(req.query.cutout === "1" ? await saveProductPhoto(uploadDir, req) : { url: await saveImage(uploadDir, req) });
+    res.status(201).json({ url: await saveImage(uploadDir, req) });
   };
 }
 
@@ -78,14 +56,14 @@ export async function importProductHandler(req: Request, res: Response) {
   res.status(201).json({ id });
 }
 
-/** Adds one photo to a product at a fixed place. A place that is already filled is left alone, so a retry is always safe. */
+/** Adds one photo to a product at a fixed place, with the cut-out the browser made, if any. A place that is already filled is left alone, so a retry is always safe. */
 export function addProductPhotoHandler(uploadDir: string) {
   return async (req: Request, res: Response) => {
     const { id: productId } = res.locals.params as { id: string };
-    const { position: sortOrder } = res.locals.query as { position: number };
+    const { position: sortOrder, cutoutUrl = null, color = null } = res.locals.query as { position: number; cutoutUrl?: string; color?: string };
     if (!(await prisma.product.count({ where: { id: productId } }))) throw new AppError(404, "NOT_FOUND", "Product not found.");
     if (await prisma.productImage.count({ where: { productId, sortOrder } })) return void res.json({ added: false });
-    await prisma.productImage.create({ data: { productId, sortOrder, ...(await saveProductPhoto(uploadDir, req)) } });
+    await prisma.productImage.create({ data: { productId, sortOrder, url: await saveImage(uploadDir, req), cutoutUrl, color } });
     res.status(201).json({ added: true });
   };
 }

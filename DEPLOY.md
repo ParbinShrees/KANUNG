@@ -143,7 +143,6 @@ cd ~/kanung
 npm ci
 npm run build
 npm run db:push
-npm run models -w kanung-backend   # once: the 180 MB model that removes product photo backgrounds (needs about 1 GB of memory)
 ```
 
 Create the first admin once. The password is typed at the prompt, so it is not saved in the shell history or in `.env`:

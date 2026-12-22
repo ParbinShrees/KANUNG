@@ -33,12 +33,15 @@ export function createApp({ clientUrl, pingDatabase, jwtSecret, secureCookie = f
 
   if (webDir) {
     // Hashed asset files never change, so browsers may keep them; index.html is always re-checked.
-    app.use(express.static(webDir, { index: false, maxAge: "1y", immutable: true }));
+    // COEP on files too: the back office's background remover runs in a worker, which must match its page (step 15).
+    app.use(express.static(webDir, { index: false, maxAge: "1y", immutable: true, setHeaders: (res) => res.set("Cross-Origin-Embedder-Policy", "credentialless") }));
     const indexHtml = path.resolve(webDir, "index.html");
     // Any other page address (/products/..., /admin/...) is a React route: send the app's index.html.
     app.use((req, res, next) => {
       if (req.method !== "GET" || req.path.startsWith("/api/") || req.path.startsWith("/uploads/")) return next();
       res.set("Cache-Control", "no-cache");
+      // Back office only: lets the background remover use several threads. The shop's pages stay as they are.
+      if (req.path.startsWith("/admin")) res.set({ "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "credentialless" });
       res.sendFile(indexHtml);
     });
   }

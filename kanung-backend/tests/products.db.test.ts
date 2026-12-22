@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/config/database.js";
 import { nextProductCode, slugify } from "../src/services/product.service.js";
@@ -10,7 +10,6 @@ import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
 
 // The background-removal model may be installed on this PC; loading it takes longer than these tests should.
-vi.mock("../src/lib/cutout.js", () => ({ makeCutout: async () => null }));
 
 let uploadDir: string;
 let app: ReturnType<typeof createApp>;
@@ -175,14 +174,19 @@ describe("bulk import (step 21)", () => {
 
   it("puts each photo in its own place once, then publishes chosen drafts", async () => {
     const { id } = (await send("/products/import", item())).body;
-    const photo = (position: number) =>
-      request(app).post(`/api/products/${id}/photos`).query({ position }).set("Cookie", cookie).set("Content-Type", "image/jpeg").send(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]));
+    const photo = (position: number, cutout = {}) =>
+      request(app).post(`/api/products/${id}/photos`).query({ position, ...cutout }).set("Cookie", cookie).set("Content-Type", "image/jpeg").send(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]));
     expect((await photo(1)).status).toBe(201);
     expect((await photo(0)).status).toBe(201);
     expect((await photo(1)).body).toEqual({ added: false });
+    // The browser's cut-out comes along with its colour; a link to somewhere else is refused.
+    expect((await photo(2, { cutoutUrl: "/uploads/b.png", color: "#112233" })).status).toBe(201);
+    expect((await photo(3, { cutoutUrl: "https://example.com/b.webp", color: "#112233" })).status).toBe(400);
+    expect((await photo(3, { cutoutUrl: "/uploads/b.webp" })).status).toBe(400);
+    expect(await prisma.productImage.findFirst({ where: { productId: id, sortOrder: 2 } })).toMatchObject({ cutoutUrl: "/uploads/b.png", color: "#112233" });
     const known = (await send("/products/import/check", { codes: ["TSH-001", "TSH-999"] })).body.items;
     expect(known).toMatchObject([{ id, code: "TSH-001" }]);
-    expect(known[0].photos.sort()).toEqual([0, 1]);
+    expect(known[0].photos.sort()).toEqual([0, 1, 2]);
 
     const live = (await post(product({ status: "ARCHIVED" }))).body.id;
     expect((await send("/products/publish", { ids: [id, live] })).body).toEqual({ published: 1 });

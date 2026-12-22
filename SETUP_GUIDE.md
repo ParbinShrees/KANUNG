@@ -76,7 +76,6 @@ From the repository root:
 npm install        # installs both apps and generates the database client
 npm run db:push    # applies the database migrations to the kanung database
 npm run seed       # fills the database with sample data and the admin account
-npm run models -w kanung-backend   # optional, once: downloads the 180 MB model that removes photo backgrounds
 npm run dev        # starts the API and the React app
 ```
 

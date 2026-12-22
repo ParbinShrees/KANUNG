@@ -20,6 +20,9 @@ npm-debug.log*
 kanung-backend/uploads/
 kanung-backend/payment-proofs/
 
+# Background-removal model, downloaded by kanung-frontend/scripts/download-model.mjs
+kanung-frontend/public/models/
+
 # Test coverage
 coverage/
 

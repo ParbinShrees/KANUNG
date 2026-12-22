@@ -6,6 +6,7 @@ import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.t
 import { Button, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { stageColor } from "../lib/swatch.ts";
+import { removeBackground } from "../lib/photoFiles.ts";
 import { useT, type T } from "../i18n/index.tsx";
 
 type Status = keyof typeof STATUS_LABEL;
@@ -143,9 +144,12 @@ export default function ProductFormPage() {
     setMessage(null);
     try {
       for (const file of Array.from(files)) {
-        // ?cutout=1: the server also removes the background (a few seconds; longer for the first photo after a restart).
-        const photo = await apiFetch<Omit<Photo, "useCutout">>("/api/uploads?cutout=1", { method: "POST", body: file, headers: { "Content-Type": file.type } });
-        setImages((list) => [...list, { ...photo, useCutout: true }]);
+        const upload = (body: Blob) => apiFetch<{ url: string }>("/api/uploads", { method: "POST", body, headers: { "Content-Type": body.type } });
+        const { url } = await upload(file);
+        // The cut-out is made here in the browser; without one the shop shows the original photo.
+        const cutout = await removeBackground(file);
+        const cutoutUrl = cutout && (await upload(cutout.image).then((r) => r.url, () => null));
+        setImages((list) => [...list, { url, cutoutUrl, color: cutoutUrl ? cutout.color : null, useCutout: true }]);
       }
     } catch (err) {
       setMessage({ text: errorText(err, t), error: true });
@@ -390,6 +394,7 @@ export default function ProductFormPage() {
               className="sr-only"
             />
           </label>
+          {uploading && <p className="mt-2 text-xs text-shop-muted">{t("Each photo takes up to a minute. The first time, this browser also downloads the background remover (46 MB).")}</p>}
         </section>
 
         <section aria-labelledby="variants-heading">

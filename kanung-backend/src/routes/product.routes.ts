@@ -28,16 +28,17 @@ const optionalText = (max: number) =>
     .transform((value) => value || undefined);
 
 const imageUrl = z.string().trim().min(1).max(500);
-// A cut-out is always a WebP this server made: in /uploads, or on Cloudinary on free hosting (lib/storage.ts).
+// A cut-out is a WebP (PNG from Safari) the admin's browser made and uploaded here: in /uploads, or on Cloudinary on free hosting (lib/storage.ts).
 const cutoutUrl = z
   .string()
-  .regex(/^(\/uploads\/[\w-]+|https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[\w/.-]+)\.webp$/, "Upload the photo again");
+  .regex(/^(\/uploads\/[\w-]+|https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[\w/.-]+)\.(webp|png)$/, "Upload the photo again");
+const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const productImage = z.union([
   imageUrl.transform((url) => ({ url, cutoutUrl: null, color: null, useCutout: true })),
   z.object({
     url: imageUrl,
     cutoutUrl: cutoutUrl.nullable().default(null),
-    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable().default(null),
+    color: hexColor.nullable().default(null),
     useCutout: z.boolean().default(true),
   }),
 ]);
@@ -109,7 +110,12 @@ export function productRouter(config: AuthConfig & { uploadDir: string }): Route
     "/products/:id/photos",
     ...guard,
     photoBody,
-    validate({ params: idParams, query: z.object({ position: z.coerce.number().int().min(0).max(11) }) }),
+    validate({
+      params: idParams,
+      query: z
+        .object({ position: z.coerce.number().int().min(0).max(11), cutoutUrl: cutoutUrl.optional(), color: hexColor.optional() })
+        .refine((q) => !q.cutoutUrl === !q.color, "Send the cut-out and its colour together"),
+    }),
     addProductPhotoHandler(config.uploadDir),
   );
   router.post(

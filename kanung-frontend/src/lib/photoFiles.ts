@@ -41,3 +41,50 @@ export async function droppedFiles(data: DataTransfer): Promise<File[]> {
   };
   return (await Promise.all(entries.map(walk))).flat();
 }
+
+export interface Cutout {
+  image: Blob; // WebP (PNG on Safari) with a clear background, cropped to the item
+  color: string; // the item's main colour
+}
+
+let worker: Worker | undefined;
+let lastId = 0;
+const waiting = new Map<number, { done: (cutout: Cutout | null) => void; timer?: ReturnType<typeof setTimeout> }>();
+
+function stopWorker() {
+  worker?.terminate();
+  worker = undefined;
+  for (const { done, timer } of waiting.values()) {
+    clearTimeout(timer);
+    done(null);
+  }
+  waiting.clear();
+}
+
+function startWorker() {
+  const w = new Worker(new URL("./cutout.worker.ts", import.meta.url), { type: "module" });
+  w.onmessage = ({ data }: MessageEvent<{ id: number; running?: true; result?: Cutout | null }>) => {
+    const job = waiting.get(data.id);
+    if (!job) return;
+    // The model is ready and working on this photo: a phone that runs out of memory never answers, so stop waiting after a while.
+    if (data.running) job.timer = setTimeout(stopWorker, 120_000);
+    else {
+      clearTimeout(job.timer);
+      waiting.delete(data.id);
+      job.done(data.result ?? null);
+    }
+  };
+  w.onerror = stopWorker;
+  return w;
+}
+
+/** Removes the photo's background in this browser (step 15). Null when it cannot: the shop then shows the original photo. */
+export function removeBackground(photo: Blob): Promise<Cutout | null> {
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return Promise.resolve(null);
+  worker ??= startWorker();
+  const id = ++lastId;
+  return new Promise((done) => {
+    waiting.set(id, { done });
+    worker!.postMessage({ id, photo });
+  });
+}
