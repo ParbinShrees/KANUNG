@@ -5,6 +5,7 @@ import { PAYMENT_LABEL } from "../lib/orders.ts";
 import { focusRing, inputClass } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
+import { CameraScanner, type ScanResult } from "../components/CameraScanner.tsx";
 
 interface Item {
   id: string;
@@ -64,7 +65,59 @@ export default function PosPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  function add(item: Item) {
+  const [scanning, setScanning] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const cart = useRef(lines);
+  cart.current = lines;
+
+  // A short high beep for an added item, a lower one when nothing was added.
+  function tone(ok: boolean) {
+    const ctx = audio.current;
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = ok ? 1500 : 400;
+      gain.gain.value = 0.15;
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (ok ? 0.08 : 0.25));
+    } catch {
+      // no sound on this device
+    }
+  }
+
+  function openCamera() {
+    setScanning(true);
+    try {
+      // Made on the tap, so phones allow the sound; older Safari names it webkitAudioContext. No sound never stops scanning.
+      const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      audio.current ??= Audio ? new Audio() : null;
+      void audio.current?.resume().catch(() => {});
+    } catch {
+      audio.current = null;
+    }
+  }
+
+  // A label read by the camera: only the exact SKU is added, never a guess.
+  async function addScanned(code: string): Promise<ScanResult> {
+    const found = (await apiFetch<{ items: Item[] }>(`/api/pos/variants?search=${encodeURIComponent(code)}`).catch(() => ({ items: [] as Item[] }))).items;
+    const item = found.find((i) => i.sku === code);
+    if (!item) {
+      tone(false);
+      return { ok: false, text: t("No item with SKU {sku}", { sku: code }) };
+    }
+    const inCart = cart.current.find((l) => l.id === item.id)?.quantity ?? 0;
+    if (item.availableQuantity <= inCart) {
+      tone(false);
+      return { ok: false, text: t("No more {item} in stock", { item: `${item.productName} ${item.size} ${item.color}` }) };
+    }
+    add(item, false);
+    tone(true);
+    return { ok: true, text: `${item.productName} · ${item.size} · ${item.color} · ${formatRupees(item.price)}` };
+  }
+
+  function add(item: Item, focusSearch = true) {
     setMessage(null);
     setLines((list) => {
       const existing = list.find((l) => l.id === item.id);
@@ -73,7 +126,7 @@ export default function PosPage() {
     });
     setSearch("");
     setResults([]);
-    searchRef.current?.focus();
+    if (focusSearch) searchRef.current?.focus(); // not after a camera scan: it would open the phone's keyboard
   }
 
   // A barcode scanner types the code and presses Enter: add the exact match straight away.
@@ -145,6 +198,13 @@ export default function PosPage() {
               className={`${inputClass} py-3 text-lg`}
             />
           </form>
+          {scanning ? (
+            <CameraScanner onCode={addScanned} onClose={() => setScanning(false)} />
+          ) : (
+            <Button type="button" variant="secondary" onClick={openCamera} className="mt-3">
+              {t("Scan with camera")}
+            </Button>
+          )}
           {results.length > 0 && (
             <ul className="mt-2 divide-y divide-shop-line rounded-lg border border-shop-line bg-white">
               {results.map((item) => (
@@ -182,7 +242,7 @@ export default function PosPage() {
                   <span className="min-w-48 flex-1">
                     {l.productName} · {l.size} · {l.color}
                     <span className="block font-mono text-xs text-shop-muted">
-                      {l.sku} · {formatRupees(l.price)} each
+                      {l.sku} · {t("{price} each", { price: formatRupees(l.price) })}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">
