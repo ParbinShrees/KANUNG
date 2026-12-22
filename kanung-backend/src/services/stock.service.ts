@@ -73,6 +73,24 @@ export async function recordStockIn(
   });
 }
 
+/** Several stock-in lines saved together (the product page): all or none, each with its own movement. */
+export async function recordStockInMany(
+  input: { items: { variantId: string; quantity: number }[]; reason: "PURCHASE" | "DELIVERY" | "RETURN" } & MovementContext,
+) {
+  const { items, reason, ...context } = input;
+  items.forEach((item) => assertWholePositive(item.quantity));
+  return inTransaction(async (db) => {
+    for (const { variantId, quantity } of items) {
+      await applyChange(db, variantId, { stock: quantity, available: quantity }, {});
+      await createMovement(db, { variantId, type: "IN", reason, quantity, ...context });
+    }
+    return db.variant.findMany({
+      where: { id: { in: items.map((item) => item.variantId) } },
+      select: { id: true, stockQuantity: true, availableQuantity: true },
+    });
+  });
+}
+
 /** Stock leaving straight away: in-store sales, damaged items. Never takes reserved stock. */
 export async function recordStockOut(
   input: { variantId: string; quantity: number; reason: "SALE" | "DAMAGE" } & MovementContext,

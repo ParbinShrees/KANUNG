@@ -675,4 +675,11 @@ export const ne: Record<string, string> = {
   "Sale offers": "सेलहरू",
   "Offer": "सेल",
   "New sale offer": "नयाँ सेल",
+  "Add stock": "स्टक थप्नुहोस्",
+  "Save stock": "स्टक सेभ गर्नुहोस्",
+  "Add": "थप्ने",
+  "Stock to add for {item}": "{item} मा थप्ने स्टक",
+  "Enter how many arrived for at least one size and colour.": "कम्तीमा एउटा साइज र रङमा कति आयो लेख्नुहोस्।",
+  "Quantities are whole numbers from 1 to 100,000.": "संख्या १ देखि १,००,००० सम्मको पूरा अंक हुनुपर्छ।",
+  "Stock added. It is in the stock history.": "स्टक थपियो। यो स्टक इतिहासमा छ।",
 };

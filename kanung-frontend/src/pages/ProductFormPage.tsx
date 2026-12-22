@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
@@ -8,6 +8,7 @@ import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { stageColor } from "../lib/swatch.ts";
 import { removeBackground } from "../lib/photoFiles.ts";
 import { useT, type T } from "../i18n/index.tsx";
+import { useAuth } from "../auth/AuthContext.tsx";
 
 type Status = keyof typeof STATUS_LABEL;
 
@@ -85,6 +86,13 @@ export default function ProductFormPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(justAdded ? { text: t("Product added."), error: false } : null);
   const [saving, setSaving] = useState(false);
+  // Adding stock: one quantity per saved size and colour, sent as stock movements (never sets the number).
+  const canMoveStock = useAuth().user?.areas.includes("stockMove") ?? false;
+  const [adding, setAdding] = useState<Record<string, string> | null>(null);
+  const [stockReason, setStockReason] = useState<"DELIVERY" | "PURCHASE" | "RETURN">("DELIVERY");
+  const [stockMessage, setStockMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [savingStock, setSavingStock] = useState(false);
+  const stockBusy = useRef(false); // a ref, so a double click cannot start a second save before the button disables
 
   useEffect(() => {
     apiFetch<{ items: Category[] }>("/api/categories")
@@ -110,6 +118,35 @@ export default function ProductFormPage() {
       })
       .catch((err: unknown) => setLoadError(errorText(err, t)));
   }, [id, isNew, t]);
+
+  async function saveStock() {
+    if (stockBusy.current || !adding || !product) return;
+    const items = Object.entries(adding)
+      .filter(([, value]) => value.trim() !== "")
+      .map(([variantId, value]) => ({ variantId, quantity: Number(value) }));
+    if (items.length === 0) return setStockMessage({ text: t("Enter how many arrived for at least one size and colour."), error: true });
+    if (items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100_000))
+      return setStockMessage({ text: t("Quantities are whole numbers from 1 to 100,000."), error: true });
+    stockBusy.current = true;
+    setSavingStock(true);
+    setStockMessage(null);
+    try {
+      const { variants } = await apiFetch<{ variants: { id: string; stockQuantity: number }[] }>("/api/stock/movements/batch", {
+        method: "POST",
+        body: JSON.stringify({ reason: stockReason, items }),
+      });
+      const now = new Map(variants.map((v) => [v.id, v.stockQuantity]));
+      // Only the stock numbers change, so unsaved edits elsewhere on the page stay.
+      setProduct((p) => p && { ...p, variants: p.variants.map((v) => ({ ...v, stockQuantity: now.get(v.id) ?? v.stockQuantity })) });
+      setAdding(null);
+      setStockMessage({ text: t("Stock added. It is in the stock history."), error: false });
+    } catch (err) {
+      setStockMessage({ text: errorText(err, t), error: true });
+    } finally {
+      stockBusy.current = false;
+      setSavingStock(false);
+    }
+  }
 
   // The grid: every size × colour, plus any existing variant (those always stay).
   const grid = useMemo(() => {
@@ -426,6 +463,7 @@ export default function ProductFormPage() {
                     <th scope="col" className="py-2 pr-4 font-medium">{t("Colour")}</th>
                     <th scope="col" className="py-2 pr-4 font-medium">{t("SKU")}</th>
                     <th scope="col" className="py-2 text-right font-medium">{isNew ? t("Opening stock") : t("Stock")}</th>
+                    {adding && <th scope="col" className="py-2 pl-4 text-right font-medium">{t("Add")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -461,12 +499,67 @@ export default function ProductFormPage() {
                             </>
                           )}
                         </td>
+                        {adding && (
+                          <td className="py-2 pl-4 text-right">
+                            {existing && (
+                              <>
+                                <label htmlFor={`add-${k}`} className="sr-only">
+                                  {t("Stock to add for {item}", { item: `${size} ${color}` })}
+                                </label>
+                                <input
+                                  id={`add-${k}`}
+                                  type="number"
+                                  min={1}
+                                  inputMode="numeric"
+                                  placeholder="0"
+                                  value={adding[existing.id] ?? ""}
+                                  onChange={(e) => setAdding({ ...adding, [existing.id]: e.target.value })}
+                                  onKeyDown={(e) => {
+                                    if (e.key !== "Enter") return;
+                                    e.preventDefault(); // Enter saves the stock, not the product form around it
+                                    void saveStock();
+                                  }}
+                                  className="w-20 rounded-lg border border-shop-line px-2 py-1 text-right tabular-nums focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
+                                />
+                              </>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
                 </tbody>
             </Table>
           )}
+          {!isNew && canMoveStock && grid.some((row) => row.existing) && (
+            <div className="mt-3 flex max-w-xl flex-wrap items-end gap-3">
+              {adding ? (
+                <>
+                  <div>
+                    <label htmlFor="stock-reason" className="block text-sm font-medium text-shop-ink">
+                      {t("Reason")}
+                    </label>
+                    <select id="stock-reason" value={stockReason} onChange={(e) => setStockReason(e.target.value as typeof stockReason)} className={inputClass}>
+                      <option value="DELIVERY">{t("Delivery from supplier")}</option>
+                      <option value="PURCHASE">{t("Purchase")}</option>
+                      <option value="RETURN">{t("Customer return")}</option>
+                    </select>
+                  </div>
+                  <Button type="button" onClick={() => void saveStock()} disabled={savingStock}>
+                    {savingStock ? t("Saving…") : t("Save stock")}
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => { setAdding(null); setStockMessage(null); }} disabled={savingStock}>
+                    {t("Cancel")}
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" variant="secondary" onClick={() => { setAdding({}); setStockMessage(null); }}>
+                  {t("Add stock")}
+                </Button>
+              )}
+            </div>
+          )}
+          {stockMessage && <Notice tone={stockMessage.error ? "error" : "success"} className="mt-3 max-w-xl">{stockMessage.text}</Notice>}
         </section>
 
         <section aria-labelledby="status-heading" className="max-w-xs">

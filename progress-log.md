@@ -116,7 +116,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
 
 ### Next features (owner, 2026-12-21; Claude in VS Code builds these, in this order)
 
-**Order now (owner, 2026-12-21): 19, 20, 21, then 15, 16, 17, 18.** The shop takes only bank transfer, Fonepay and cash: no eSewa, no Khalti, no cards. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
+**Order now (owner, 2026-12-21): 19, 20, 21, then 15, 16, 22, 17, 18.** The shop takes only bank transfer, Fonepay and cash: no eSewa, no Khalti, no cards. One slice per session, same lean rules. The shop is live on Render free, so every push to `main` goes live: push only when CI-ready, and keep database changes to additions (they run on TiDB at deploy).
 
 14. ~~**eSewa and Khalti payments**~~ Built 2026-12-21, then dropped by the owner the same day (the shop has no eSewa or Khalti account). Step 19 removes it. Do not test it or set keys.
 19. ~~**Remove eSewa and Khalti completely**~~ Done 2026-12-21 (see Log). Take out what step 14 added (commits `28e3802`, `7b919dc`, `269dac1`): server code and routes, the timer check, checkout and order-page screens, back-office tries and alerts, Nepali words, tests, the settings in `.env.example` and `render.yaml`, and the "eSewa and Khalti" part of `DEPLOY-FREE.md` and `DEPLOY.md`. Mark `.boss/online-payments/plan.md` as dropped.
@@ -140,6 +140,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - Not in this step: AI-written names and descriptions (would need a paid key; ask the owner first).
 15. ~~**Product showcase: browser cut-outs**~~ Done 2026-12-22 (see Log). Was: already built as step 10a, waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
 16. ~~**Discount codes and sales**~~ Done 2026-12-22 (see Log). The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
+22. ~~**Add stock from the product page, and a second Add product button**~~ Done 2026-12-22 (see Log). (owner, 2026-12-22; before step 17). (1) On the admin product page, staff who may move stock add stock for each saved size and colour: an "Add stock" button, a quantity box per row, and one save. Use the existing stock movement service and `/stock/movements` rules, so every addition is in stock history; never overwrite the stock number directly. Show the new stock straight after saving, stop a double click from adding twice, and don't lose unsaved edits to the product. (2) On the admin products list, a second "Add product" button below the list; keep the one at the top.
 17. **Order tracking.** The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
 18. **Low-stock alerts by email.** The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
 
@@ -378,6 +379,11 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: make a small test code on the live shop, use it once, then switch it off. Codes work online only, not at the till.
   - Not built: codes at the till, giving a use back when an order is cancelled, two codes on one order.
   - Checked: 288 backend tests (6 new) and 8 frontend tests, lint, `tsc`, build, smoke test; the migration (new tables and one new order column, nothing changed) on a throwaway TiDB; codes, sales and checkout clicked through at 1280 and 390 width, English and Nepali.
+- **Step 22 done, add stock from the product page** (plan: `.boss/product-stock/plan.md`).
+  - Product page (saved products, admins and managers): "Add stock" opens an "Add" box per saved size and colour, a reason and one "Save stock". All lines are saved together as stock-in movements through the stock service, so each shows in stock history; the stock number is never set directly. The new stock shows straight away, and unsaved edits to the product stay.
+  - A double click adds once; Enter in a box saves the stock, not the product. Products list has a second "Add product" button below the list.
+  - Skipped: taking stock out here (the Stock page does that), and stock for sizes not saved yet (they get opening stock when the product is saved).
+  - Checked: 289 backend tests (1 new) and 8 frontend tests, lint, `tsc`, build, smoke test; clicked through at 1280 and 390 width, English and Nepali (double click added 3 once, one history row).
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

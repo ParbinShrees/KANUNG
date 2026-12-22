@@ -53,6 +53,29 @@ describe("stock screen API", () => {
     expect((await move({ direction: "OUT", reason: "PURCHASE", quantity: 1 })).status).toBe(400);
   });
 
+  it("adds stock to several variants at once, each in the history, and saves nothing when one line is wrong", async () => {
+    const second = await prisma.variant.create({
+      data: { productId: (await prisma.variant.findUniqueOrThrow({ where: { id: variantId } })).productId, size: "L", color: "Red", sku: "KAN-000001-L-RED", costPrice: 0 },
+    });
+    const batch = (body: object) => request(app).post("/api/stock/movements/batch").set("Cookie", cookie).send(body);
+    const res = await batch({ reason: "PURCHASE", items: [{ variantId, quantity: 4 }, { variantId: second.id, quantity: 6 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.variants).toEqual(expect.arrayContaining([
+      { id: variantId, stockQuantity: 7, availableQuantity: 7 },
+      { id: second.id, stockQuantity: 6, availableQuantity: 6 },
+    ]));
+    expect(await prisma.stockMovement.count({ where: { reason: "PURCHASE", type: "IN" } })).toBe(2);
+
+    expect((await batch({ reason: "PURCHASE", items: [{ variantId, quantity: 1 }, { variantId: "missing", quantity: 1 }] })).status).toBe(404);
+    expect((await batch({ reason: "PURCHASE", items: [{ variantId, quantity: 1 }, { variantId, quantity: 1 }] })).status).toBe(400);
+    expect((await batch({ reason: "OPENING", items: [{ variantId, quantity: 1 }] })).status).toBe(400);
+    expect((await prisma.variant.findUniqueOrThrow({ where: { id: variantId } })).stockQuantity).toBe(7);
+
+    const cashier = await loginAs(app, await createStaffUser({ role: "CASHIER", email: "till@kanung.test" }));
+    const refused = await request(app).post("/api/stock/movements/batch").set("Cookie", cashier).send({ reason: "PURCHASE", items: [{ variantId, quantity: 1 }] });
+    expect(refused.status).toBe(403);
+  });
+
   it("lists variants at or below their low-stock level", async () => {
     const low = await request(app).get("/api/stock/low").set("Cookie", cookie);
     expect(low.body.items.map((v: { sku: string }) => v.sku)).toEqual(["KAN-000001-M-RED"]);

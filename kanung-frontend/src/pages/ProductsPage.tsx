@@ -186,6 +186,11 @@ export default function ProductsPage() {
             </tbody>
         </Table>
       )}
+      {items && items.length > 0 && (
+        <div className="mt-6">
+          <ButtonLink to="/admin/products/new">{t("Add product")}</ButtonLink>
+        </div>
+      )}
     </main>
   );
 }
