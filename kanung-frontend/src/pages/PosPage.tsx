@@ -6,6 +6,7 @@ import { focusRing, inputClass } from "../lib/ui.ts";
 import { Button, Notice, PageHeader } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
 import { CameraScanner, type ScanResult } from "../components/CameraScanner.tsx";
+import { PhotoFinder } from "../components/PhotoFinder.tsx";
 
 interface Item {
   id: string;
@@ -17,6 +18,7 @@ interface Item {
   availableQuantity: number;
   productName: string;
   productCode: string;
+  image: string | null; // the product's first photo
 }
 
 interface Line extends Item {
@@ -66,6 +68,7 @@ export default function PosPage() {
   }, [search]);
 
   const [scanning, setScanning] = useState(false);
+  const [finding, setFinding] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const cart = useRef(lines);
   cart.current = lines;
@@ -115,6 +118,14 @@ export default function PosPage() {
     add(item, false);
     tone(true);
     return { ok: true, text: `${item.productName} · ${item.size} · ${item.color} · ${formatRupees(item.price)}` };
+  }
+
+  // Picked by staff from "Find by photo": added only on that tap, never by the search itself.
+  function addPicked(item: Item) {
+    const inCart = cart.current.find((l) => l.id === item.id)?.quantity ?? 0;
+    if (item.availableQuantity <= inCart) return setMessage(t("No more {item} in stock", { item: `${item.productName} ${item.size} ${item.color}` }));
+    add(item, false);
+    setFinding(false);
   }
 
   function add(item: Item, focusSearch = true) {
@@ -198,13 +209,22 @@ export default function PosPage() {
               className={`${inputClass} py-3 text-lg`}
             />
           </form>
-          {scanning ? (
-            <CameraScanner onCode={addScanned} onClose={() => setScanning(false)} />
-          ) : (
-            <Button type="button" variant="secondary" onClick={openCamera} className="mt-3">
-              {t("Scan with camera")}
-            </Button>
+          {(!scanning || !finding) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!scanning && (
+                <Button type="button" variant="secondary" onClick={openCamera}>
+                  {t("Scan with camera")}
+                </Button>
+              )}
+              {!finding && (
+                <Button type="button" variant="secondary" onClick={() => setFinding(true)}>
+                  {t("Find by photo")}
+                </Button>
+              )}
+            </div>
           )}
+          {scanning && <CameraScanner onCode={addScanned} onClose={() => setScanning(false)} />}
+          {finding && <PhotoFinder<Item> onPick={addPicked} onClose={() => setFinding(false)} />}
           {results.length > 0 && (
             <ul className="mt-2 divide-y divide-shop-line rounded-lg border border-shop-line bg-white">
               {results.map((item) => (

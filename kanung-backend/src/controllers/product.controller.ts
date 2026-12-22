@@ -60,12 +60,33 @@ export async function importProductHandler(req: Request, res: Response) {
 export function addProductPhotoHandler(uploadDir: string) {
   return async (req: Request, res: Response) => {
     const { id: productId } = res.locals.params as { id: string };
-    const { position: sortOrder, cutoutUrl = null, color = null } = res.locals.query as { position: number; cutoutUrl?: string; color?: string };
+    const { position: sortOrder, cutoutUrl = null, color = null, vector } = res.locals.query as { position: number; cutoutUrl?: string; color?: string; vector?: string };
     if (!(await prisma.product.count({ where: { id: productId } }))) throw new AppError(404, "NOT_FOUND", "Product not found.");
     if (await prisma.productImage.count({ where: { productId, sortOrder } })) return void res.json({ added: false });
-    await prisma.productImage.create({ data: { productId, sortOrder, url: await saveImage(uploadDir, req), cutoutUrl, color } });
+    const url = await saveImage(uploadDir, req);
+    await prisma.productImage.create({ data: { productId, sortOrder, url, cutoutUrl, color } });
+    if (vector) await savePhotoPrint(url, vector);
     res.status(201).json({ added: true });
   };
+}
+
+/** Keeps a photo's fingerprint for "Find by photo" (step 25); a second one for the same photo replaces the first. */
+export async function savePhotoPrint(url: string, vector: string) {
+  await prisma.photoPrint.upsert({ where: { url }, create: { url, vector }, update: { vector } });
+}
+
+export async function savePhotoPrintHandler(req: Request, res: Response) {
+  const { url, vector } = req.body as { url: string; vector: string };
+  await savePhotoPrint(url, vector);
+  res.status(201).json({ saved: true });
+}
+
+/** Photos of products still in use that have no fingerprint yet, for "Prepare photos for search". */
+export async function missingPhotoPrintsHandler(_req: Request, res: Response) {
+  // shortcut: compares two lists in code (no relation between the tables); fine for one shop's few thousand photos.
+  const done = new Set((await prisma.photoPrint.findMany({ select: { url: true } })).map((p) => p.url));
+  const images = await prisma.productImage.findMany({ where: { product: { status: { not: "ARCHIVED" } } }, select: { url: true }, distinct: ["url"] });
+  res.json({ urls: images.map((i) => i.url).filter((url) => !done.has(url)) });
 }
 
 export async function publishHandler(req: Request, res: Response) {

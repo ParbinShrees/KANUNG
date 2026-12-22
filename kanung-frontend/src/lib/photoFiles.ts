@@ -49,7 +49,7 @@ export interface Cutout {
 
 let worker: Worker | undefined;
 let lastId = 0;
-const waiting = new Map<number, { done: (cutout: Cutout | null) => void; timer?: ReturnType<typeof setTimeout> }>();
+const waiting = new Map<number, { done: (result: unknown) => void; timer?: ReturnType<typeof setTimeout> }>();
 
 function stopWorker() {
   worker?.terminate();
@@ -63,7 +63,7 @@ function stopWorker() {
 
 function startWorker() {
   const w = new Worker(new URL("./cutout.worker.ts", import.meta.url), { type: "module" });
-  w.onmessage = ({ data }: MessageEvent<{ id: number; running?: true; result?: Cutout | null }>) => {
+  w.onmessage = ({ data }: MessageEvent<{ id: number; running?: true; result?: unknown }>) => {
     const job = waiting.get(data.id);
     if (!job) return;
     // The model is ready and working on this photo: a phone that runs out of memory never answers, so stop waiting after a while.
@@ -78,13 +78,18 @@ function startWorker() {
   return w;
 }
 
-/** Removes the photo's background in this browser (step 15). Null when it cannot: the shop then shows the original photo. */
-export function removeBackground(photo: Blob): Promise<Cutout | null> {
+function runJob<T>(job: "cutout" | "print", photo: Blob): Promise<T | null> {
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return Promise.resolve(null);
   worker ??= startWorker();
   const id = ++lastId;
   return new Promise((done) => {
-    waiting.set(id, { done });
-    worker!.postMessage({ id, photo });
+    waiting.set(id, { done: done as (result: unknown) => void });
+    worker!.postMessage({ id, photo, job });
   });
 }
+
+/** Removes the photo's background in this browser (step 15). Null when it cannot: the shop then shows the original photo. */
+export const removeBackground = (photo: Blob) => runJob<Cutout>("cutout", photo);
+
+/** The photo's fingerprint for "Find by photo" (step 25), 768 numbers. Null when it cannot be made. */
+export const photoFingerprint = (photo: Blob) => runJob<Float32Array>("print", photo);

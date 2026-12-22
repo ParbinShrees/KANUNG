@@ -9,7 +9,9 @@ import {
   importProductHandler,
   listCategoriesHandler,
   listProductsHandler,
+  missingPhotoPrintsHandler,
   publishHandler,
+  savePhotoPrintHandler,
   similarProductsHandler,
   updateProductHandler,
   uploadImageHandler,
@@ -33,6 +35,8 @@ const cutoutUrl = z
   .string()
   .regex(/^(\/uploads\/[\w-]+|https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[\w/.-]+)\.(webp|png)$/, "Upload the photo again");
 const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+// A photo's fingerprint for "Find by photo" (step 25): 768 numbers of one byte each, as base64.
+const photoVector = z.string().regex(/^[A-Za-z0-9+/]{1024}$/, "Not a photo fingerprint");
 const productImage = z.union([
   imageUrl.transform((url) => ({ url, cutoutUrl: null, color: null, useCutout: true })),
   z.object({
@@ -107,6 +111,8 @@ export function productRouter(config: AuthConfig & { uploadDir: string }): Route
   router.post("/products/import/check", ...guard, validate({ body: z.object({ codes: z.array(text(200)).max(1000) }) }), checkCodesHandler);
   router.post("/products/import", ...guard, validate({ body: importBody }), importProductHandler);
   router.post("/products/publish", ...guard, validate({ body: z.object({ ids: z.array(text(64)).min(1).max(500) }) }), publishHandler);
+  router.post("/products/photoprints", ...guard, validate({ body: z.object({ url: imageUrl.max(191), vector: photoVector }) }), savePhotoPrintHandler);
+  router.get("/products/photoprints/missing", ...guard, missingPhotoPrintsHandler);
   router.get("/products", ...guard, validate({ query: listQuery }), listProductsHandler);
   router.get("/products/similar", ...guard, validate({ query: similarQuery }), similarProductsHandler);
   router.get("/products/:id", ...guard, validate({ params: idParams }), getProductHandler);
@@ -120,7 +126,7 @@ export function productRouter(config: AuthConfig & { uploadDir: string }): Route
     validate({
       params: idParams,
       query: z
-        .object({ position: z.coerce.number().int().min(0).max(11), cutoutUrl: cutoutUrl.optional(), color: hexColor.optional() })
+        .object({ position: z.coerce.number().int().min(0).max(11), cutoutUrl: cutoutUrl.optional(), color: hexColor.optional(), vector: photoVector.optional() })
         .refine((q) => !q.cutoutUrl === !q.color, "Send the cut-out and its colour together"),
     }),
     addProductPhotoHandler(config.uploadDir),

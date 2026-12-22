@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { matchPhotos, possibleCodes, readCsv, readSheet, type SheetCategory } from "../lib/importSheet.ts";
 import { formatRupees } from "../lib/money.ts";
-import { droppedFiles, removeBackground, shrinkPhoto } from "../lib/photoFiles.ts";
+import { droppedFiles, photoFingerprint, removeBackground, shrinkPhoto } from "../lib/photoFiles.ts";
+import { packPrint } from "../lib/photoSearch.ts";
 import { buttonClass, focusRing } from "../lib/ui.ts";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader, Select, Table } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -176,7 +177,8 @@ export default function ImportPage() {
             // Cut out here in the browser; when that fails the photo still goes in, and the shop shows it as it is.
             const cutout = await removeBackground(photo);
             const cutoutUrl = cutout && (await upload(cutout.image).then((r) => r.url, () => null));
-            await upload(photo, new URLSearchParams({ position: String(position), ...(cutout && cutoutUrl && { cutoutUrl, color: cutout.color }) }).toString());
+            const print = await photoFingerprint(photo); // for "Find by photo" at the till
+            await upload(photo, new URLSearchParams({ position: String(position), ...(cutout && cutoutUrl && { cutoutUrl, color: cutout.color }), ...(print && { vector: packPrint(print) }) }).toString());
             photosSent++;
           } catch (err) {
             failed(file.name, err);

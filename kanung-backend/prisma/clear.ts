@@ -12,6 +12,7 @@ export async function clearDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.order.deleteMany();
   await prisma.customer.deleteMany();
   await prisma.productImage.deleteMany();
+  await prisma.photoPrint.deleteMany();
   await prisma.variant.deleteMany();
   await prisma.product.deleteMany();
   // A parent cannot go while it has subcategories, so remove leaves first, level by level.

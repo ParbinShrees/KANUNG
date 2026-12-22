@@ -83,6 +83,16 @@ model ProductImage {
   @@map("productimages")
 }
 
+/// A photo's fingerprint for "Find by photo" in Point of sale (step 25), made in the admin's browser.
+/// Keyed by the photo's address, because saving a product recreates its image rows.
+model PhotoPrint {
+  url       String   @id
+  vector    String   @db.VarChar(1100) // 768 numbers, 8-bit, base64
+  createdAt DateTime @default(now())
+
+  @@map("photoprints")
+}
+
 model Variant {
   id                String             @id @default(cuid())
   productId         String

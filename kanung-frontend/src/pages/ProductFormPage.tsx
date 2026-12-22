@@ -6,7 +6,8 @@ import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.t
 import { Button, ButtonLink, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { stageColor } from "../lib/swatch.ts";
-import { removeBackground } from "../lib/photoFiles.ts";
+import { photoFingerprint, removeBackground } from "../lib/photoFiles.ts";
+import { packPrint } from "../lib/photoSearch.ts";
 import { useT, type T } from "../i18n/index.tsx";
 import { useAuth } from "../auth/AuthContext.tsx";
 
@@ -194,6 +195,9 @@ export default function ProductFormPage() {
         const cutout = await removeBackground(file);
         const cutoutUrl = cutout && (await upload(cutout.image).then((r) => r.url, () => null));
         setImages((list) => [...list, { url, cutoutUrl, color: cutoutUrl ? cutout.color : null, useCutout: true }]);
+        // For "Find by photo" at the till; "Prepare photos for search" on Products catches any that fail here.
+        const print = await photoFingerprint(file);
+        if (print) await apiFetch("/api/products/photoprints", { method: "POST", body: JSON.stringify({ url, vector: packPrint(print) }) }).catch(() => undefined);
       }
     } catch (err) {
       setMessage({ text: errorText(err, t), error: true });

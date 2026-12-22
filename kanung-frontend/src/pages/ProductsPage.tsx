@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { formatRupees } from "../lib/money.ts";
+import { photoFingerprint } from "../lib/photoFiles.ts";
+import { packPrint } from "../lib/photoSearch.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, Button, ButtonLink, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -28,6 +30,8 @@ export default function ProductsPage() {
   const drafts = params.has("drafts");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [publishing, setPublishing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null); // progress, then the result, next to the button
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [reload, setReload] = useState(0);
   const [items, setItems] = useState<ProductRow[] | null>(null);
@@ -69,6 +73,40 @@ export default function ProductsPage() {
       setNotice({ tone: "error", text: err instanceof Error ? err.message : t("That did not work. Please try again.") });
     } finally {
       setPublishing(false);
+    }
+  }
+
+  /** Fingerprints, in this browser, the photos that have none yet, so "Find by photo" at the till can find them (step 25). */
+  async function preparePhotos() {
+    setPreparing(true);
+    setPhotoNote(t("Looking for photos…"));
+    let ready = 0;
+    let failed = 0;
+    try {
+      const { urls } = await apiFetch<{ urls: string[] }>("/api/products/photoprints/missing");
+      for (const [i, url] of urls.entries()) {
+        setPhotoNote(t("Preparing photo {done} of {total}…", { done: i + 1, total: urls.length }));
+        try {
+          const res = await fetch(imageSrc(url));
+          const print = res.ok ? await photoFingerprint(await res.blob()) : null;
+          if (!print) throw new Error("no fingerprint");
+          await apiFetch("/api/products/photoprints", { method: "POST", body: JSON.stringify({ url, vector: packPrint(print) }) });
+          ready++;
+        } catch {
+          failed++;
+        }
+      }
+      setPhotoNote(
+        failed
+          ? t("{ready} photos are ready for search; {failed} could not be prepared. Try again later.", { ready, failed })
+          : urls.length
+            ? t("{ready} photos are ready for search.", { ready })
+            : t("All photos are ready for search."),
+      );
+    } catch (err) {
+      setPhotoNote(err instanceof Error ? err.message : t("That did not work. Please try again."));
+    } finally {
+      setPreparing(false);
     }
   }
 
@@ -193,8 +231,14 @@ export default function ProductsPage() {
         </Table>
       )}
       {items && items.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <ButtonLink to="/admin/products/new">{t("Add product")}</ButtonLink>
+          <Button type="button" variant="secondary" disabled={preparing} onClick={() => void preparePhotos()}>
+            {t("Prepare photos for search")}
+          </Button>
+          <span className="text-sm text-shop-muted" aria-live="polite">
+            {photoNote ?? t("For Find by photo in Point of sale.")}
+          </span>
         </div>
       )}
     </main>

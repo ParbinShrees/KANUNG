@@ -132,6 +132,21 @@ export async function searchVariants(search: string, sales?: RunningSale[]) {
   return rows.map((row) => flatten(row, sales));
 }
 
+/** Products with fingerprinted photos, each with its photos' fingerprints and its sizes at till prices, for "Find by photo" (step 25). */
+export async function photoSearchItems(sales?: RunningSale[]) {
+  // shortcut: sends every fingerprint (about 1 KB a photo) and size at once; fine for one shop's few thousand photos. Page it past that.
+  const vectors = new Map((await prisma.photoPrint.findMany({ select: { url: true, vector: true } })).map((p) => [p.url, p.vector]));
+  const products = await prisma.product.findMany({
+    where: { status: { not: "ARCHIVED" }, images: { some: { url: { in: [...vectors.keys()] } } } },
+    select: { id: true, images: { select: { url: true } }, variants: { select: variantRow, orderBy: { sku: "asc" } } },
+  });
+  return products.map(({ id, images, variants }) => ({
+    id,
+    photos: images.filter((i) => vectors.has(i.url)).map((i) => ({ url: i.url, vector: vectors.get(i.url)! })),
+    variants: variants.map((row) => flatten(row, sales)),
+  }));
+}
+
 /** Variants at or below their low-stock threshold (out of stock first). */
 export async function findLowStock() {
   // shortcut: compares two columns in code, since Prisma cannot on MongoDB; fine for one shop's few hundred variants. Use a raw WHERE on MySQL.
