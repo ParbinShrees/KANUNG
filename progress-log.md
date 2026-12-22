@@ -413,6 +413,11 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Measured (Chrome on Windows, fake camera playing a blurred, noisy video of printed 50 × 25 mm labels): 0.0 to 0.2 s from the frame to the item added; 0.5 to 0.7 s for the first scan after tapping the button (the reader loads once), 0.12 s when opened again. WebKit (Safari's engine): the same reader decodes the printed labels in 5 to 8 ms; WebKit on Windows has no camera, so the camera itself was not run there.
   - Owner: open Point of sale on the live shop on an Android phone (Chrome), an iPhone (Safari) and the Windows PC (Chrome), allow the camera, scan a printed label and write down the time shown. Not tested on real devices here.
   - Checked: 293 backend and 12 frontend tests, lint, `tsc`, build, smoke test; camera scanning at 1280 and 390 width, English and Nepali.
+- **Step 25 accuracy test, before building find by photo: passed** (top 5 at least 9 times in 10 was the rule).
+  - Photos: "Clothing Dataset for Second-Hand Fashion" (Zenodo 13788681, CC BY 4.0), 60 real garments, 54 of them plain and in look-alike groups (7 black tops, 6 blue jeans, 6 each of black, grey, blue and beige trousers, 6 blue and 6 white tops). The back photo plays the till picture; the front photos are the shop photos, with 140 more garments added as distractors (200 shop photos).
+  - Model: DINOv2-small (Meta, Apache-2.0), 8-bit ONNX, 24 MB; centre crop, summary token plus averaged patches.
+  - Results with 200 shop photos: right product in the top 5 for 60 of 60 in Python and 59 of 60 in the browser (plain items 54 of 54), first place 49 to 50 of 60. In Chrome on this PC a search took 0.16 s once the model had loaded (1.4 s).
+  - Caveat: front and back were photographed in the same booth and light, which is easier than a phone picture at the counter; the owner's own test (below, with step 25) is the real check.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 
