@@ -37,6 +37,14 @@ export async function changeVariantStock(
   return count === 1;
 }
 
+/** Lets the low-stock email go out again once the item is above its low-stock level (step 18). */
+export function rearmLowStock(db: Db, variantIds: string[]) {
+  return db.variant.updateMany({
+    where: { id: { in: variantIds }, lowStockAlertedAt: { not: null }, availableQuantity: { gt: prisma.variant.fields.lowStockThreshold } },
+    data: { lowStockAlertedAt: null },
+  });
+}
+
 export function findVariantStock(db: Db, variantId: string) {
   return db.variant.findUnique({
     where: { id: variantId },

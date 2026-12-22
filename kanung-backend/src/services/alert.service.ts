@@ -157,6 +157,53 @@ export async function notifySale(kind: AlertKind, orderId: string): Promise<void
   }
 }
 
+/**
+ * Emails the Email settings addresses about each item of a sale that is now at or below its low-stock level, once per
+ * item until it is restocked (the mark is claimed with a conditional update, so two sales at once send one email).
+ * Called after the sale is saved; never throws and does not wait for Gmail, so email trouble never stops a sale.
+ */
+export async function emailLowStock(variantIds: string[]): Promise<void> {
+  try {
+    const settings = await prisma.siteSettings.findUnique({
+      where: { key: "default" },
+      select: { alertEmails: true, lowStockEmailsOn: true, storeName: true, contactPhone: true, address: true },
+    });
+    const to = splitAddresses(settings?.alertEmails);
+    if (!(settings?.lowStockEmailsOn ?? true) || to.length === 0) return; // nobody to tell: keep the item unmarked
+    const variants = await prisma.variant.findMany({
+      where: { id: { in: [...new Set(variantIds)] }, lowStockAlertedAt: null, product: { status: { not: "ARCHIVED" } } },
+      select: { id: true, sku: true, size: true, color: true, availableQuantity: true, lowStockThreshold: true, product: { select: { id: true, name: true } } },
+    });
+    const store = { name: settings?.storeName ?? "KANUNG", phone: settings?.contactPhone, address: settings?.address };
+    const clientUrl = process.env.CLIENT_URL ?? "http://localhost:5173";
+    for (const v of variants.filter((x) => x.availableQuantity <= x.lowStockThreshold)) {
+      const claimed = await prisma.variant.updateMany({ where: { id: v.id, lowStockAlertedAt: null }, data: { lowStockAlertedAt: new Date() } });
+      if (claimed.count === 0) continue;
+      const item = `${v.product.name} (${v.size}, ${v.color})`;
+      const left = Math.max(0, v.availableQuantity);
+      const title = left === 0 ? "Out of stock" : "Low stock";
+      const link = `${clientUrl}/admin/products/${v.product.id}`;
+      const line = left === 0 ? "Nothing is left to sell." : `${left} left to sell; its low-stock level is ${v.lowStockThreshold}.`;
+      sendMail({
+        to,
+        subject: `${title}: ${item}, ${left} left`,
+        text: `${title}: ${item}, SKU ${v.sku}. ${line}\nYou get this once until the item is restocked.\n\nAdd stock: ${link}\n`,
+        html: layout({
+          preheader: `${item}: ${line}`,
+          store,
+          heading: `${title}: ${item}`,
+          sub: `${line} You get this once until the item is restocked.`,
+          aside: badge(`${left} left`, left === 0 ? "bad" : "wait"),
+          sections: [details([["SKU", v.sku], ["Left to sell", String(left)], ["Low-stock level", String(v.lowStockThreshold)]])],
+          action: button("Add stock", link),
+        }),
+      }).catch((error: unknown) => console.error("Low-stock email could not be sent:", error));
+    }
+  } catch (error) {
+    console.error("Low-stock email could not be prepared:", error);
+  }
+}
+
 // What the customer is told when their order moves a step: [subject words, heading, line under it].
 const CUSTOMER_STEP: Record<string, [string, string, string]> = {
   CONFIRMED: ["confirmed", "Your order is confirmed", "We are getting it ready."],
@@ -215,11 +262,12 @@ export async function markAlertsSeen(userId: string) {
 export async function getEmailSettings() {
   const settings = await prisma.siteSettings.findUnique({
     where: { key: "default" },
-    select: { alertEmails: true, saleEmailsOn: true, dailySummaryOn: true, dailySummaryTime: true },
+    select: { alertEmails: true, saleEmailsOn: true, lowStockEmailsOn: true, dailySummaryOn: true, dailySummaryTime: true },
   });
   return {
     alertEmails: splitAddresses(settings?.alertEmails),
     saleEmailsOn: settings?.saleEmailsOn ?? true,
+    lowStockEmailsOn: settings?.lowStockEmailsOn ?? true,
     dailySummaryOn: settings?.dailySummaryOn ?? true,
     dailySummaryTime: settings?.dailySummaryTime ?? "20:00",
     // Whether the shop can send email (Gmail login or the Apps Script relay is set up; never the login itself).
@@ -227,7 +275,7 @@ export async function getEmailSettings() {
   };
 }
 
-export async function saveEmailSettings(input: { alertEmails: string[]; saleEmailsOn: boolean; dailySummaryOn: boolean; dailySummaryTime: string }) {
+export async function saveEmailSettings(input: { alertEmails: string[]; saleEmailsOn: boolean; lowStockEmailsOn: boolean; dailySummaryOn: boolean; dailySummaryTime: string }) {
   const { alertEmails, ...rest } = input;
   const data = { alertEmails: alertEmails.join(", ") || null, ...rest };
   await prisma.siteSettings.upsert({ where: { key: "default" }, update: data, create: { key: "default", storeName: "KANUNG", ...data } });

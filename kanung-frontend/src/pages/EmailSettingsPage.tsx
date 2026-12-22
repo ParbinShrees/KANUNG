@@ -7,6 +7,7 @@ import { useT } from "../i18n/index.tsx";
 interface EmailSettings {
   alertEmails: string[];
   saleEmailsOn: boolean;
+  lowStockEmailsOn: boolean;
   dailySummaryOn: boolean;
   /** "HH:MM", Nepal time. */
   dailySummaryTime: string;
@@ -21,6 +22,7 @@ export default function EmailSettingsPage() {
   const { t } = useT();
   const [addresses, setAddresses] = useState("");
   const [saleEmailsOn, setSaleEmailsOn] = useState(true);
+  const [lowStockEmailsOn, setLowStockEmailsOn] = useState(true);
   const [dailySummaryOn, setDailySummaryOn] = useState(true);
   const [dailySummaryTime, setDailySummaryTime] = useState("20:00");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export default function EmailSettingsPage() {
     setSettings(next);
     setAddresses(next.alertEmails.join("\n"));
     setSaleEmailsOn(next.saleEmailsOn);
+    setLowStockEmailsOn(next.lowStockEmailsOn);
     setDailySummaryOn(next.dailySummaryOn);
     setDailySummaryTime(next.dailySummaryTime);
   }
@@ -46,7 +49,7 @@ export default function EmailSettingsPage() {
     setBusy("save");
     setNotice(null);
     try {
-      apply(await apiFetch<EmailSettings>("/api/settings/email", { method: "PUT", body: JSON.stringify({ alertEmails: toList(addresses), saleEmailsOn, dailySummaryOn, dailySummaryTime }) }));
+      apply(await apiFetch<EmailSettings>("/api/settings/email", { method: "PUT", body: JSON.stringify({ alertEmails: toList(addresses), saleEmailsOn, lowStockEmailsOn, dailySummaryOn, dailySummaryTime }) }));
       setNotice({ tone: "success", text: t("Saved.") });
     } catch (err) {
       const details = err instanceof ApiError && Array.isArray(err.details) ? (err.details as { reason: string }[]).map((d) => d.reason).join(" ") : "";
@@ -105,6 +108,10 @@ export default function EmailSettingsPage() {
         <label className="flex items-center gap-2 text-sm text-shop-ink">
           <input type="checkbox" checked={saleEmailsOn} onChange={(e) => setSaleEmailsOn(e.target.checked)} className="accent-shop-ink" />
           {t("Email me for every sale and payment")}
+        </label>
+        <label className="flex items-center gap-2 text-sm text-shop-ink">
+          <input type="checkbox" checked={lowStockEmailsOn} onChange={(e) => setLowStockEmailsOn(e.target.checked)} className="accent-shop-ink" />
+          {t("Email me when a sale leaves an item at its low-stock level, once until it is restocked")}
         </label>
 
         <fieldset className="space-y-3">

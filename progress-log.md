@@ -142,7 +142,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
 16. ~~**Discount codes and sales**~~ Done 2026-12-22 (see Log). The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
 22. ~~**Add stock from the product page, and a second Add product button**~~ Done 2026-12-22 (see Log). (owner, 2026-12-22; before step 17). (1) On the admin product page, staff who may move stock add stock for each saved size and colour: an "Add stock" button, a quantity box per row, and one save. Use the existing stock movement service and `/stock/movements` rules, so every addition is in stock history; never overwrite the stock number directly. Show the new stock straight after saving, stop a double click from adding twice, and don't lose unsaved edits to the product. (2) On the admin products list, a second "Add product" button below the list; keep the one at the top.
 17. ~~**Order tracking**~~ Done 2026-12-22 (see Log). The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
-18. **Low-stock alerts by email.** The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
+18. ~~**Low-stock alerts by email**~~ Done 2026-12-22 (see Log). The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
 
 ## Later (deferred on purpose; do not start these until the owner asks)
 
@@ -391,6 +391,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Database: five new empty time columns on orders, nothing changed; tried on a throwaway TiDB first and applied locally.
   - Owner: on the live shop, take one test order with your own email through every step and check the emails arrive.
   - Checked: 290 backend tests (1 new) and 10 frontend tests (2 new), lint, `tsc`, build, smoke test; cash on delivery, bank transfer approval, a till sale and an old order without times, clicked through at 1280 and 390 width, English and Nepali.
+- **Step 18 done, low-stock alerts by email** (plan: `.boss/low-stock-alerts/plan.md`).
+  - When a till sale, or an online order holding stock, leaves an item at or below its low-stock level (zero too), the Email settings addresses get one email for that item: "Low stock" or "Out of stock", with an "Add stock" button. No more for that item until it is restocked above its level; two sales at once still send one.
+  - The email goes out after the sale is saved; a failed email is only logged and never stops a sale. With no address saved, nothing is sent or marked.
+  - Email settings has an on/off switch (on). Admins and managers set each size's low-stock level on the product page and save with "Save changes".
+  - Database: `variants.lowStockAlertedAt` and `sitesettings.lowStockEmailsOn`, both new, nothing changed; tried on a throwaway TiDB first and applied locally.
+  - Owner: on the live shop, set one item's level just below its stock, sell one at the till, and check the email arrives.
+  - Checked: 293 backend tests (3 new) and 10 frontend tests, lint, `tsc`, build, smoke test; level, till and online emails, restock, clicked through at 1280 and 390 width, English and Nepali.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

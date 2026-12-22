@@ -12,6 +12,7 @@ import {
   type NewVariant,
 } from "../repositories/product.repository.js";
 import { hasCode, inTransaction, type Db } from "../repositories/transaction.js";
+import { rearmLowStock } from "../repositories/stock.repository.js";
 
 export interface ProductInput {
   /** The owner's own item code, from a bulk import; otherwise the next KAN- code is used. */
@@ -136,6 +137,14 @@ export async function updateProductFor(userId: string, id: string, input: Produc
       newVariants: added.map((variant, i) => ({ ...variant, sku: skus[i], costPrice: input.costPrice })),
       userId,
     });
+    // Low-stock levels of saved sizes (managers and admins); an item now above its level may email again.
+    const byKey = new Map(input.variants.map((v) => [`${v.size.toLowerCase()}|${v.color.toLowerCase()}`, v.lowStockThreshold]));
+    const changed = current.variants.filter((v) => {
+      const level = byKey.get(`${v.size.toLowerCase()}|${v.color.toLowerCase()}`);
+      return level !== undefined && level !== v.lowStockThreshold;
+    });
+    for (const v of changed) await db.variant.update({ where: { id: v.id }, data: { lowStockThreshold: byKey.get(`${v.size.toLowerCase()}|${v.color.toLowerCase()}`) } });
+    if (changed.length > 0) await rearmLowStock(db, changed.map((v) => v.id));
   });
   return getProduct(id);
 }

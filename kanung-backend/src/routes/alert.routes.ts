@@ -8,6 +8,7 @@ import { getEmailSettings, listAlerts, markAlertsSeen, saveEmailSettings, sendTe
 const emailBody = z.object({
   alertEmails: z.array(z.email("Enter a valid email address").max(200)).max(5, "Up to 5 addresses"),
   saleEmailsOn: z.boolean(),
+  lowStockEmailsOn: z.boolean().default(true),
   dailySummaryOn: z.boolean(),
   dailySummaryTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 20:00"),
 });

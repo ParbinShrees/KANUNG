@@ -4,7 +4,7 @@ import { AppError } from "../lib/app-error.js";
 import { createMovement } from "../repositories/stock.repository.js";
 import { inTransaction } from "../repositories/transaction.js";
 import { newOrderNumber, snapshotLines } from "./order.service.js";
-import { notifySale } from "./alert.service.js";
+import { emailLowStock, notifySale } from "./alert.service.js";
 import { applyChange } from "./stock.service.js";
 
 export type PosPaymentMethod = Extract<PaymentMethod, "CASH" | "FONEPAY" | "BANK_TRANSFER">;
@@ -47,6 +47,7 @@ export async function completeSale(cashierId: string, input: SaleInput) {
     return order;
   });
   await notifySale("POS_SALE", id);
+  await emailLowStock(input.items.map((item) => item.variantId));
   return getSale(id);
 }
 

@@ -3,7 +3,7 @@ import { prisma } from "../config/database.js";
 import { AppError } from "../lib/app-error.js";
 import { findOrdersWithExpiredReservations } from "../repositories/stock.repository.js";
 import { inTransaction, type Db } from "../repositories/transaction.js";
-import { emailCustomerStep, notifySale } from "./alert.service.js";
+import { emailCustomerStep, emailLowStock, notifySale } from "./alert.service.js";
 import { applyCode, pricedProduct, runningSales, salePrice } from "./discount.service.js";
 import { commitReservations, holdStock, releaseReservations } from "./stock.service.js";
 
@@ -87,6 +87,7 @@ export async function placeOrder(input: CheckoutInput, customerId?: string) {
     return order;
   });
   await notifySale("ORDER_PLACED", placed.id);
+  await emailLowStock(items.map((item) => item.variantId)); // the hold takes them out of what can be sold
   return placed;
 }
 

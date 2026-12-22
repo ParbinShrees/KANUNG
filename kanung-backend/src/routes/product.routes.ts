@@ -53,7 +53,14 @@ const productBody = z.object({
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("ACTIVE"),
   images: z.array(productImage).max(12).default([]),
   variants: z
-    .array(z.object({ size: text(20), color: text(30), openingStock: z.number().int().min(0).max(100_000).default(0) }))
+    .array(
+      z.object({
+        size: text(20),
+        color: text(30),
+        openingStock: z.number().int().min(0).max(100_000).default(0),
+        lowStockThreshold: z.number().int().min(0).max(100_000).optional(), // admins and managers, on the product page
+      }),
+    )
     .min(1, "Add at least one size and colour")
     .max(200),
 });

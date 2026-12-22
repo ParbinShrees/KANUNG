@@ -103,6 +103,8 @@ model Variant {
   // field so "take N only if N are available" is one atomic update (works on MySQL too).
   availableQuantity Int                @default(0)
   lowStockThreshold Int                @default(5)
+  // Set when the low-stock email went out; cleared once the item is above its level again (step 18).
+  lowStockAlertedAt DateTime?
   movements         StockMovement[]
   reservations      StockReservation[]
   orderItems        OrderItem[]
@@ -379,6 +381,7 @@ model SiteSettings {
   // Email settings page: comma-separated addresses that get sale emails; none until the admin sets one.
   alertEmails       String?  @db.VarChar(500)
   saleEmailsOn      Boolean  @default(true)
+  lowStockEmailsOn  Boolean  @default(true)
   dailySummaryOn    Boolean  @default(true)
   // "HH:MM" in Nepal time; the daily summary goes out at the first check after it.
   dailySummaryTime  String   @default("20:00") @db.VarChar(5)

@@ -65,7 +65,7 @@ export function findProductById(id: string) {
       categoryId: true,
       images: { select: { id: true, url: true, cutoutUrl: true, color: true, useCutout: true }, orderBy: { sortOrder: "asc" } },
       variants: {
-        select: { id: true, size: true, color: true, sku: true, price: true, costPrice: true, stockQuantity: true, availableQuantity: true },
+        select: { id: true, size: true, color: true, sku: true, price: true, costPrice: true, stockQuantity: true, availableQuantity: true, lowStockThreshold: true },
         // Variants of one save share createdAt; the id keeps them in the order they were entered.
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },

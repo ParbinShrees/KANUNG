@@ -8,6 +8,7 @@ import {
   findOrdersWithExpiredReservations,
   findVariantStock,
   getReservationHours,
+  rearmLowStock,
   type StockChange,
 } from "../repositories/stock.repository.js";
 import { inTransaction, type Db } from "../repositories/transaction.js";
@@ -50,7 +51,10 @@ export async function applyChange(
   change: StockChange,
   guard: { minAvailable?: number; minReserved?: number },
 ): Promise<void> {
-  if (await changeVariantStock(db, variantId, change, guard)) return;
+  if (await changeVariantStock(db, variantId, change, guard)) {
+    if ((change.available ?? 0) > 0) await rearmLowStock(db, [variantId]); // restocked: the next low point emails again
+    return;
+  }
   const variant = await findVariantStock(db, variantId);
   if (!variant) throw new StockError("VARIANT_NOT_FOUND", `Variant ${variantId} does not exist.`, { variantId });
   throw new StockError("INSUFFICIENT_STOCK", `Not enough stock for ${variant.sku}: ${variant.availableQuantity} available.`, {

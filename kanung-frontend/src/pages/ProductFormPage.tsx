@@ -24,6 +24,7 @@ interface Variant {
   color: string;
   sku: string;
   stockQuantity: number;
+  lowStockThreshold: number;
 }
 
 interface Product {
@@ -79,6 +80,12 @@ export default function ProductFormPage() {
   const [sizes, setSizes] = useState("");
   const [colors, setColors] = useState("");
   const [opening, setOpening] = useState<Record<string, string>>({});
+  const [levels, setLevels] = useState<Record<string, string>>({}); // low-stock level per size and colour, as typed
+  // A blank or unreadable level keeps the saved one (5 for a new size).
+  const levelOf = (k: string, existing?: Variant) => {
+    const typed = Number(levels[k]);
+    return levels[k]?.trim() && Number.isInteger(typed) && typed >= 0 && typed <= 100_000 ? typed : (existing?.lowStockThreshold ?? 5);
+  };
   const [images, setImages] = useState<Photo[]>([]);
   const [uploading, setUploading] = useState(false);
 
@@ -229,6 +236,7 @@ export default function ProductFormPage() {
         size,
         color,
         openingStock: existing ? 0 : Math.max(0, Math.floor(Number(opening[key(size, color)] || 0))),
+        lowStockThreshold: levelOf(key(size, color), existing),
       })),
     };
     setSaving(true);
@@ -456,13 +464,14 @@ export default function ProductFormPage() {
           {fieldError("variants")}
 
           {grid.length > 0 && (
-            <Table className="mt-4 max-w-xl">
+            <Table className="mt-4 max-w-2xl">
                 <thead className="border-b border-shop-line text-shop-muted">
                   <tr>
                     <th scope="col" className="py-2 pr-4 font-medium">{t("Size")}</th>
                     <th scope="col" className="py-2 pr-4 font-medium">{t("Colour")}</th>
                     <th scope="col" className="py-2 pr-4 font-medium">{t("SKU")}</th>
                     <th scope="col" className="py-2 text-right font-medium">{isNew ? t("Opening stock") : t("Stock")}</th>
+                    <th scope="col" className="py-2 pl-4 text-right font-medium">{t("Low-stock level")}</th>
                     {adding && <th scope="col" className="py-2 pl-4 text-right font-medium">{t("Add")}</th>}
                   </tr>
                 </thead>
@@ -498,6 +507,20 @@ export default function ProductFormPage() {
                               />
                             </>
                           )}
+                        </td>
+                        <td className="py-2 pl-4 text-right">
+                          <label htmlFor={`low-${k}`} className="sr-only">
+                            {t("Low-stock level for {item}", { item: `${size} ${color}` })}
+                          </label>
+                          <input
+                            id={`low-${k}`}
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            value={levels[k] ?? String(existing?.lowStockThreshold ?? 5)}
+                            onChange={(e) => setLevels({ ...levels, [k]: e.target.value })}
+                            className="w-16 rounded-lg border border-shop-line px-2 py-1 text-right tabular-nums focus:border-shop-ink focus:outline-none focus:ring-1 focus:ring-shop-ink"
+                          />
                         </td>
                         {adding && (
                           <td className="py-2 pl-4 text-right">
