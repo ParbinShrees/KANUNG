@@ -49,6 +49,7 @@ export default function ProductsPage() {
   }, [search, archived, drafts, reload, t]);
 
   const shownDrafts = (items ?? []).filter((p) => p.status === "DRAFT").map((p) => p.id);
+  const chosenDrafts = shownDrafts.filter((id) => chosen.has(id)); // publishing acts on these; labels on every chosen product
 
   function choose(id: string, on: boolean) {
     const next = new Set(chosen);
@@ -61,7 +62,7 @@ export default function ProductsPage() {
     setPublishing(true);
     setNotice(null);
     try {
-      const { published } = await apiFetch<{ published: number }>("/api/products/publish", { method: "POST", body: JSON.stringify({ ids: [...chosen] }) });
+      const { published } = await apiFetch<{ published: number }>("/api/products/publish", { method: "POST", body: JSON.stringify({ ids: chosenDrafts }) });
       setNotice({ tone: "success", text: t("{count} products are now on the website.", { count: published }) });
       setReload((n) => n + 1);
     } catch (err) {
@@ -104,20 +105,29 @@ export default function ProductsPage() {
           {notice.text}
         </Notice>
       )}
-      {shownDrafts.length > 0 && (
+      {(shownDrafts.length > 0 || chosen.size > 0) && (
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={shownDrafts.every((id) => chosen.has(id))}
-              onChange={(e) => setChosen(new Set(e.target.checked ? shownDrafts : []))}
-              className="size-4 accent-shop-ink"
-            />
-            {t("Choose all {count} drafts below", { count: shownDrafts.length })}
-          </label>
-          <Button type="button" size="sm" disabled={chosen.size === 0 || publishing} onClick={() => void publish()}>
-            {publishing ? t("Publishing…") : t("Publish {count}", { count: chosen.size })}
-          </Button>
+          {shownDrafts.length > 0 && (
+            <>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={shownDrafts.every((id) => chosen.has(id))}
+                  onChange={(e) => setChosen(new Set(e.target.checked ? shownDrafts : []))}
+                  className="size-4 accent-shop-ink"
+                />
+                {t("Choose all {count} drafts below", { count: shownDrafts.length })}
+              </label>
+              <Button type="button" size="sm" disabled={chosenDrafts.length === 0 || publishing} onClick={() => void publish()}>
+                {publishing ? t("Publishing…") : t("Publish {count}", { count: chosenDrafts.length })}
+              </Button>
+            </>
+          )}
+          {chosen.size > 0 && (
+            <ButtonLink to={`/admin/labels?ids=${[...chosen].join(",")}`} variant="secondary" size="sm">
+              {t("Print labels for {count}", { count: chosen.size })}
+            </ButtonLink>
+          )}
         </div>
       )}
 
@@ -137,7 +147,7 @@ export default function ProductsPage() {
         <Table className="mt-6">
             <thead className="border-b border-shop-line text-shop-muted">
               <tr>
-                {shownDrafts.length > 0 && <td className="w-8" />}
+                <td className="w-8" />
                 <th scope="col" className="py-3 pr-4 font-medium">{t("Product")}</th>
                 <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Code")}</th>
                 <th scope="col" className="hidden py-3 pr-4 font-medium sm:table-cell">{t("Category")}</th>
@@ -149,13 +159,9 @@ export default function ProductsPage() {
             <tbody>
               {items.map((p) => (
                 <tr key={p.id} className="border-b border-shop-line align-middle">
-                  {shownDrafts.length > 0 && (
-                    <td className="py-2 pr-3">
-                      {p.status === "DRAFT" && (
-                        <input type="checkbox" aria-label={t("Choose {name}", { name: p.name })} checked={chosen.has(p.id)} onChange={(e) => choose(p.id, e.target.checked)} className="block size-4 accent-shop-ink" />
-                      )}
-                    </td>
-                  )}
+                  <td className="py-2 pr-3">
+                    <input type="checkbox" aria-label={t("Choose {name}", { name: p.name })} checked={chosen.has(p.id)} onChange={(e) => choose(p.id, e.target.checked)} className="block size-4 accent-shop-ink" />
+                  </td>
                   <th scope="row" className="min-w-48 py-2 pr-4 font-normal">
                     <Link to={`/admin/products/${p.id}`} className={`flex items-center gap-3 rounded-lg hover:underline ${focusRing}`}>
                       {p.image ? (

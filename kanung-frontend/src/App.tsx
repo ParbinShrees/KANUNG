@@ -7,6 +7,7 @@ import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import OrderPage from "./pages/OrderPage.tsx";
 import TrackOrderPage from "./pages/TrackOrderPage.tsx";
+import LabelsPage from "./pages/LabelsPage.tsx";
 import { AccountPage, CustomerForgotPasswordPage, CustomerResetPasswordPage, CustomerSignInPage, CustomerSignUpPage } from "./pages/AccountPages.tsx";
 import PaymentsPage from "./pages/PaymentsPage.tsx";
 import AppearancePage from "./pages/AppearancePage.tsx";
@@ -74,6 +75,7 @@ export default function App() {
             ["products/new", <ProductFormPage />],
             ["products/import", <ImportPage />],
             ["discounts", <DiscountsPage />],
+            ["labels", <LabelsPage />],
             ["products/:id", <ProductFormPage key="edit" />],
           ].map(([path, page]) => (
             <Route key={path as string} path={path as string} element={<RequireArea area="products">{page}</RequireArea>} />

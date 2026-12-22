@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees, toPaisa, toRupeesInput } from "../lib/money.ts";
 import { focusRing, inputClass, noticeClass, secondaryButton } from "../lib/ui.ts";
-import { Button, Notice, PageHeader, Table } from "../components/ui.tsx";
+import { Button, ButtonLink, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { imageSrc, STATUS_LABEL } from "../lib/products.ts";
 import { stageColor } from "../lib/swatch.ts";
 import { removeBackground } from "../lib/photoFiles.ts";
@@ -554,7 +554,7 @@ export default function ProductFormPage() {
                 </tbody>
             </Table>
           )}
-          {!isNew && canMoveStock && grid.some((row) => row.existing) && (
+          {!isNew && grid.some((row) => row.existing) && (
             <div className="mt-3 flex max-w-xl flex-wrap items-end gap-3">
               {adding ? (
                 <>
@@ -576,9 +576,16 @@ export default function ProductFormPage() {
                   </Button>
                 </>
               ) : (
-                <Button type="button" variant="secondary" onClick={() => { setAdding({}); setStockMessage(null); }}>
-                  {t("Add stock")}
-                </Button>
+                <>
+                  {canMoveStock && (
+                    <Button type="button" variant="secondary" onClick={() => { setAdding({}); setStockMessage(null); }}>
+                      {t("Add stock")}
+                    </Button>
+                  )}
+                  <ButtonLink to={`/admin/labels?ids=${id}`} variant="secondary">
+                    {t("Print labels")}
+                  </ButtonLink>
+                </>
               )}
             </div>
           )}
