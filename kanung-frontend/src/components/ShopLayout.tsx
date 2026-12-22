@@ -13,6 +13,7 @@ const NAV = [
   ["Women", "/products?category=women"],
   ["Men", "/products?category=men"],
   ["Kids", "/products?category=kids"],
+  ["Track order", "/track"],
 ] as const;
 
 const THEME_KEY = "kanung-theme";

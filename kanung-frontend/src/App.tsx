@@ -6,6 +6,7 @@ import ShopLayout from "./components/ShopLayout.tsx";
 import CartPage from "./pages/CartPage.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
 import OrderPage from "./pages/OrderPage.tsx";
+import TrackOrderPage from "./pages/TrackOrderPage.tsx";
 import { AccountPage, CustomerForgotPasswordPage, CustomerResetPasswordPage, CustomerSignInPage, CustomerSignUpPage } from "./pages/AccountPages.tsx";
 import PaymentsPage from "./pages/PaymentsPage.tsx";
 import AppearancePage from "./pages/AppearancePage.tsx";
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/order/:orderNumber" element={<OrderPage />} />
+        <Route path="/track" element={<TrackOrderPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/account/sign-in" element={<CustomerSignInPage />} />
         <Route path="/account/sign-up" element={<CustomerSignUpPage />} />

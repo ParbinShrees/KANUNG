@@ -132,7 +132,7 @@ export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
   });
   router.post(
     "/orders/:id/status",
-    validate({ params: idParams, body: z.object({ action: z.enum(["confirm", "ship", "deliver", "cancel"]) }) }),
+    validate({ params: idParams, body: z.object({ action: z.enum(["confirm", "pack", "ship", "deliver", "cancel"]) }) }),
     async (req: Request, res: Response) => {
       const { id } = res.locals.params as { id: string };
       res.json(await changeOrderStatus(id, (req.body as { action: OrderAction }).action, res.locals.user.id));

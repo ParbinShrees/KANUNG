@@ -95,6 +95,7 @@ export function listMyOrders(customerId: string) {
       createdAt: true,
       total: true,
       orderStatus: true,
+      packedAt: true,
       paymentStatus: true,
       paymentMethod: true,
       customerPhone: true,

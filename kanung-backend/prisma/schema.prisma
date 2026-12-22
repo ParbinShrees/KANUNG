@@ -226,6 +226,12 @@ model Order {
   paymentMethod   PaymentMethod
   paymentStatus   PaymentStatus      @default(UNPAID)
   orderStatus     OrderStatus        @default(PENDING)
+  // When each step happened (step 17); empty on orders from before then. Packed is a confirmed order with packedAt.
+  confirmedAt     DateTime?
+  packedAt        DateTime?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  cancelledAt     DateTime?
   subtotal        Int // paisa
   discount        Int                @default(0) // paisa
   // The discount code the customer used, as it was then (step 16); its amount is `discount`.

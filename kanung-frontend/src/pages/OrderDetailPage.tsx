@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { formatDateTime, ORDER_STATUS_TONE, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, statusLabel, type OrderStatus } from "../lib/orders.ts";
+import { OrderSteps } from "../components/OrderSteps.tsx";
 import { imageSrc } from "../lib/products.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, Button, Notice, PageHeader, Table } from "../components/ui.tsx";
@@ -19,6 +20,11 @@ interface Order {
   paymentMethod: string;
   paymentStatus: string;
   orderStatus: OrderStatus;
+  confirmedAt: string | null;
+  packedAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
   subtotal: number;
   discount: number;
   discountCode: string | null;
@@ -28,7 +34,7 @@ interface Order {
   items: { id: string; productName: string; sku: string; size: string; color: string; quantity: number; unitPrice: number }[];
 }
 
-type Action = "confirm" | "ship" | "deliver" | "cancel";
+type Action = "confirm" | "pack" | "ship" | "deliver" | "cancel";
 
 // The next step for each status, as [action, button label, note shown after it].
 const NEXT: Partial<Record<OrderStatus, [Action, string, string]>> = {
@@ -78,7 +84,13 @@ export default function OrderDetailPage() {
   // Only cash orders are confirmed and paid here; bank transfers and Fonepay are verified under Payments.
   const cash = order.paymentMethod === "COD";
   const next: [Action, string, string] | undefined =
-    !cash && order.orderStatus === "PENDING" ? undefined : !cash && order.orderStatus === "SHIPPED" ? ["deliver", "Mark as delivered", "Marked as delivered."] : NEXT[order.orderStatus];
+    !cash && order.orderStatus === "PENDING"
+      ? undefined
+      : order.orderStatus === "CONFIRMED" && !order.packedAt
+        ? ["pack", "Mark as packed", "Marked as packed."]
+        : !cash && order.orderStatus === "SHIPPED"
+          ? ["deliver", "Mark as delivered", "Marked as delivered."]
+          : NEXT[order.orderStatus];
   return (
     <main className="mx-auto max-w-6xl px-6 py-8 text-shop-ink">
       <Link to="/admin/orders" className={`rounded text-sm text-shop-muted hover:text-shop-ink ${focusRing}`}>
@@ -89,7 +101,7 @@ export default function OrderDetailPage() {
           title={<span className="font-mono">{order.orderNumber}</span>}
           description={
             <span className="inline-flex flex-wrap items-center gap-2">
-              <Badge tone={ORDER_STATUS_TONE[order.orderStatus]}>{t(ORDER_STATUS_LABEL[order.orderStatus])}</Badge> {t("placed {date}", { date: formatDateTime(order.createdAt) })}
+              <Badge tone={ORDER_STATUS_TONE[order.orderStatus]}>{t(statusLabel(order))}</Badge> {t("placed {date}", { date: formatDateTime(order.createdAt) })}
             </span>
           }
         />
@@ -113,6 +125,8 @@ export default function OrderDetailPage() {
           )}
         </div>
       )}
+
+      <OrderSteps order={order} className="mt-6 max-w-3xl" />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[2fr_1fr]">
         <section aria-labelledby="items-heading">

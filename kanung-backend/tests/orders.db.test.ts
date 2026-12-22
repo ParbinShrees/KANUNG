@@ -2,12 +2,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { cancelExpiredOrders } from "../src/services/order.service.js";
 import { prisma } from "../src/config/database.js";
+import { sendMail } from "../src/lib/mailer.js";
 import { createStaffUser, loginAs, TEST_JWT_SECRET } from "./helpers/auth.js";
 import { resetDatabase } from "./helpers/db.js";
+
+vi.mock("../src/lib/mailer.js", async (original) => ({ ...(await original<object>()), sendMail: vi.fn() }));
+const mail = vi.mocked(sendMail);
 
 const proofDir = await mkdtemp(path.join(tmpdir(), "kanung-proofs-"));
 const uploadDir = await mkdtemp(path.join(tmpdir(), "kanung-uploads-"));
@@ -16,6 +20,7 @@ let manager: string;
 let shirt: string;
 
 beforeEach(async () => {
+  mail.mockReset().mockResolvedValue("printed");
   await resetDatabase(prisma);
   manager = await loginAs(app, await createStaffUser({ role: "MANAGER" }));
   const category = await prisma.category.create({ data: { name: "Men", slug: "men" } });
@@ -57,9 +62,32 @@ describe("Cash on Delivery orders", () => {
     const id = placed.body.id as string;
     expect((await act(id, "confirm")).body.orderStatus).toBe("CONFIRMED");
     expect(await variant()).toMatchObject({ stockQuantity: 1, reservedQuantity: 0, availableQuantity: 1 });
+    expect((await act(id, "ship")).status).toBe(409); // packed first
+    expect((await act(id, "pack")).body).toMatchObject({ orderStatus: "CONFIRMED", packedAt: expect.any(String) });
+    expect((await act(id, "pack")).status).toBe(409);
     expect((await act(id, "ship")).body.orderStatus).toBe("SHIPPED");
     expect((await act(id, "deliver")).body).toMatchObject({ orderStatus: "DELIVERED", paymentStatus: "PAID" });
     expect((await act(id, "ship")).status).toBe(409);
+    const seen = await request(app).get("/api/shop/orders/ORD-000001").query({ phone: "980-0000000" });
+    for (const at of ["confirmedAt", "packedAt", "shippedAt", "deliveredAt"]) expect(seen.body[at]).toEqual(expect.any(String));
+    expect(seen.body.cancelledAt).toBeNull();
+  });
+
+  it("emails the customer at each step, and a failing email never stops the change", async () => {
+    const placed = await request(app).post("/api/shop/orders").send({ ...customer, customerEmail: "sita@example.com", items: [{ variantId: shirt, quantity: 1 }] });
+    const id = placed.body.id as string;
+    await act(id, "confirm");
+    expect(mail).toHaveBeenCalledWith(expect.objectContaining({ to: ["sita@example.com"], subject: expect.stringContaining("ORD-000001 confirmed") }));
+    mail.mockRejectedValue(new Error("Gmail is down"));
+    expect((await act(id, "pack")).status).toBe(200);
+    expect(mail).toHaveBeenLastCalledWith(expect.objectContaining({ subject: expect.stringContaining("packed") }));
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).packedAt).not.toBeNull();
+
+    // No address given: no customer email.
+    mail.mockClear().mockResolvedValue("printed");
+    const other = await checkout(1);
+    await act(other.body.id, "cancel");
+    expect(mail.mock.calls.some(([m]) => m.subject.includes("cancelled"))).toBe(false);
   });
 
   it("refuses an order for more than is free, and cancel gives held stock back", async () => {

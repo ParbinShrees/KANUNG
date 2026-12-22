@@ -157,6 +157,43 @@ export async function notifySale(kind: AlertKind, orderId: string): Promise<void
   }
 }
 
+// What the customer is told when their order moves a step: [subject words, heading, line under it].
+const CUSTOMER_STEP: Record<string, [string, string, string]> = {
+  CONFIRMED: ["confirmed", "Your order is confirmed", "We are getting it ready."],
+  PACKED: ["packed", "Your order is packed", "It goes out with the next delivery."],
+  SHIPPED: ["on its way", "Your order is on its way", "It is with the delivery person now."],
+  DELIVERED: ["delivered", "Your order is delivered", "Thank you for shopping with us."],
+  CANCELLED: ["cancelled", "Your order is cancelled", "Call us if this is a mistake or if you have already paid."],
+};
+
+/**
+ * Emails the customer that their order moved a step, when they gave an address. Called after the change is saved;
+ * never throws and does not wait for Gmail, so email trouble never stops a status change.
+ */
+export async function emailCustomerStep(orderId: string): Promise<void> {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { orderNumber: true, customerName: true, customerEmail: true, orderStatus: true, packedAt: true },
+    });
+    const step = order && CUSTOMER_STEP[order.orderStatus === "CONFIRMED" && order.packedAt ? "PACKED" : order.orderStatus];
+    if (!order?.customerEmail || !step) return;
+    const settings = await prisma.siteSettings.findUnique({ where: { key: "default" }, select: { storeName: true, contactPhone: true, address: true } });
+    const store = { name: settings?.storeName ?? "KANUNG", phone: settings?.contactPhone, address: settings?.address };
+    const [words, heading, line] = step;
+    const link = `${process.env.CLIENT_URL ?? "http://localhost:5173"}/order/${encodeURIComponent(order.orderNumber)}`;
+    const hello = order.customerName ? `Hello ${order.customerName}, ` : "";
+    sendMail({
+      to: [order.customerEmail],
+      subject: `${store.name}: order ${order.orderNumber} ${words}`,
+      text: `${hello}${heading.toLowerCase()} (order ${order.orderNumber}). ${line}\n\nTrack your order with the phone number you used at checkout:\n${link}\n`,
+      html: layout({ preheader: `${heading}. ${line}`, store, heading, sub: `${hello}order ${order.orderNumber}. ${line}`, sections: [], action: button("Track your order", link) }),
+    }).catch((error: unknown) => console.error("Customer order email could not be sent:", error));
+  } catch (error) {
+    console.error("Customer order email could not be prepared:", error);
+  }
+}
+
 /** The last 30 alerts this user's role may see, and how many arrived since they last opened the list. */
 export async function listAlerts(user: { id: string; role: Role }) {
   const kinds = [...ALERT_KINDS[user.role]];

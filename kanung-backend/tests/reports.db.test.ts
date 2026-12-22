@@ -39,6 +39,7 @@ describe("Reports", () => {
       .send({ customerName: "Sita Rai", customerPhone: "9800000000", shippingAddress: "Ward 4", shippingCity: "Pokhara", items: [{ variantId: shirt, quantity: 1 }] });
     const id = placed.body.id as string;
     await request(app).post(`/api/orders/${id}/status`).set("Cookie", admin).send({ action: "confirm" });
+    await request(app).post(`/api/orders/${id}/status`).set("Cookie", admin).send({ action: "pack" });
     await request(app).post(`/api/orders/${id}/status`).set("Cookie", admin).send({ action: "ship" });
     await request(app).post(`/api/orders/${id}/status`).set("Cookie", admin).send({ action: "deliver" });
 

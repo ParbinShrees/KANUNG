@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { formatDateTime, ORDER_STATUS_TONE, PAYMENT_LABEL, statusLabel, type OrderStatus } from "../lib/orders.ts";
 import { focusRing } from "../lib/ui.ts";
 import { Badge, EmptyState, Field, Input, Notice, PageHeader, Table } from "../components/ui.tsx";
 import { useT } from "../i18n/index.tsx";
@@ -15,6 +15,7 @@ interface OrderRow {
   shippingCity: string | null;
   paymentMethod: string;
   orderStatus: OrderStatus;
+  packedAt: string | null;
   total: number;
   createdAt: string;
 }
@@ -113,7 +114,7 @@ export default function OrdersPage() {
                   <td className="hidden py-3 pr-4 text-shop-muted sm:table-cell">{t(PAYMENT_LABEL[o.paymentMethod] ?? o.paymentMethod)}</td>
                   <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums">{formatRupees(o.total)}</td>
                   <td className="py-3">
-                    <Badge tone={ORDER_STATUS_TONE[o.orderStatus]}>{t(ORDER_STATUS_LABEL[o.orderStatus])}</Badge>
+                    <Badge tone={ORDER_STATUS_TONE[o.orderStatus]}>{t(statusLabel(o))}</Badge>
                   </td>
                 </tr>
               ))}

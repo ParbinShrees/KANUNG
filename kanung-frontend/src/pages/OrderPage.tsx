@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
 import { formatDateTime, PAYMENT_LABEL } from "../lib/orders.ts";
+import { OrderSteps } from "../components/OrderSteps.tsx";
 import { imageSrc } from "../lib/products.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
 import { useT, type T } from "../i18n/index.tsx";
@@ -17,6 +18,11 @@ interface CustomerOrder {
   discountCode: string | null;
   total: number;
   createdAt: string;
+  confirmedAt: string | null;
+  packedAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
   payBy: string | null;
   bank: { bankName: string | null; bankAccountName: string | null; bankAccountNumber: string | null; fonepayQrUrl: string | null };
 }
@@ -26,7 +32,7 @@ function statusText(o: CustomerOrder, t: T): string {
   if (o.orderStatus === "CANCELLED") return o.paymentStatus === "REJECTED" ? t("Cancelled: we could not find your payment. Call us if you have paid.") : t("Cancelled");
   if (o.orderStatus === "SHIPPED") return t("On its way to you");
   if (o.orderStatus === "DELIVERED" || o.orderStatus === "COMPLETED") return t("Delivered");
-  if (o.orderStatus === "CONFIRMED") return t("Confirmed, being packed");
+  if (o.orderStatus === "CONFIRMED") return o.packedAt ? t("Packed, going out with the next delivery") : t("Confirmed, being packed");
   if (o.paymentMethod !== "COD") {
     if (o.paymentStatus === "AWAITING_VERIFICATION") return t("Waiting for payment verification");
     return o.paymentMethod === "FONEPAY" ? t("Waiting for your Fonepay payment") : t("Waiting for your bank transfer");
@@ -99,7 +105,9 @@ export default function OrderPage() {
             </p>
             <p role="status" className="mt-6 rounded-lg bg-shop-panel px-4 py-3">
               {statusText(order, t)}
+              {order.cancelledAt && <span className="block text-sm text-shop-muted">{formatDateTime(order.cancelledAt)}</span>}
             </p>
+            <OrderSteps order={order} className="mt-6" />
             {order.paymentMethod === "COD" && order.orderStatus === "PENDING" && (
               <p className="mt-4 max-w-prose leading-relaxed">
                 {t("We will call {phone} to confirm, then send it to you. Please have {amount} ready to pay in cash when it arrives.", { phone, amount: formatRupees(order.total) })}

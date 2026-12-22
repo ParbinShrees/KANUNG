@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { useCustomer, type Customer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
 import { formatRupees } from "../lib/money.ts";
-import { formatDateTime, ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, type OrderStatus } from "../lib/orders.ts";
+import { formatDateTime, PAYMENT_STATUS_LABEL, statusLabel, type OrderStatus } from "../lib/orders.ts";
 import { buttonClass, inputClass } from "../lib/ui.ts";
 import { useT, type T } from "../i18n/index.tsx";
 import { Button, PageHeader } from "../components/ui.tsx";
@@ -175,6 +175,7 @@ interface MyOrder {
   createdAt: string;
   total: number;
   orderStatus: OrderStatus;
+  packedAt: string | null;
   paymentStatus: string;
   customerPhone: string | null;
   items: { productName: string; size: string; color: string; quantity: number }[];
@@ -248,7 +249,7 @@ export function AccountPage() {
                       <span className="tabular-nums font-medium">{formatRupees(o.total)}</span>
                     </div>
                     <p className="mt-1 text-sm text-shop-muted">
-                      {formatDateTime(o.createdAt)} · {t(ORDER_STATUS_LABEL[o.orderStatus])} · {t(PAYMENT_STATUS_LABEL[o.paymentStatus] ?? o.paymentStatus)}
+                      {formatDateTime(o.createdAt)} · {t(statusLabel(o))} · {t(PAYMENT_STATUS_LABEL[o.paymentStatus] ?? o.paymentStatus)}
                     </p>
                     <p className="mt-1 truncate text-sm">
                       {o.items.map((i) => `${i.quantity} × ${i.productName} (${i.size}, ${i.color})`).join(", ")}
