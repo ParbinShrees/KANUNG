@@ -16,6 +16,7 @@ import {
   listOrders,
   listPaymentQueue,
   placeOrder,
+  quoteOrder,
   submitPaymentProof,
   type CheckoutInput,
   type OrderAction,
@@ -23,11 +24,20 @@ import {
 
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max);
 
+const cartItems = z
+  .array(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(20) }))
+  .min(1, "Your cart is empty")
+  .max(50);
+const discountCode = z
+  .string()
+  .trim()
+  .max(40)
+  .optional()
+  .transform((value) => value || undefined);
+
 const checkoutBody = z.object({
-  items: z
-    .array(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(20) }))
-    .min(1, "Your cart is empty")
-    .max(50),
+  items: cartItems,
+  discountCode,
   customerName: text(100, "Enter your name"),
   customerPhone: z.string().trim().regex(/^\+?[0-9 -]{7,20}$/, "Enter a phone number we can call"),
   customerEmail: z
@@ -56,6 +66,11 @@ export function orderRouter(config: AuthConfig & { proofDir: string }): Router {
     // The account comes only from the customer's own cookie, never from the request body.
     const customer = await currentCustomer(req, config.jwtSecret);
     res.status(201).json(await placeOrder(req.body as CheckoutInput, customer?.id));
+  });
+  // Public: prices, sale prices and the code's discount, all worked out here (step 16).
+  router.post("/shop/quote", validate({ body: z.object({ items: cartItems, discountCode }) }), async (req: Request, res: Response) => {
+    const { items, discountCode: code } = req.body as { items: CheckoutInput["items"]; discountCode?: string };
+    res.json(await quoteOrder(items, code));
   });
   router.get("/shop/orders/:orderNumber", validate(customerOrder), async (_req: Request, res: Response) => {
     const { orderNumber } = res.locals.params as { orderNumber: string };

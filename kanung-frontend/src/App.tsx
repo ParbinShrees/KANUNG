@@ -19,6 +19,7 @@ import LoginPage from "./pages/LoginPage.tsx";
 import StaffPage from "./pages/StaffPage.tsx";
 import ProductsPage from "./pages/ProductsPage.tsx";
 import ImportPage from "./pages/ImportPage.tsx";
+import DiscountsPage from "./pages/DiscountsPage.tsx";
 import ProductFormPage from "./pages/ProductFormPage.tsx";
 import StockPage from "./pages/StockPage.tsx";
 import ReportsPage from "./pages/ReportsPage.tsx";
@@ -70,6 +71,7 @@ export default function App() {
             ["products", <ProductsPage />],
             ["products/new", <ProductFormPage />],
             ["products/import", <ImportPage />],
+            ["discounts", <DiscountsPage />],
             ["products/:id", <ProductFormPage key="edit" />],
           ].map(([path, page]) => (
             <Route key={path as string} path={path as string} element={<RequireArea area="products">{page}</RequireArea>} />

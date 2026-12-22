@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useCustomer } from "../auth/CustomerContext.tsx";
 import { ApiError, apiFetch } from "../lib/api.ts";
-import { cartTotal, clearCart, useCart } from "../lib/cart.ts";
+import { clearCart, useCart } from "../lib/cart.ts";
 import { formatRupees } from "../lib/money.ts";
 import { useShopTheme } from "../lib/theme.ts";
 import { buttonClass, inputClass, noticeClass } from "../lib/ui.ts";
@@ -17,6 +17,16 @@ const FIELDS = [
   ["shippingCity", "City", "address-level2", "text"],
 ] as const;
 type Field = (typeof FIELDS)[number][0];
+
+interface Quote {
+  lines: { variantId: string; quantity: number; unitPrice: number; oldPrice: number | null }[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  code: string | null;
+  codeError: string | null;
+  codeMinOrder: number | null;
+}
 
 const METHODS = [
   ["COD", "Cash on delivery", "Pay in cash when your order arrives."],
@@ -35,6 +45,23 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState<(typeof METHODS)[number][0]>("COD");
   const fonepay = useShopTheme()?.fonepay ?? false;
   const { customer } = useCustomer();
+  // Prices, sale prices and the code's discount come from the server; this page only shows them.
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [code, setCode] = useState("");
+  const cartKey = JSON.stringify(lines.map((l) => [l.variantId, l.quantity]));
+  useEffect(() => {
+    const items = (JSON.parse(cartKey) as [string, number][]).map(([variantId, quantity]) => ({ variantId, quantity }));
+    if (items.length === 0) return;
+    let current = true;
+    apiFetch<Quote>("/api/shop/quote", { method: "POST", body: JSON.stringify({ items, discountCode: code || undefined }) })
+      .then((q) => current && (setQuote(q), setQuoteError(null)))
+      .catch((err: unknown) => current && setQuoteError(err instanceof Error ? err.message : t("Could not load.")));
+    return () => {
+      current = false;
+    };
+  }, [cartKey, code, t]);
   // A signed-in customer starts with their saved details; anything they type wins.
   useEffect(() => {
     if (!customer) return;
@@ -57,7 +84,7 @@ export default function CheckoutPage() {
     try {
       const order = await apiFetch<{ orderNumber: string; total: number }>("/api/shop/orders", {
         method: "POST",
-        body: JSON.stringify({ ...form, paymentMethod: payment, items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) }),
+        body: JSON.stringify({ ...form, paymentMethod: payment, discountCode: quote?.code ?? undefined, items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })) }),
       });
       navigate(`/order/${order.orderNumber}`, { replace: true, state: { phone: form.customerPhone, placed: true } });
       clearCart();
@@ -133,19 +160,69 @@ export default function CheckoutPage() {
         <aside className="h-fit rounded-xl bg-shop-panel p-6">
           <h2 className="font-display text-xl">{t("Your order")}</h2>
           <ul className="mt-4 space-y-2 text-sm">
-            {lines.map((l) => (
-              <li key={l.variantId} className="flex justify-between gap-4">
-                <span>
-                  {l.name} · {l.size} · {l.color} × {l.quantity}
-                </span>
-                <span className="tabular-nums">{formatRupees(l.price * l.quantity)}</span>
-              </li>
-            ))}
+            {lines.map((l) => {
+              const priced = quote?.lines.find((q) => q.variantId === l.variantId);
+              const each = priced?.unitPrice ?? l.price;
+              return (
+                <li key={l.variantId} className="flex justify-between gap-4">
+                  <span>
+                    {l.name} · {l.size} · {l.color} × {l.quantity}
+                  </span>
+                  <span className="whitespace-nowrap text-right tabular-nums">
+                    {priced?.oldPrice != null && <s className="mr-2 text-shop-muted">{formatRupees(priced.oldPrice * l.quantity)}</s>}
+                    {formatRupees(each * l.quantity)}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-          <p className="mt-4 flex items-baseline justify-between border-t border-shop-line pt-4">
-            <span className="text-shop-muted">{t("Total")}</span>
-            <span className="text-2xl tabular-nums">{formatRupees(cartTotal(lines))}</span>
-          </p>
+          <form
+            className="mt-4 border-t border-shop-line pt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCode(codeInput.trim());
+            }}
+          >
+            <label htmlFor="discount-code" className="block text-sm font-medium">
+              {t("Discount code")}
+            </label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="discount-code"
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value)}
+                autoCapitalize="characters"
+                aria-invalid={quote?.codeError ? true : undefined}
+                aria-describedby="discount-code-note"
+                className={`${inputClass} !mt-0 uppercase`}
+              />
+              <button type="submit" className={buttonClass("secondary")}>
+                {t("Apply")}
+              </button>
+            </div>
+            <p id="discount-code-note" aria-live="polite" className={`mt-1 text-sm ${quote?.codeError ? "text-red-700" : "text-shop-muted"}`}>
+              {quote?.codeMinOrder ? t("This code needs an order of at least {amount}.", { amount: formatRupees(quote.codeMinOrder) }) : quote?.codeError ? t(quote.codeError) : quote?.code ? t("{code} applied.", { code: quote.code }) : ""}
+            </p>
+          </form>
+          {quoteError && <p className={`${noticeClass("error")} mt-3`}>{quoteError}</p>}
+          <dl className="mt-4 space-y-1 border-t border-shop-line pt-4">
+            {quote && quote.discount > 0 && (
+              <>
+                <div className="flex justify-between text-sm text-shop-muted">
+                  <dt>{t("Subtotal")}</dt>
+                  <dd className="tabular-nums">{formatRupees(quote.subtotal)}</dd>
+                </div>
+                <div className="flex justify-between text-sm text-shop-accent">
+                  <dt>{t("Discount ({code})", { code: quote.code ?? "" })}</dt>
+                  <dd className="tabular-nums">− {formatRupees(quote.discount)}</dd>
+                </div>
+              </>
+            )}
+            <div className="flex items-baseline justify-between">
+              <dt className="text-shop-muted">{t("Total")}</dt>
+              <dd className="text-2xl tabular-nums">{quote ? formatRupees(quote.total) : "…"}</dd>
+            </div>
+          </dl>
           <Link to="/cart" className="mt-4 inline-block text-sm text-shop-muted underline underline-offset-4 hover:text-shop-ink">
             {t("Edit cart")}
           </Link>

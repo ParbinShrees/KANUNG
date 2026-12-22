@@ -11,10 +11,28 @@ export interface ShopProduct {
   name: string;
   brand: string | null;
   price: number;
+  oldPrice: number | null; // before a running sale
   image: string | null;
   showcase: ShowcaseImage | null;
   colors: string[];
   inStock: boolean;
+}
+
+/** A price, with the price before a sale struck through next to it. The server works out both. */
+export function Price({ price, oldPrice, className = "" }: { price: number; oldPrice: number | null; className?: string }) {
+  const { t } = useT();
+  return (
+    <p className={`tabular-nums text-shop-ink ${className}`}>
+      {oldPrice !== null && (
+        <>
+          <span className="sr-only">{t("Was")} </span>
+          <s className="mr-2 whitespace-nowrap text-shop-muted">{formatRupees(oldPrice)}</s>
+          <span className="sr-only">{t("now")} </span>
+        </>
+      )}
+      <span className={`whitespace-nowrap ${oldPrice !== null ? "text-shop-accent" : ""}`}>{formatRupees(price)}</span>
+    </p>
+  );
 }
 
 export default function ProductCard({ product }: { product: ShopProduct }) {
@@ -34,7 +52,7 @@ export default function ProductCard({ product }: { product: ShopProduct }) {
       <p className="mt-3 text-shop-ink group-hover:underline">{product.name}</p>
       {product.brand && <p className="text-sm text-shop-muted">{product.brand}</p>}
       <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="tabular-nums text-shop-ink">{formatRupees(product.price)}</p>
+        <Price price={product.price} oldPrice={product.oldPrice} />
         {product.inStock ? <ColorDots colors={product.colors} /> : <span className="text-sm text-shop-accent">{t("Out of stock")}</span>}
       </div>
     </Link>

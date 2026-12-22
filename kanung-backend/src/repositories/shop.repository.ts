@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../config/database.js";
+import { pricedProduct, runningSales, salePrice, type RunningSale } from "../services/discount.service.js";
 
 // Read-only queries for the public storefront. Only ACTIVE products are ever returned,
 // and only what a customer may see (no cost price, no stock movements).
@@ -28,12 +29,12 @@ export async function listShopProducts({ category, search, limit }: { category?:
       ],
     }),
   };
-  const rows = await prisma.product.findMany({
+  const [rows, sales] = await Promise.all([prisma.product.findMany({
     where,
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {
-      id: true,
+      ...pricedProduct,
       slug: true,
       name: true,
       brand: true,
@@ -41,10 +42,11 @@ export async function listShopProducts({ category, search, limit }: { category?:
       images: { select: { url: true, ...showcaseFields }, orderBy: { sortOrder: "asc" }, take: 1 },
       variants: { select: { color: true, price: true, availableQuantity: true } },
     },
-  });
-  return rows.map(({ images, variants, basePrice, ...product }) => ({
+  }), runningSales(prisma)]);
+  return rows.map(({ images, variants, basePrice, categoryId, category, ...product }) => ({
     ...product,
-    price: Math.min(basePrice, ...variants.map((v) => v.price ?? basePrice)),
+    // The lowest price of any size, after a running sale; oldPrice is that size's price before it.
+    ...lowest(variants.map((v) => salePrice(v.price ?? basePrice, { id: product.id, categoryId, category }, sales)), basePrice),
     image: images[0]?.url ?? null,
     showcase: images[0] ? showcase(images[0]) : null,
     colors: [...new Set(variants.map((v) => v.color))],
@@ -64,7 +66,8 @@ export async function findShopProduct(slug: string) {
       description: true,
       material: true,
       basePrice: true,
-      category: { select: { name: true, slug: true } },
+      categoryId: true,
+      category: { select: { name: true, slug: true, parentId: true } },
       images: { select: { url: true, alt: true, ...showcaseFields }, orderBy: { sortOrder: "asc" } },
       variants: {
         select: { id: true, size: true, color: true, sku: true, price: true, availableQuantity: true, lowStockThreshold: true },
@@ -73,13 +76,20 @@ export async function findShopProduct(slug: string) {
     },
   });
   if (!product) return null;
-  const { basePrice, variants, images, ...rest } = product;
+  const { basePrice, variants, images, categoryId, category, ...rest } = product;
+  const sales: RunningSale[] = await runningSales(prisma);
+  const priced = (price: number) => salePrice(price, { id: product.id, categoryId, category }, sales);
   return {
     ...rest,
-    price: basePrice,
+    category: { name: category.name, slug: category.slug },
+    ...priced(basePrice),
     images: images.map((img) => ({ url: img.url, alt: img.alt, showcase: showcase(img) })),
-    variants: variants.map((v) => ({ ...v, price: v.price ?? basePrice })),
+    variants: variants.map((v) => ({ ...v, ...priced(v.price ?? basePrice) })),
   };
+}
+
+function lowest(prices: { price: number; oldPrice: number | null }[], basePrice: number) {
+  return prices.reduce((best, p) => (p.price < best.price ? p : best), prices[0] ?? { price: basePrice, oldPrice: null });
 }
 
 const showcaseFields = { cutoutUrl: true, color: true, useCutout: true } as const;

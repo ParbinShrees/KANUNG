@@ -12,6 +12,9 @@ interface CustomerOrder {
   paymentMethod: "COD" | "BANK_TRANSFER" | "FONEPAY";
   paymentStatus: "UNPAID" | "AWAITING_VERIFICATION" | "VERIFIED" | "REJECTED" | "PAID";
   orderStatus: string;
+  subtotal: number;
+  discount: number;
+  discountCode: string | null;
   total: number;
   createdAt: string;
   payBy: string | null;
@@ -91,6 +94,7 @@ export default function OrderPage() {
         {order && (
           <>
             <p className="mt-2 text-shop-muted">
+              {order.discount > 0 && <>{t("{amount} off with {code}", { amount: formatRupees(order.discount), code: order.discountCode ?? "" })} · </>}
               {formatRupees(order.total)} · {t(PAYMENT_LABEL[order.paymentMethod])} · {t("placed {date}", { date: formatDateTime(order.createdAt) })}
             </p>
             <p role="status" className="mt-6 rounded-lg bg-shop-panel px-4 py-3">

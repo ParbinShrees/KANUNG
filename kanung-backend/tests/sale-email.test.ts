@@ -9,6 +9,7 @@ const order: ReceiptOrder = {
   customerName: `<script>alert("x")</script> Sita`,
   customerPhone: "9800000000",
   customerEmail: null,
+  discountCode: null,
   shippingAddress: "Ward 4, Lakeside",
   shippingCity: "Pokhara",
   subtotal: 3_998_00,

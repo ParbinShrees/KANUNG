@@ -18,6 +18,7 @@ export type ErrorCode =
   | "EMAIL_TAKEN"
   | "LAST_ADMIN"
   | "CONFLICT"
+  | "DISCOUNT_CODE"
   | "RATE_LIMITED"
   | "RESET_LINK_INVALID"
   | "INTERNAL_ERROR"

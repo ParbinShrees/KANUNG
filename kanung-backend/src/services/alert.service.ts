@@ -50,6 +50,7 @@ const receiptSelect = {
   shippingCity: true,
   subtotal: true,
   discount: true,
+  discountCode: true,
   total: true,
   createdAt: true,
   cashier: { select: { name: true } },
@@ -77,7 +78,7 @@ export function saleEmail(kind: AlertKind, order: ReceiptOrder, store: Store, cl
   const link = `${clientUrl}/admin/orders/${order.id}`;
   const count = order.items.reduce((sum, i) => sum + i.quantity, 0);
   const totals: [string, string][] = [
-    ...(order.discount > 0 ? ([["Subtotal", rupees(order.subtotal)], ["Discount", `− ${rupees(order.discount)}`]] as [string, string][]) : []),
+    ...(order.discount > 0 ? ([["Subtotal", rupees(order.subtotal)], [order.discountCode ? `Discount (${order.discountCode})` : "Discount", `− ${rupees(order.discount)}`]] as [string, string][]) : []),
     ["Total", rupees(order.total)],
   ];
 

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { addToCart, useCart } from "../lib/cart.ts";
 import ProductVisual from "../components/ProductVisual.tsx";
+import { Price } from "../components/ProductCard.tsx";
 import Showcase, { type ShowcaseImage } from "../components/Showcase.tsx";
 import { stageColor } from "../lib/swatch.ts";
-import { formatRupees } from "../lib/money.ts";
 import { imageSrc } from "../lib/products.ts";
 import { useShopData } from "../lib/shop.ts";
 import { isLight, tone } from "../lib/swatch.ts";
@@ -17,6 +17,7 @@ interface Variant {
   color: string;
   sku: string;
   price: number;
+  oldPrice: number | null;
   availableQuantity: number;
   lowStockThreshold: number;
 }
@@ -29,6 +30,7 @@ interface Product {
   description: string | null;
   material: string | null;
   price: number;
+  oldPrice: number | null;
   category: { name: string; slug: string };
   images: { url: string; alt: string | null; showcase: ShowcaseImage | null }[];
   variants: Variant[];
@@ -139,7 +141,7 @@ export default function ProductDetailPage() {
         <div>
           {product.brand && <p className="text-sm text-shop-muted">{product.brand}</p>}
           <h1 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">{product.name}</h1>
-          <p className="mt-3 text-xl tabular-nums">{formatRupees(selected?.price ?? product.price)}</p>
+          <Price price={selected?.price ?? product.price} oldPrice={selected ? selected.oldPrice : product.oldPrice} className="mt-3 text-xl" />
 
           <fieldset className="mt-8">
             <legend className="text-sm text-shop-muted">

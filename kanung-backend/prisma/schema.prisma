@@ -22,6 +22,7 @@ model Category {
   parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   children  Category[] @relation("CategoryTree")
   products  Product[]
+  sales     Sale[]     @relation("SaleCategories")
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
@@ -57,6 +58,7 @@ model Product {
   status      ProductStatus  @default(DRAFT)
   images      ProductImage[]
   variants    Variant[]
+  sales       Sale[]         @relation("SaleProducts")
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -226,6 +228,8 @@ model Order {
   orderStatus     OrderStatus        @default(PENDING)
   subtotal        Int // paisa
   discount        Int                @default(0) // paisa
+  // The discount code the customer used, as it was then (step 16); its amount is `discount`.
+  discountCode    String?
   total           Int // paisa
   cashierId       String?
   // Set when a signed-in shop customer placed the order; empty for guest and in-store orders.
@@ -418,4 +422,47 @@ model Customer {
   updatedAt      DateTime @updatedAt
 
   @@map("customers")
+}
+
+// ---------- Discounts (step 16) ----------
+
+enum DiscountKind {
+  PERCENT
+  AMOUNT
+}
+
+// A code the customer types at checkout; it comes off the order total. Runs from startsAt up to (not including) endsAt.
+model DiscountCode {
+  id        String       @id @default(cuid())
+  code      String       @unique // upper case
+  kind      DiscountKind
+  value     Int // 1-90 for PERCENT, paisa for AMOUNT
+  minOrder  Int          @default(0) // paisa
+  maxUses   Int? // empty: no limit
+  usedCount Int          @default(0)
+  startsAt  DateTime
+  endsAt    DateTime
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@map("discount_codes")
+}
+
+// A sale lowers the price of chosen products, and of every product in chosen categories, while it runs.
+model Sale {
+  id         String       @id @default(cuid())
+  name       String
+  kind       DiscountKind
+  value      Int // 1-90 for PERCENT, paisa for AMOUNT
+  startsAt   DateTime
+  endsAt     DateTime
+  active     Boolean      @default(true)
+  products   Product[]    @relation("SaleProducts")
+  categories Category[]   @relation("SaleCategories")
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([active, endsAt])
+  @@map("sales")
 }

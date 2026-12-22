@@ -12,6 +12,8 @@ export interface ChannelTotals {
   itemsSold: number;
   cost: number;
   profit: number;
+  /** Discount codes taken off orders; already subtracted from profit. */
+  discounts: number;
   /** Items sold without a cost price; left out of cost and profit. */
   costMissing: number;
 }
@@ -142,7 +144,7 @@ const row = (label: string, value: string) => (
 /** One period's sales: total, online vs in-store, then items, cost and profit. */
 export function PeriodCard({ label, totals, bare }: { label: string; totals: ChannelTotals; bare?: boolean }) {
   const { t } = useT();
-  const { online, inStore, itemsSold, cost, profit, costMissing } = totals;
+  const { online, inStore, itemsSold, cost, profit, discounts, costMissing } = totals;
   return (
     <div className={bare ? "" : "rounded-xl border border-shop-line bg-white p-5"}>
       <p className="text-sm text-shop-muted">{label}</p>
@@ -154,6 +156,7 @@ export function PeriodCard({ label, totals, bare }: { label: string; totals: Cha
       <dl className="mt-2 space-y-0.5 border-t border-shop-line pt-2 text-sm text-shop-muted">
         {row(t("Items sold"), String(itemsSold))}
         {row(t("Cost"), formatRupees(cost))}
+        {discounts > 0 && row(t("Discount codes"), `− ${formatRupees(discounts)}`)}
         <div className="flex justify-between font-medium text-shop-ink">
           <dt>{t("Profit")}</dt>
           <dd className="tabular-nums">{formatRupees(profit)}</dd>

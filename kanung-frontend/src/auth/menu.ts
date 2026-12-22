@@ -25,6 +25,7 @@ export interface SessionUser {
 export const MENU: { label: string; path: string; area: Area }[] = [
   { label: "Stock", path: "/admin/stock", area: "stockMove" },
   { label: "Products", path: "/admin/products", area: "products" },
+  { label: "Discounts", path: "/admin/discounts", area: "products" },
   { label: "Orders", path: "/admin/orders", area: "orders" },
   { label: "Reports", path: "/admin/reports", area: "reports" },
   { label: "POS", path: "/admin/pos", area: "pos" },

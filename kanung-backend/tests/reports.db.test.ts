@@ -50,6 +50,7 @@ describe("Reports", () => {
       itemsSold: 3,
       cost: 3 * 400_00,
       profit: 3 * 600_00,
+      discounts: 0,
       costMissing: 0,
     });
     expect(report.body.sales.month).toEqual(report.body.sales.today);
@@ -76,7 +77,7 @@ describe("Reports", () => {
     expect((await request(app).get("/api/reports").set("Cookie", cashier)).status).toBe(403);
 
     const report = await request(app).get("/api/reports").set("Cookie", admin);
-    expect(report.body.sales.today).toEqual({ online: { total: 0, count: 0 }, inStore: { total: 0, count: 0 }, itemsSold: 0, cost: 0, profit: 0, costMissing: 0 });
+    expect(report.body.sales.today).toEqual({ online: { total: 0, count: 0 }, inStore: { total: 0, count: 0 }, itemsSold: 0, cost: 0, profit: 0, discounts: 0, costMissing: 0 });
     expect(report.body.topProducts).toEqual([]);
   });
 });

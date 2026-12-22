@@ -1,3 +1,4 @@
+import { salePrice, type RunningSale } from "../services/discount.service.js";
 import type { Prisma, ReservationStatus } from "@prisma/client";
 import { prisma } from "../config/database.js";
 import type { Db } from "./transaction.js";
@@ -91,20 +92,21 @@ const variantRow = {
   availableQuantity: true,
   lowStockThreshold: true,
   price: true,
-  product: { select: { name: true, productCode: true, basePrice: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 } } },
+  product: { select: { id: true, categoryId: true, category: { select: { parentId: true } }, name: true, productCode: true, basePrice: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" as const }, take: 1 } } },
 } satisfies Prisma.VariantSelect;
 
 type VariantRow = Prisma.VariantGetPayload<{ select: typeof variantRow }>;
-const flatten = ({ product, price, ...variant }: VariantRow) => ({
+const flatten = ({ product, price, ...variant }: VariantRow, sales: RunningSale[] = []) => ({
   ...variant,
-  price: price ?? product.basePrice,
+  // The till's price includes a running sale, the same as the sale itself (step 16).
+  ...salePrice(price ?? product.basePrice, product, sales),
   productName: product.name,
   productCode: product.productCode,
   image: product.images[0]?.url ?? null,
 });
 
 /** Variants of non-archived products whose product name, product code or SKU matches. */
-export async function searchVariants(search: string) {
+export async function searchVariants(search: string, sales?: RunningSale[]) {
   const rows = await prisma.variant.findMany({
     where: {
       product: { status: { not: "ARCHIVED" } },
@@ -119,7 +121,7 @@ export async function searchVariants(search: string) {
     orderBy: { sku: "asc" },
     take: 50,
   });
-  return rows.map(flatten);
+  return rows.map((row) => flatten(row, sales));
 }
 
 /** Variants at or below their low-stock threshold (out of stock first). */
@@ -129,7 +131,7 @@ export async function findLowStock() {
   return rows
     .filter((v) => v.availableQuantity <= v.lowStockThreshold)
     .sort((a, b) => a.availableQuantity - b.availableQuantity)
-    .map(flatten);
+    .map((row) => flatten(row));
 }
 
 export async function recentMovements(variantId?: string) {

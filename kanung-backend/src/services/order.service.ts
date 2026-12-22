@@ -4,6 +4,7 @@ import { AppError } from "../lib/app-error.js";
 import { findOrdersWithExpiredReservations } from "../repositories/stock.repository.js";
 import { inTransaction, type Db } from "../repositories/transaction.js";
 import { notifySale } from "./alert.service.js";
+import { applyCode, pricedProduct, runningSales, salePrice } from "./discount.service.js";
 import { commitReservations, holdStock, releaseReservations } from "./stock.service.js";
 
 type Items = { variantId: string; quantity: number }[];
@@ -23,16 +24,22 @@ export async function newOrderNumber(db: Db, prefix: "ORD" | "POS") {
 /**
  * Turns cart lines into order lines with name and price snapshots. The same item twice
  * becomes one line. Throws 400 when an item is gone or (online) not on the website.
+ * Prices include any running sale (step 16); `oldPrices` has the price before it, or null.
  */
 export async function snapshotLines(db: Db, items: Items, onlineOnly: boolean) {
   const quantities = new Map<string, number>();
   for (const { variantId, quantity } of items) quantities.set(variantId, (quantities.get(variantId) ?? 0) + quantity);
   const variants = await db.variant.findMany({
     where: { id: { in: [...quantities.keys()] }, product: { status: onlineOnly ? "ACTIVE" : { not: "ARCHIVED" } } },
-    select: { id: true, sku: true, size: true, color: true, price: true, costPrice: true, product: { select: { name: true, productCode: true, basePrice: true } } },
+    select: { id: true, sku: true, size: true, color: true, price: true, costPrice: true, product: { select: { name: true, productCode: true, basePrice: true, ...pricedProduct } } },
   });
+  const sales = await runningSales(db);
+  const oldPrices: Record<string, number | null> = {};
   if (variants.length !== quantities.size) throw new AppError(400, "VALIDATION_ERROR", "An item in this order is no longer for sale.");
-  const lines = variants.map((v) => ({
+  const lines = variants.map((v) => {
+    const { price, oldPrice } = salePrice(v.price ?? v.product.basePrice, v.product, sales);
+    oldPrices[v.id] = oldPrice;
+    return {
     variantId: v.id,
     productName: v.product.name,
     productCode: v.product.productCode,
@@ -40,10 +47,11 @@ export async function snapshotLines(db: Db, items: Items, onlineOnly: boolean) {
     size: v.size,
     color: v.color,
     quantity: quantities.get(v.id)!,
-    unitPrice: v.price ?? v.product.basePrice,
+    unitPrice: price,
     unitCost: v.costPrice > 0 ? v.costPrice : null,
-  }));
-  return { lines, total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0) };
+    };
+  });
+  return { lines, oldPrices, total: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0) };
 }
 
 export interface CheckoutInput {
@@ -54,6 +62,7 @@ export interface CheckoutInput {
   shippingAddress: string;
   shippingCity: string;
   paymentMethod: "COD" | "BANK_TRANSFER" | "FONEPAY";
+  discountCode?: string;
 }
 
 /** Paid outside the shop: the customer sends a screenshot and a cashier checks the money before the order is confirmed. */
@@ -61,14 +70,17 @@ const needsProof = (method: PaymentMethod) => method === "BANK_TRANSFER" || meth
 
 /** Places an online order (cash on delivery, bank transfer or Fonepay): the order and the stock hold, all or nothing. */
 export async function placeOrder(input: CheckoutInput, customerId?: string) {
-  const { items, ...customer } = input;
+  const { items, discountCode: typed, ...customer } = input;
   const placed = await inTransaction(async (db) => {
     if (input.paymentMethod === "FONEPAY" && !(await db.siteSettings.findFirst({ where: { key: "default", fonepayQrUrl: { not: null } } }))) {
       throw new AppError(409, "CONFLICT", "Fonepay is not available right now. Please choose another way to pay.");
     }
     const { lines, total } = await snapshotLines(db, items, true);
+    // Checked and counted here, in the order's own transaction, whatever the checkout page showed.
+    const code = typed ? await applyCode(db, typed, total, { count: true }) : null;
+    const discount = code?.discount ?? 0;
     const order = await db.order.create({
-      data: { ...customer, customerId, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, total, items: { create: lines } },
+      data: { ...customer, customerId, orderNumber: await newOrderNumber(db, "ORD"), channel: "ONLINE", subtotal: total, discount, discountCode: code?.code, total: total - discount, items: { create: lines } },
       select: { id: true, orderNumber: true, total: true, paymentMethod: true },
     });
     await holdStock(db, order.id, lines);
@@ -76,6 +88,33 @@ export async function placeOrder(input: CheckoutInput, customerId?: string) {
   });
   await notifySale("ORDER_PLACED", placed.id);
   return placed;
+}
+
+/** What checkout shows before the order is placed: the server's prices, and the code's discount or why it cannot be used. */
+export async function quoteOrder(items: Items, typed?: string) {
+  const { lines, oldPrices, total } = await snapshotLines(prisma, items, true);
+  let code: { code: string; discount: number } | null = null;
+  let codeError: string | null = null;
+  let codeMinOrder: number | null = null;
+  if (typed) {
+    try {
+      code = await applyCode(prisma, typed, total);
+    } catch (err) {
+      if (!(err instanceof AppError && err.code === "DISCOUNT_CODE")) throw err;
+      codeError = err.message;
+      codeMinOrder = (err.details as { minOrder?: number } | null)?.minOrder ?? null;
+    }
+  }
+  const discount = code?.discount ?? 0;
+  return {
+    lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity, unitPrice: l.unitPrice, oldPrice: oldPrices[l.variantId] })),
+    subtotal: total,
+    discount,
+    total: total - discount,
+    code: code?.code ?? null,
+    codeError,
+    codeMinOrder,
+  };
 }
 
 const orderDetail = {
@@ -92,6 +131,7 @@ const orderDetail = {
   orderStatus: true,
   subtotal: true,
   discount: true,
+  discountCode: true,
   total: true,
   createdAt: true,
   updatedAt: true,
@@ -165,7 +205,7 @@ const digits = (phone: string) => phone.replace(/\D/g, "");
 async function findCustomerOrder(orderNumber: string, phone: string) {
   const order = await prisma.order.findUnique({
     where: { orderNumber },
-    select: { id: true, orderNumber: true, channel: true, customerPhone: true, paymentMethod: true, paymentStatus: true, orderStatus: true, total: true, createdAt: true },
+    select: { id: true, orderNumber: true, channel: true, customerPhone: true, paymentMethod: true, paymentStatus: true, orderStatus: true, subtotal: true, discount: true, discountCode: true, total: true, createdAt: true },
   });
   if (!order || order.channel !== "ONLINE" || !order.customerPhone || digits(order.customerPhone) !== digits(phone)) {
     throw new AppError(404, "NOT_FOUND", "We could not find an order with that number and phone.");
@@ -174,8 +214,8 @@ async function findCustomerOrder(orderNumber: string, phone: string) {
 }
 
 export async function getCustomerOrder(orderNumber: string, phone: string) {
-  const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt } = await findCustomerOrder(orderNumber, phone);
-  const order = { orderNumber: number, paymentMethod, paymentStatus, orderStatus, total, createdAt };
+  const { id, orderNumber: number, paymentMethod, paymentStatus, orderStatus, subtotal, discount, discountCode, total, createdAt } = await findCustomerOrder(orderNumber, phone);
+  const order = { orderNumber: number, paymentMethod, paymentStatus, orderStatus, subtotal, discount, discountCode, total, createdAt };
   const [settings, hold] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { key: "default" }, select: { bankName: true, bankAccountName: true, bankAccountNumber: true, fonepayQrUrl: true } }),
     prisma.stockReservation.findFirst({ where: { orderId: id, status: "ACTIVE" }, select: { expiresAt: true } }),

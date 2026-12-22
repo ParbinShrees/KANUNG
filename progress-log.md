@@ -139,7 +139,7 @@ Limits to know (all checked 2026-12-20; recheck before signing up):
     - Tests: a good sheet, a sheet with mistakes saves nothing wrong, the same sheet twice, photo matching. Try it with about 100 items.
     - Not in this step: AI-written names and descriptions (would need a paid key; ask the owner first).
 15. ~~**Product showcase: browser cut-outs**~~ Done 2026-12-22 (see Log). Was: already built as step 10a, waiting for the owner's review. Left to do: the live shop on Render free shows original photos, because the background remover needs about 1 GB of memory and Render free has 512 MB. Make the cut-out in the admin's browser when the photo is uploaded, so it works on free hosting too. Paid 3D (10b) stays off unless the owner asks.
-16. **Discount codes and sales.** The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
+16. ~~**Discount codes and sales**~~ Done 2026-12-22 (see Log). The admin makes a code (percent or fixed amount, start and end dates, optional minimum order and number of uses) or a sale on chosen products or categories, such as 10% off for Dashain. The shop shows the old and new price; checkout takes a code. The server works out the discount, never the browser. Receipts, emails, reports and profit use the discounted price. `Order.discount` already exists.
 17. **Order tracking.** The order page already shows the status when the customer enters their phone number, and My account lists their orders. Add a clear step line (placed, confirmed, packed, shipped, delivered) with the time of each step, a "Track order" link in the shop, a "packed" step for staff, and an email to the customer when the status changes, if they gave an address.
 18. **Low-stock alerts by email.** The dashboard already lists low stock. Add an email to the addresses in Email settings when a sale takes an item to its low-stock level or to zero: once per item until it is restocked, with an on/off switch in Email settings. Let managers edit each item's low-stock level.
 
@@ -371,6 +371,13 @@ Short entries only (see working rules). Earlier detail is in `docs/progress-log-
   - Owner: on the live shop, add one photo to a product on your PC and one on your phone, and check the cut-out. Only an emulated phone was tested here. Each admin's browser downloads 46 MB from Render the first time.
   - Not built: paid 3D. The old 180 MB model in `kanung-backend/models/` is no longer used and can be deleted.
   - Checked: 282 backend and 8 frontend tests, lint, `tsc`, build, smoke test; product form and import with cut-outs, a blocked model (original kept) and the production build, at 1280 and 390 width, English and Nepali. No database change.
+- **Step 16 done, discount codes and sales** (plan: `.boss/discounts/plan.md`).
+  - Back office has "Discounts" (admins and managers): codes (percent or rupees, first and last day, optional minimum order and number of uses) and sales on chosen products or categories (a main group covers its subgroups). Each can be changed or switched off.
+  - The shop and the till show the old price struck through. Checkout has a "Discount code" box; the server works out every price and discount, and counts a code's use with the order, so its last use cannot be taken twice. Percent discounts are rounded to whole rupees.
+  - Receipts, the order page, the admin order page and emails show subtotal and discount; reports take code discounts off profit (sale prices already are).
+  - Owner: make a small test code on the live shop, use it once, then switch it off. Codes work online only, not at the till.
+  - Not built: codes at the till, giving a use back when an order is cancelled, two codes on one order.
+  - Checked: 288 backend tests (6 new) and 8 frontend tests, lint, `tsc`, build, smoke test; the migration (new tables and one new order column, nothing changed) on a throwaway TiDB; codes, sales and checkout clicked through at 1280 and 390 width, English and Nepali.
 
 ## Feature reference (detailed specs; use only the parts the current slice needs)
 

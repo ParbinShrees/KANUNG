@@ -33,10 +33,11 @@ const shapeChannels = (rows: ChannelRow[]) => {
  * were left out, so the screen never shows a made-up profit.
  */
 export async function profitSince(since: Date) {
-  const items = await prisma.orderItem.findMany({
-    where: { order: { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } } },
-    select: { quantity: true, unitPrice: true, unitCost: true },
-  });
+  const paid = { paymentStatus: { in: [...PAID] }, createdAt: { gte: since } };
+  const [items, codes] = await Promise.all([
+    prisma.orderItem.findMany({ where: { order: paid }, select: { quantity: true, unitPrice: true, unitCost: true } }),
+    prisma.order.aggregate({ where: paid, _sum: { discount: true } }),
+  ]);
   let cost = 0;
   let profit = 0;
   let itemsSold = 0;
@@ -49,7 +50,9 @@ export async function profitSince(since: Date) {
       profit += quantity * (unitPrice - unitCost);
     }
   }
-  return { itemsSold, cost, profit, costMissing };
+  // Item prices already include sales; discount codes come off the whole order (step 16).
+  const discounts = codes._sum.discount ?? 0;
+  return { itemsSold, cost, profit: profit - discounts, discounts, costMissing };
 }
 
 export async function salesSince(since: Date) {

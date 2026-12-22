@@ -12,6 +12,7 @@ interface Item {
   size: string;
   color: string;
   price: number;
+  oldPrice: number | null; // before a running sale; the server prices the sale again
   availableQuantity: number;
   productName: string;
   productCode: string;
@@ -159,6 +160,7 @@ export default function PosPage() {
                       <span className="block font-mono text-xs text-shop-muted">{item.sku}</span>
                     </span>
                     <span className="text-right tabular-nums">
+                      {item.oldPrice !== null && <s className="mr-2 text-xs text-shop-muted">{formatRupees(item.oldPrice)}</s>}
                       {formatRupees(item.price)}
                       <span className="block text-xs text-shop-muted">{item.availableQuantity <= 0 ? t("Out of stock") : t("{count} left", { count: item.availableQuantity })}</span>
                     </span>

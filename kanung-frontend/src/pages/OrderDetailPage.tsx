@@ -19,6 +19,9 @@ interface Order {
   paymentMethod: string;
   paymentStatus: string;
   orderStatus: OrderStatus;
+  subtotal: number;
+  discount: number;
+  discountCode: string | null;
   total: number;
   createdAt: string;
   paymentProofs: { id: string; imageUrl: string; bankReference: string | null; uploadedAt: string; verifiedAt: string | null; rejectionReason: string | null; verifiedBy: { name: string } | null }[];
@@ -132,6 +135,22 @@ export default function OrderDetailPage() {
               ))}
             </tbody>
             <tfoot>
+              {order.discount > 0 && (
+                <>
+                  <tr>
+                    <th scope="row" colSpan={2} className="pt-3 pr-4 text-right font-normal text-shop-muted">
+                      {t("Subtotal")}
+                    </th>
+                    <td className="pt-3 text-right tabular-nums">{formatRupees(order.subtotal)}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" colSpan={2} className="pr-4 text-right font-normal text-shop-muted">
+                      {t("Discount ({code})", { code: order.discountCode ?? "" })}
+                    </th>
+                    <td className="text-right tabular-nums">− {formatRupees(order.discount)}</td>
+                  </tr>
+                </>
+              )}
               <tr>
                 <th scope="row" colSpan={2} className="py-3 pr-4 text-right font-medium">
                   {t("Total")}
